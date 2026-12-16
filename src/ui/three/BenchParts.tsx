@@ -1,9 +1,9 @@
 // The Workbench in 3D: every part of a project on the desk around the board, with jumper cables
 // from board pins to part pins. Positions come from the 2D canvas (PX_PER_MM pixels per millimetre),
 // so the 3D bench always matches the 2D one. Coordinates here are board millimetres (like Scene).
-import { useEffect, useMemo, useRef } from 'react';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { RoundedBox } from '@react-three/drei';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Board } from '../../engine';
 import { LED_HEX, compDef } from '../../circuit/library';
@@ -12,7 +12,8 @@ import type { StudioPart, StudioProject, TermRef } from '../../circuit/project';
 import type { SolveResult } from '../../circuit/solver';
 import type { OledOp } from '../../sim/runtime';
 import { slotPos } from './slots';
-import { BB_H, BB_HOLES, BB_RAILS, BB_W } from '../../circuit/breadboardLayout';
+import { BB_H, BB_HOLES, BB_HOLE_BY_ID, BB_RAILS, BB_W } from '../../circuit/breadboardLayout';
+import { plugs } from '../../circuit/breadboard';
 
 export interface BenchState {
   project: StudioProject;
@@ -23,6 +24,20 @@ export interface BenchState {
   lcds?: Record<string, { rows: string[]; backlight: boolean } | null | undefined>;
   pixels?: Record<string, number[] | null | undefined>;
   onPress: (id: string, down: boolean) => void;
+  /** Editing in 3D (Edit mode): drag parts, and click two terminals to add a wire. Null in Use mode. */
+  edit?: BenchEdit | null;
+  /** True while a part is being dragged: the view keeps its framing so the part stays under the mouse. */
+  dragging?: boolean;
+}
+
+export interface BenchEdit {
+  selected: string | null;
+  /** First end of a wire being drawn. */
+  wireFrom: TermRef | null;
+  onSelect: (id: string | null) => void;
+  /** New canvas position of a dragged part's centre. */
+  onDrag: (id: string, x: number, y: number, phase: 'start' | 'move' | 'end') => void;
+  onTerminal: (r: TermRef) => void;
 }
 
 /** Parts are drawn bigger in 3D than their 2D footprint, so modules are easy to see (cables follow). */
@@ -33,6 +48,14 @@ const PIN_LIFT = -0.6;
 
 /** Height of the breadboard's top face above the desk. */
 const BB_TOP = 3.2 * PART_3D - 0.6;
+
+/** How far a part plugged into a breadboard sits below its pin tops: the pins go into the holes. */
+const SINK = 2.6;
+
+/** Parts with a leg in a breadboard hole. They are drawn at their real size, so every leg lines up with its hole. */
+export function onBreadboard(project: StudioProject): Set<string> {
+  return new Set(plugs(project).map((p) => p.part));
+}
 
 /** Board-millimetre position of a canvas point. */
 export function toMM(board: Board, x: number, y: number): [number, number] {
@@ -47,16 +70,43 @@ export function benchBounds(board: Board, project: StudioProject) {
   let z0 = 0;
   let x1 = width;
   let z1 = depth;
+  const plugged = onBreadboard(project);
   for (const p of project.parts) {
     const [x, z] = toMM(board, p.x, p.y);
     const def = compDef(p.type);
-    const r = (Math.max(def.w, def.h) / PX_PER_MM / 2) * (p.type === 'breadboard' ? 1 : PART_3D) + 4;
+    const r = (Math.max(def.w, def.h) / PX_PER_MM / 2) * (p.type === 'breadboard' || plugged.has(p.id) ? 1 : PART_3D) + 4;
     x0 = Math.min(x0, x - r);
     z0 = Math.min(z0, z - r);
     x1 = Math.max(x1, x + r);
     z1 = Math.max(z1, z + r);
   }
   return { x0, z0, x1, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, size: Math.max(x1 - x0, z1 - z0) };
+}
+
+/** Canvas position of a board-millimetre point (the inverse of toMM). */
+export function fromMM(board: Board, x: number, z: number): [number, number] {
+  const b = bodyBox(board);
+  return [b.x + x * PX_PER_MM, b.y + z * PX_PER_MM];
+}
+
+/** The breadboard hole nearest to a point (board mm), if the point is on one. */
+function holeAt(board: Board, bb: StudioPart, x: number, z: number): string | null {
+  const [mx, mz] = toMM(board, bb.x, bb.y);
+  const a = (-bb.rot * Math.PI) / 180;
+  const dx = (x - mx) * PX_PER_MM;
+  const dz = (z - mz) * PX_PER_MM;
+  const ux = dx * Math.cos(a) - dz * Math.sin(a);
+  const uz = dx * Math.sin(a) + dz * Math.cos(a);
+  let best: string | null = null;
+  let bd = 7; // canvas units: a little more than half a hole step
+  for (const h of BB_HOLES) {
+    const d = Math.hypot(h.x - ux, h.y - uz);
+    if (d < bd) {
+      bd = d;
+      best = h.id;
+    }
+  }
+  return best;
 }
 
 /** 3D tops of all board pins (where a jumper plugs in). */
@@ -77,30 +127,188 @@ function pinAnchors(board: Board): Map<string, THREE.Vector3> {
 }
 
 /** World (board-mm) position of a part terminal: the tip of its pin, just above the desk. */
-function termPoint(board: Board, part: StudioPart, term: string, desk: number): THREE.Vector3 {
+function termPoint(board: Board, part: StudioPart, term: string, desk: number, plugged: boolean): THREE.Vector3 {
   const t = compDef(part.type).terminals.find((x) => x.id === term)!;
   const a = (part.rot * Math.PI) / 180;
   const ox = (t.x * Math.cos(a) - t.y * Math.sin(a)) / PX_PER_MM;
   const oz = (t.x * Math.sin(a) + t.y * Math.cos(a)) / PX_PER_MM;
   const [mx, mz] = toMM(board, part.x, part.y);
   if (part.type === 'breadboard') return new THREE.Vector3(mx + ox, desk + BB_TOP, mz + oz);
+  if (plugged) return new THREE.Vector3(mx + ox, desk + BB_TOP - SINK + 3.2, mz + oz);
   return new THREE.Vector3(mx + ox * PART_3D, desk + 3.2 * PART_3D - 0.6, mz + oz * PART_3D);
 }
 
 export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchState; desk: number }) {
   const anchors = useMemo(() => pinAnchors(board), [board]);
   const { project, result } = bench;
+  const plugged = useMemo(() => onBreadboard(project), [project]);
+  const edit = bench.edit ?? null;
+  const root = useRef<THREE.Group>(null);
+  const controls = useThree((st) => st.controls) as unknown as { enabled: boolean } | null;
+  // the part being dragged: offset from the mouse to its centre (mm), where the press started, the hole under it
+  const drag = useRef<{ id: string; dx: number; dz: number; sx: number; sy: number; moved: boolean; hole: string | null } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [hover, setHover] = useState<{ key: string; label: string; pos: THREE.Vector3 } | null>(null);
+  const toLocal = (world: THREE.Vector3) => root.current!.worldToLocal(world.clone());
+  /** Where the mouse points on the desk, or on a breadboard's top when it is over one (so drops land under the mouse). */
+  const surfacePoint = (e: ThreeEvent<PointerEvent>, ignore?: string): THREE.Vector3 | null => {
+    const top = e.intersections.find((i) => i.object.userData.bbTop && i.object.userData.bbTop !== ignore);
+    if (top) return top.point.clone();
+    return e.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -desk), new THREE.Vector3());
+  };
+
+  const endDrag = () => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    setDragging(false);
+    if (controls) controls.enabled = true;
+    edit?.onDrag(d.id, 0, 0, 'end');
+    // a click (no drag) on a breadboard hole starts or ends a wire there
+    if (!d.moved && d.hole) edit?.onTerminal({ part: d.id, term: d.hole });
+  };
+  // the latest endDrag (it reads the latest edit callbacks)
+  const endRef = useRef(endDrag);
+  endRef.current = endDrag;
+
+  const startDrag = (e: ThreeEvent<PointerEvent>, part: StudioPart) => {
+    if (!edit || e.button !== 0) return;
+    e.stopPropagation();
+    const hit = surfacePoint(e, part.type === 'breadboard' ? part.id : undefined);
+    if (!hit || !root.current) return;
+    const l = toLocal(hit);
+    const [px, pz] = toMM(board, part.x, part.y);
+    const top = part.type === 'breadboard' ? toLocal(e.point) : null;
+    drag.current = { id: part.id, dx: px - l.x, dz: pz - l.z, sx: e.clientX, sy: e.clientY, moved: false, hole: top ? holeAt(board, part, top.x, top.z) : null };
+    if (controls) controls.enabled = false;
+    // listen for the release right away: a quick click can let go before React has re-rendered
+    const up = () => {
+      window.removeEventListener('pointerup', up);
+      endRef.current();
+    };
+    window.addEventListener('pointerup', up);
+    setDragging(true);
+    // a press on a breadboard hole may be a click (to wire); the board is only picked up once it moves
+    if (!drag.current.hole) edit.onDrag(part.id, part.x, part.y, 'start');
+  };
+  const moveDrag = (e: ThreeEvent<PointerEvent>) => {
+    const d = drag.current;
+    if (!d || !edit) return;
+    e.stopPropagation();
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 5) return;
+    if (!d.moved && d.hole) {
+      const p = project.parts.find((q) => q.id === d.id);
+      if (p) edit.onDrag(d.id, p.x, p.y, 'start');
+    }
+    d.moved = true;
+    setHover(null);
+    const hit = surfacePoint(e, project.parts.find((q) => q.id === d.id)?.type === 'breadboard' ? d.id : undefined);
+    if (!hit) return;
+    const l = toLocal(hit);
+    const [x, y] = fromMM(board, l.x + d.dx, l.z + d.dz);
+    edit.onDrag(d.id, x, y, 'move');
+  };
+  const termHandlers = (key: string, label: string, pos: THREE.Vector3, ref: TermRef) =>
+    edit
+      ? {
+          onPointerDown: (e: ThreeEvent<PointerEvent>) => e.stopPropagation(),
+          onClick: (e: ThreeEvent<MouseEvent>) => {
+            e.stopPropagation();
+            if (e.delta <= 6) edit.onTerminal(ref);
+          },
+          onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+            e.stopPropagation();
+            document.body.style.cursor = 'pointer';
+            setHover({ key, label, pos });
+          },
+          onPointerOut: () => {
+            document.body.style.cursor = '';
+            setHover((h) => (h?.key === key ? null : h));
+          },
+        }
+      : {};
   const end = (r: TermRef): THREE.Vector3 | null => {
     if ('pin' in r) {
       const a = anchors.get(r.pin);
       return a ? a.clone().setY(a.y + PIN_LIFT) : null;
     }
     const part = project.parts.find((p) => p.id === r.part);
-    return part ? termPoint(board, part, r.term, desk) : null;
+    return part ? termPoint(board, part, r.term, desk, plugged.has(part.id)) : null;
   };
+  const from = edit?.wireFrom && !('pin' in edit.wireFrom) ? end(edit.wireFrom) : null;
   return (
-    <group>
-      {project.parts.map((p) => (p.type === 'breadboard' ? <Breadboard key={p.id} board={board} part={p} desk={desk} /> : <Part3D key={p.id} board={board} part={p} desk={desk} bench={bench} />))}
+    <group ref={root}>
+      {project.parts.map((p) =>
+        p.type === 'breadboard' ? (
+          <Breadboard
+            key={p.id}
+            board={board}
+            part={p}
+            desk={desk}
+            selected={edit?.selected === p.id}
+            onDown={edit ? (e) => startDrag(e, p) : undefined}
+            onHover={
+              edit
+                ? (e) => {
+                    if (drag.current) return;
+                    const l = toLocal(e.point);
+                    const h = holeAt(board, p, l.x, l.z);
+                    const info = h ? BB_HOLE_BY_ID.get(h) : null;
+                    document.body.style.cursor = h ? 'pointer' : 'grab';
+                    setHover(h && info ? { key: `h:${p.id}.${h}`, label: `${p.id} · ${info.label}`, pos: termPoint(board, p, h, desk, false) } : null);
+                  }
+                : undefined
+            }
+            onLeave={() => {
+              document.body.style.cursor = '';
+              setHover((h) => (h?.key.startsWith(`h:${p.id}.`) ? null : h));
+            }}
+          />
+        ) : (
+          <Part3D key={p.id} board={board} part={p} desk={desk} bench={bench} plugged={plugged.has(p.id)} selected={edit?.selected === p.id} onDown={edit ? (e) => startDrag(e, p) : undefined} />
+        ),
+      )}
+      {/* Edit mode: every part leg can start or end a wire */}
+      {edit &&
+        project.parts.map((p) =>
+          p.type === 'breadboard'
+            ? null
+            : compDef(p.type).terminals.map((t) => {
+                const pos = termPoint(board, p, t.id, desk, plugged.has(p.id));
+                const key = `t:${p.id}.${t.id}`;
+                const on = hover?.key === key;
+                return (
+                  <mesh key={key} position={pos} {...termHandlers(key, `${p.id} · ${t.label}`, pos, { part: p.id, term: t.id })}>
+                    <sphereGeometry args={[plugged.has(p.id) ? 0.75 : 1.1, 14, 10]} />
+                    <meshStandardMaterial color={on ? '#2563eb' : '#facc15'} emissive={on ? '#2563eb' : '#a16207'} emissiveIntensity={0.35} transparent opacity={0.85} />
+                  </mesh>
+                );
+              }),
+        )}
+      {hover?.key.startsWith('h:') && (
+        <mesh position={hover.pos} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.7, 1.25, 20]} />
+          <meshBasicMaterial color="#2563eb" />
+        </mesh>
+      )}
+      {from && (
+        <mesh position={from}>
+          <sphereGeometry args={[1.4, 16, 12]} />
+          <meshStandardMaterial color="#f97316" emissive="#f97316" emissiveIntensity={0.8} />
+        </mesh>
+      )}
+      {hover && (
+        <Html position={[hover.pos.x, hover.pos.y + 3, hover.pos.z]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
+          <div className="hover-tip">{hover.label}</div>
+        </Html>
+      )}
+      {/* while dragging: an invisible floor that follows the mouse */}
+      {dragging && (
+        <mesh position={[0, desk, 0]} rotation={[-Math.PI / 2, 0, 0]} onPointerMove={moveDrag}>
+          <planeGeometry args={[6000, 6000]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      )}
       {project.wires.map((w) => {
         const a = end(w.a);
         const b = end(w.b);
@@ -147,13 +355,13 @@ const METAL = new THREE.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.3,
 const GOLD = new THREE.MeshStandardMaterial({ color: '#d4a537', roughness: 0.3, metalness: 0.9 });
 const WHITE = new THREE.MeshStandardMaterial({ color: '#f1f1ee', roughness: 0.5 });
 
-function Part3D({ board, part, desk, bench }: { board: Board; part: StudioPart; desk: number; bench: BenchState }) {
+function Part3D({ board, part, desk, bench, plugged, selected, onDown }: { board: Board; part: StudioPart; desk: number; bench: BenchState; plugged: boolean; selected: boolean; onDown?: (e: ThreeEvent<PointerEvent>) => void }) {
   const def = compDef(part.type);
   const [x, z] = toMM(board, part.x, part.y);
   const w = def.w / PX_PER_MM;
   const d = def.h / PX_PER_MM;
   const r = bench.result.parts[part.id] ?? {};
-  const interactive = part.type === 'button' || part.type === 'btnmod';
+  const interactive = !onDown && (part.type === 'button' || part.type === 'btnmod');
   const down = bench.pressed.has(part.id);
   const press = interactive
     ? {
@@ -169,7 +377,21 @@ function Part3D({ board, part, desk, bench }: { board: Board; part: StudioPart; 
   const module = part.type.endsWith('mod') || ['oled', 'hcsr04', 'lcd1602', 'joystick', 'touch', 'pir', 'irobstacle', 'sound', 'gas', 'flame', 'l298n'].includes(part.type);
   const H = 1.6;
   return (
-    <group position={[x, desk, z]} rotation={[0, (-part.rot * Math.PI) / 180, 0]} scale={PART_3D}>
+    // On a breadboard: real size, pins pushed into the holes and the body resting just above the board.
+    <group
+      position={[x, plugged ? desk + BB_TOP - SINK : desk, z]}
+      rotation={[0, (-part.rot * Math.PI) / 180, 0]}
+      scale={plugged ? 1 : PART_3D}
+      onPointerDown={onDown}
+      onPointerOver={onDown ? () => (document.body.style.cursor = 'grab') : undefined}
+      onPointerOut={onDown ? () => (document.body.style.cursor = '') : undefined}
+    >
+      {selected && (
+        <mesh position={[0, plugged ? SINK + 0.08 : 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[w + 3, d + 3]} />
+          <meshBasicMaterial color="#3b82f6" transparent opacity={0.3} depthWrite={false} />
+        </mesh>
+      )}
       {/* the part's pins, standing on the desk */}
       {def.terminals.map((t) => (
         <mesh key={t.id} position={[t.x / PX_PER_MM, 1.6, t.y / PX_PER_MM]} material={GOLD}>
@@ -179,7 +401,7 @@ function Part3D({ board, part, desk, bench }: { board: Board; part: StudioPart; 
       {module && (
         <RoundedBox args={[w, H, d]} radius={0.3} position={[0, 3.4, 0]} material={PCB_BLUE} castShadow receiveShadow />
       )}
-      <group position={[0, module ? 4.2 : 0.2, 0]} {...press}>
+      <group position={[0, module ? 4.2 : plugged ? 3 : 0.2, 0]} {...press}>
         <Body part={part} r={r} w={w} d={d} down={down} angle={bench.angles[part.id]} oled={bench.oleds[part.id]} lcd={bench.lcds?.[part.id]} pixels={bench.pixels?.[part.id]} />
       </group>
     </group>
@@ -484,17 +706,23 @@ function breadboardTexture() {
 }
 
 /** A breadboard part, drawn at its real size under the parts that sit on it. */
-function Breadboard({ board, part, desk }: { board: Board; part: StudioPart; desk: number }) {
+function Breadboard({ board, part, desk, selected, onDown, onHover, onLeave }: { board: Board; part: StudioPart; desk: number; selected: boolean; onDown?: (e: ThreeEvent<PointerEvent>) => void; onHover?: (e: ThreeEvent<PointerEvent>) => void; onLeave?: () => void }) {
   const [x, z] = toMM(board, part.x, part.y);
   const w = BB_W / PX_PER_MM;
   const d = BB_H / PX_PER_MM;
   const tex = useMemo(() => breadboardTexture(), []);
   return (
-    <group position={[x, desk, z]} rotation={[0, (-part.rot * Math.PI) / 180, 0]}>
+    <group position={[x, desk, z]} rotation={[0, (-part.rot * Math.PI) / 180, 0]} onPointerDown={onDown} onPointerMove={onHover} onPointerOut={onLeave}>
+      {selected && (
+        <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[w + 6, d + 6]} />
+          <meshBasicMaterial color="#3b82f6" transparent opacity={0.35} depthWrite={false} />
+        </mesh>
+      )}
       <RoundedBox args={[w, BB_TOP, d]} radius={0.8} position={[0, BB_TOP / 2, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#efebdf" roughness={0.8} />
       </RoundedBox>
-      <mesh position={[0, BB_TOP + 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh position={[0, BB_TOP + 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow userData={{ bbTop: part.id }}>
         <planeGeometry args={[w, d]} />
         <meshStandardMaterial map={tex} roughness={0.8} />
       </mesh>

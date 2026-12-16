@@ -3,7 +3,7 @@ import { boards } from '../../data';
 import { CATEGORIES, LIBRARY, compDef, defaultProps } from '../../circuit/library';
 import { checkCircuit } from '../../circuit/checks';
 import { StudioEngine } from '../../circuit/engine';
-import { decodeProject, encodeProject, isProject, loadProjects, saveProjects, type StudioProject } from '../../circuit/project';
+import { decodeProject, encodeProject, isProject, loadProjects, sameRef, saveProjects, type StudioProject, type TermRef } from '../../circuit/project';
 import { TEMPLATES } from '../../circuit/templates';
 import { switchBoard } from '../../circuit/switchBoard';
 import { compileSketch } from '../../sim/compile';
@@ -13,7 +13,10 @@ import { SerialMonitor } from '../bench/SerialMonitor';
 import { Sound } from '../bench/sound';
 import { SeverityIcon } from '../CheckPanel';
 import { ConfirmButton } from '../ConfirmButton';
-import { Canvas, fitView, nextId, removePart, rotatePart, type StudioSelection, type View } from '../studio/Canvas';
+import { autoBreadboard } from '../../circuit/autoBreadboard';
+import { Canvas, autoColor, fitView, nextId, removePart, rotatePart, snap, type StudioSelection, type View } from '../studio/Canvas';
+import { magnet, partsOn } from '../../circuit/breadboard';
+import type { BenchEdit } from '../three/BenchParts';
 import { Inspector } from '../studio/Inspector';
 import { autoWirePart, canAutoWire } from '../../circuit/autowire';
 import { Stage } from '../Stage';
@@ -232,6 +235,103 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [undo, redo]);
+
+  // ---------- Editing in 3D: drag parts, click two terminals for a wire ----------
+  const [wire3d, setWire3d] = useState<TermRef | null>(null);
+  const [dragging3d, setDragging3d] = useState(false);
+  const drag3d = useRef<{ id: string; ox: number; oy: number; attach: { id: string; x: number; y: number }[] } | null>(null);
+  const terminal3d = (r: TermRef) => {
+    if (!wire3d) {
+      setWire3d(r);
+      return;
+    }
+    if (sameRef(wire3d, r)) {
+      setWire3d(null);
+      return;
+    }
+    const a = wire3d;
+    update((p) => {
+      if (p.wires.some((w) => (sameRef(w.a, a) && sameRef(w.b, r)) || (sameRef(w.a, r) && sameRef(w.b, a)))) return p;
+      return { ...p, wires: [...p.wires, { id: `w${Date.now().toString(36)}${p.wires.length}`, a, b: r, color: autoColor(p, board, a, r) }] };
+    });
+    setWire3d(null);
+  };
+  const edit3d: BenchEdit | null =
+    mode === 'edit'
+      ? {
+          selected: selection?.kind === 'part' ? selection.id : null,
+          wireFrom: wire3d,
+          onSelect: (id) => setSelection(id ? { kind: 'part', id } : null),
+          onTerminal: terminal3d,
+          onDrag: (id, x, y, phase) => {
+            if (phase === 'start') {
+              const part = project.parts.find((q) => q.id === id);
+              if (!part) return;
+              const attach = part.type === 'breadboard' ? partsOn(project, id).map((pid) => project.parts.find((q) => q.id === pid)!).map((q) => ({ id: q.id, x: q.x, y: q.y })) : [];
+              drag3d.current = { id, ox: part.x, oy: part.y, attach };
+              setDragging3d(true);
+              setSelection({ kind: 'part', id });
+              setTab('part');
+              return;
+            }
+            if (phase === 'end') {
+              drag3d.current = null;
+              setDragging3d(false);
+              return;
+            }
+            const d = drag3d.current;
+            if (!d) return;
+            update((p) => {
+              const moving = p.parts.find((q) => q.id === id);
+              if (!moving) return p;
+              let nx = snap(x);
+              let ny = snap(y);
+              const m = magnet(p, { type: moving.type, x: nx, y: ny, rot: moving.rot });
+              if (m) {
+                nx += m.dx;
+                ny += m.dy;
+              }
+              if (nx === moving.x && ny === moving.y) return p;
+              const att = new Map(d.attach.map((a) => [a.id, a]));
+              return {
+                ...p,
+                parts: p.parts.map((q) => {
+                  if (q.id === id) return { ...q, x: nx, y: ny };
+                  const a = att.get(q.id);
+                  return a ? { ...q, x: a.x + (nx - d.ox), y: a.y + (ny - d.oy) } : q;
+                }),
+              };
+            });
+          },
+        }
+      : null;
+  // In 3D: Delete removes the selected part, R turns it, Esc cancels a wire.
+  useEffect(() => {
+    if (!view3d) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return;
+      if (e.key === 'Escape') {
+        setWire3d(null);
+        setSelection(null);
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || selection?.kind !== 'part') return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        update((p) => removePart(p, selection.id));
+        setSelection(null);
+      }
+      if (e.key === 'r' || e.key === 'R') update((p) => rotatePart(p, selection.id));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [view3d, selection, update]);
+  useEffect(() => setWire3d(null), [mode, view3d, project.id]);
+  const termName = (r: TermRef) => ('pin' in r ? `pin ${r.pin}` : (() => {
+    const part = project.parts.find((q) => q.id === r.part);
+    if (part?.type === 'breadboard') return `${r.part} hole ${r.term}`;
+    return `${r.part} ${compDef(part?.type ?? '').terminals.find((t) => t.id === r.term)?.label ?? r.term}`;
+  })());
 
   // Re-solve when the circuit changes (when not running; the run loop solves every frame).
   useEffect(() => {
@@ -583,6 +683,27 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             </option>
           ))}
         </select>
+        <button
+          className="bb-auto"
+          disabled={running || !project.parts.some((p) => p.type !== 'breadboard')}
+          title={running ? 'Stop the simulation first' : 'Move your parts onto a breadboard and wire them like on a real one. You can undo it.'}
+          onClick={() => {
+            const r = autoBreadboard(project, board);
+            if (!r.placed.length) {
+              setToast(r.beside.length ? `Nothing to move: ${r.beside.join('; ')}.` : 'Everything that fits is already on the breadboard.');
+              return;
+            }
+            update(() => r.project);
+            setToast(
+              `${r.addedBoard ? 'Added a breadboard and put' : 'Put'} ${r.placed.length} part${r.placed.length > 1 ? 's' : ''} on it, with ground and power along the side rails.` +
+                (r.beside.length ? ` Beside it: ${r.beside.join('; ')}.` : '') +
+                ' Press Undo to go back.',
+            );
+            setTimeout(() => setView(fitView(r.project, board, canvasWrap.current?.querySelector('svg') ?? null)), 60);
+          }}
+        >
+          🍞 Put on breadboard
+        </button>
         <span className="spacer" />
         <div className="seg" role="group" aria-label="Mouse mode">
           <button className={mode === 'edit' ? 'on' : ''} onClick={() => setMode('edit')} title="Move parts and draw wires">✋ Edit</button>
@@ -655,15 +776,23 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             <div className="bench3d">
               <Stage
                 board={board}
-                selection={null}
+                selection={wire3d && 'pin' in wire3d ? { kind: 'pin', id: wire3d.pin } : null}
                 pinStatus={{}}
                 highlightPins={new Set()}
-                onSelect={() => undefined}
+                onSelect={(s) => {
+                  if (mode === 'edit' && s?.kind === 'pin') terminal3d({ pin: s.id });
+                }}
                 compact
-                bench={{ project, result: eng.result, pressed: eng.pressed, angles, oleds, lcds, pixels, onPress: press }}
+                bench={{ project, result: eng.result, pressed: eng.pressed, angles, oleds, lcds, pixels, onPress: press, edit: edit3d, dragging: dragging3d }}
                 live={running ? live3d() : null}
               />
-              <p className="bench3d-hint">Edit parts and wires in 2D · press buttons here with a click · drag to turn</p>
+              <p className={`bench3d-hint${wire3d ? ' wiring' : ''}`}>
+                {wire3d
+                  ? `Wire from ${termName(wire3d)}: now click a pin, leg or breadboard hole to connect it · Esc cancels`
+                  : mode === 'edit'
+                    ? 'Drag parts to move them · click a pin, leg or hole, then another, to add a wire · drag the desk to turn · Ctrl + scroll to zoom'
+                    : 'Use mode: click buttons to press them · switch to ✋ Edit to move parts and add wires'}
+              </p>
             </div>
           ) : (
           <Canvas

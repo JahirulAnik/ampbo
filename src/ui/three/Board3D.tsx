@@ -71,7 +71,11 @@ function deskLevel(board: Board): number {
 
 export default function Board3D(props: Board3DProps) {
   const { pcb } = props.board.model3d;
-  const bounds = props.bench ? benchBounds(props.board, props.bench.project) : null;
+  // While a part is dragged the framing stays put, so the part does not slide away from the mouse.
+  const kept = useRef<ReturnType<typeof benchBounds> | null>(null);
+  let bounds = props.bench ? benchBounds(props.board, props.bench.project) : null;
+  if (props.bench?.dragging && kept.current) bounds = kept.current;
+  else kept.current = bounds;
   // With a bench, frame the board and every part; the scene is shifted so they are centred.
   const tray = props.assembly?.tray ? trayLayout(props.board) : null;
   const trayW = tray ? tray.width + 10 : 0;
@@ -189,7 +193,8 @@ function CameraRig({ size, desk, view, nonce, autoRotate }: { size: number; desk
       enableDamping
       autoRotate={autoRotate}
       autoRotateSpeed={0.7}
-      minDistance={size * 0.35}
+      minDistance={size * 0.08}
+      zoomToCursor
       maxDistance={size * 3 * k}
       maxPolarAngle={Math.PI * 0.47}
       onStart={() => (goal.current = null)}

@@ -703,3 +703,7 @@ body.studio-is-full { overflow: hidden; }
 .confirm-yes { background: var(--error); color: #fff; border-color: var(--error); }
 .menu-item .confirm-inline .small-btn { padding: 0.15rem 0.5rem; font-size: 0.8rem; }
 .cleanup { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; border: 1px dashed var(--line); border-radius: 12px; padding: 0.45rem 0.8rem; margin: 0.4rem 0; }
+
+/* 3D editing hint: wraps on narrow screens, turns orange while a wire is being drawn */
+.bench3d-hint { white-space: normal; max-width: min(92%, 760px); text-align: center; }
+.bench3d-hint.wiring { color: #9a3412; background: #ffedd5ee; font-weight: 600; }

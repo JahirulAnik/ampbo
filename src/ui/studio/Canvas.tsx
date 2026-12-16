@@ -26,7 +26,7 @@ const capture = (el: Element, id: number) => {
     /* not critical */
   }
 };
-const snap = (v: number) => Math.round(v / GRID) * GRID;
+export const snap = (v: number) => Math.round(v / GRID) * GRID;
 
 /** World position of a part terminal after rotation. */
 export function termOffset(part: StudioPart, term: string): { x: number; y: number } {

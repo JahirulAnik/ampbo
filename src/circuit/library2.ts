@@ -11,7 +11,7 @@ export const MORE_PARTS: CompDef[] = [
     description: 'A ring of colour LEDs (WS2812B) that you control one by one through a single data wire. Use the Adafruit_NeoPixel library.',
     tip: 'Each LED can draw up to 60 mA at full white: power big rings from their own 5 V supply.',
     keywords: 'ws2812 ws2812b led strip addressable rgb rainbow colour color light ring pixel',
-    terminals: [{ id: 'vcc', label: '5V', x: -14, y: 46 }, { id: 'din', label: 'DIN (data in)', x: 0, y: 46 }, { id: 'gnd', label: 'GND', x: 14, y: 46 }],
+    terminals: [{ id: 'vcc', label: '5V', x: -12, y: 46 }, { id: 'din', label: 'DIN (data in)', x: 0, y: 46 }, { id: 'gnd', label: 'GND', x: 12, y: 46 }],
     props: [{ key: 'count', label: 'Number of LEDs', kind: 'choice', value: 8, choices: [8, 12, 16].map((v) => ({ value: v, label: `${v} LEDs` })) }],
   },
   {
@@ -31,7 +31,7 @@ export const MORE_PARTS: CompDef[] = [
     description: 'A text screen with 2 lines of 16 characters and a backlight. The I2C backpack needs only 4 wires. Use the LiquidCrystal_I2C library.',
     tip: 'On a 5 V board power it from 5V. On a 3.3 V board use a 3.3 V LCD on 3V3 (a 5 V LCD there needs a level shifter, or its pull-ups put 5 V on the I2C pins). If nothing shows, try address 0x3F.',
     keywords: 'lcd screen display text character 1602 hd44780 liquid crystal i2c',
-    terminals: [{ id: 'gnd', label: 'GND', x: -66, y: -15 }, { id: 'vcc', label: 'VCC (5 V)', x: -66, y: -5 }, { id: 'sda', label: 'SDA', x: -66, y: 5 }, { id: 'scl', label: 'SCL', x: -66, y: 15 }],
+    terminals: [{ id: 'gnd', label: 'GND', x: -66, y: -18 }, { id: 'vcc', label: 'VCC (5 V)', x: -66, y: -6 }, { id: 'sda', label: 'SDA', x: -66, y: 6 }, { id: 'scl', label: 'SCL', x: -66, y: 18 }],
     props: [{ key: 'address', label: 'I2C address', kind: 'choice', value: 39, choices: [{ value: 39, label: '0x27' }, { value: 63, label: '0x3F' }] }],
   },
   // ---------------- Inputs
@@ -67,7 +67,7 @@ export const MORE_PARTS: CompDef[] = [
     description: 'Detects people and animals moving nearby by their body heat. OUT goes HIGH (3.3 V) for a few seconds when it sees motion.',
     tip: 'Power it from 5 V. Its output is 3.3 V, safe for every board.',
     keywords: 'pir motion movement presence people body infrared hc-sr501 alarm security',
-    terminals: [{ id: 'vcc', label: 'VCC (5 V)', x: -14, y: 36 }, { id: 'out', label: 'OUT', x: 0, y: 36 }, { id: 'gnd', label: 'GND', x: 14, y: 36 }],
+    terminals: [{ id: 'vcc', label: 'VCC (5 V)', x: -12, y: 36 }, { id: 'out', label: 'OUT', x: 0, y: 36 }, { id: 'gnd', label: 'GND', x: 12, y: 36 }],
     props: [{ key: 'motion', label: 'Motion', kind: 'choice', value: 'no', choices: [{ value: 'no', label: 'Nobody moving' }, { value: 'yes', label: 'Someone moving' }], live }],
   },
   {
@@ -109,14 +109,14 @@ export const MORE_PARTS: CompDef[] = [
     type: 'tmp36', name: 'Temperature sensor (TMP36)', category: 'Sensors', prefix: 'TEMP', w: 40, h: 50,
     description: 'A tiny analog thermometer: VOUT = 0.5 V + 10 mV per °C. Read it with analogRead() and convert: °C = (volts − 0.5) × 100.',
     keywords: 'temperature thermometer heat cold tmp36 lm35 analog',
-    terminals: [{ id: 'vs', label: '+VS', x: -15, y: 35 }, { id: 'vout', label: 'VOUT', x: 0, y: 35 }, { id: 'gnd', label: 'GND', x: 15, y: 35 }],
+    terminals: [{ id: 'vs', label: '+VS', x: -12, y: 35 }, { id: 'vout', label: 'VOUT', x: 0, y: 35 }, { id: 'gnd', label: 'GND', x: 12, y: 35 }],
     props: [{ key: 'temp', label: 'Temperature', kind: 'slider', value: 22, min: -40, max: 125, step: 0.5, unit: '°C', live }],
   },
   {
     type: 'ntc', name: 'Thermistor (NTC 10 kΩ)', category: 'Sensors', prefix: 'NTC', w: 30, h: 40,
     description: 'A resistor that changes with temperature: 10 kΩ at 25 °C, less when warmer. Use it with a 10 kΩ resistor as a voltage divider.',
     keywords: 'thermistor ntc temperature resistor heat',
-    terminals: [{ id: 'a', label: 'Leg 1', x: -8, y: 30 }, { id: 'b', label: 'Leg 2', x: 8, y: 30 }],
+    terminals: [{ id: 'a', label: 'Leg 1', x: -6, y: 30 }, { id: 'b', label: 'Leg 2', x: 6, y: 30 }],
     props: [{ key: 'temp', label: 'Temperature', kind: 'slider', value: 25, min: -20, max: 100, step: 0.5, unit: '°C', live }],
   },
   // ---------------- Motion
