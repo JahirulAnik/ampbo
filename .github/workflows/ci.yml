@@ -1,5 +1,10 @@
 name: CI
 
+# Publishing to GitHub Pages only happens once you switch it on:
+# turn on Pages (Settings → Pages → Source: GitHub Actions), then add a repository variable
+# PAGES_ENABLED = true (Settings → Secrets and variables → Actions → Variables).
+# Until then every push and pull request is still checked: data, types, tests and build.
+
 on:
   push:
     branches: [main]
@@ -27,12 +32,12 @@ jobs:
       - name: Build
         run: npm run build
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.PAGES_ENABLED == 'true'
         with:
           path: dist
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.PAGES_ENABLED == 'true'
     needs: check
     runs-on: ubuntu-latest
     permissions:
