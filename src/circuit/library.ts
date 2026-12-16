@@ -1,4 +1,5 @@
 import { MORE_PARTS } from './library2';
+import { BB_H, BB_HOLES, BB_W } from './breadboardLayout';
 // Parts for the Project Studio: what each one is, where its terminals are, its settings,
 // and which electrical model the simulator uses. Drawings live in the UI (ui/studio/PartGraphics).
 
@@ -122,6 +123,13 @@ const BASE_PARTS: CompDef[] = [
   },
 
   // ---------------- Basics
+  {
+    type: 'breadboard', keywords: 'breadboard prototype board solderless holes rail strip protoboard', name: 'Breadboard', category: 'Basics', prefix: 'BB', w: BB_W, h: BB_H,
+    description: 'A solderless board for building circuits without a wire for every leg. The five holes of each column half (a to e, and f to j) are joined inside, and the long rails along the edges are joined end to end, usually for power (+) and ground (−).',
+    tip: 'Drag a part so its legs sit on the holes: it clicks into place and is connected. The middle gap separates the two halves, so a chip or module can straddle it. Use wires from the board to the rails or to any hole.',
+    terminals: BB_HOLES.map((h) => ({ id: h.id, label: h.label, x: h.x, y: h.y })),
+    props: [],
+  },
   {
     type: 'resistor', keywords: 'resistor ohm limit current', name: 'Resistor', category: 'Basics', prefix: 'R', w: 80, h: 20,
     description: 'Limits current. Use one in series with every LED, and between a pin and a transistor base.',
@@ -276,7 +284,7 @@ const BASE_PARTS: CompDef[] = [
 
 export const LIBRARY: CompDef[] = [...BASE_PARTS, ...MORE_PARTS];
 
-export const CATEGORIES: Category[] = ['Easy modules', 'Lights', 'Displays', 'Switches & inputs', 'Sensors', 'Motion & sound', 'Transistors', 'Basics', 'Power'];
+export const CATEGORIES: Category[] = ['Easy modules', 'Basics', 'Lights', 'Displays', 'Switches & inputs', 'Sensors', 'Motion & sound', 'Transistors', 'Power'];
 
 export const compDef = (type: string): CompDef => {
   const d = LIBRARY.find((x) => x.type === type);

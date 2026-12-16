@@ -3,6 +3,7 @@ import type { Board } from '../engine';
 import { Simulation, SimError } from '../sim';
 import type { PinIO } from '../sim/runtime';
 import { compDef } from './library';
+import { withBreadboards } from './breadboard';
 import type { StudioProject, TermRef } from './project';
 import { solveSettled, type BoardDrive, type PinDrive, type SolveResult } from './solver';
 
@@ -211,9 +212,9 @@ export class StudioEngine {
 
   /** Terminals of all parts that no wire touches. */
   unconnected(): { part: string; term: string; label: string }[] {
-    const used = new Set(this.project.wires.flatMap((w) => [w.a, w.b]).map((r) => ('pin' in r ? `pin:${r.pin}` : `${r.part}.${r.term}`)));
+    const used = new Set(withBreadboards(this.project).wires.flatMap((w) => [w.a, w.b]).map((r) => ('pin' in r ? `pin:${r.pin}` : `${r.part}.${r.term}`)));
     const out: { part: string; term: string; label: string }[] = [];
-    for (const p of this.project.parts) for (const t of compDef(p.type).terminals) if (!used.has(`${p.id}.${t.id}`)) out.push({ part: p.id, term: t.id, label: t.label });
+    for (const p of this.project.parts) if (p.type !== 'breadboard') for (const t of compDef(p.type).terminals) if (!used.has(`${p.id}.${t.id}`)) out.push({ part: p.id, term: t.id, label: t.label });
     return out;
   }
 }

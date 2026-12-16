@@ -6,6 +6,8 @@ import type { SolveResult } from '../../circuit/solver';
 import { PartGraphic } from './PartGraphics';
 import type { OledOp } from '../../sim/runtime';
 import { bodyBox, pinXY } from '../../circuit/layout';
+import { magnet, partsOn, plugs, withBreadboards } from '../../circuit/breadboard';
+import { stripOf } from '../../circuit/breadboardLayout';
 
 export type StudioSelection = { kind: 'part'; id: string } | { kind: 'wire'; id: string } | null;
 export interface View {
@@ -101,7 +103,7 @@ export function Canvas(props: Props) {
   const [wireFrom, setWireFrom] = useState<TermRef | null>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
-  const drag = useRef<{ kind: 'part'; id: string; dx: number; dy: number; moved: boolean } | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number; moved: boolean } | null>(null);
+  const drag = useRef<{ kind: 'part'; id: string; dx: number; dy: number; moved: boolean; ox: number; oy: number; attach: { id: string; x: number; y: number }[] } | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number; moved: boolean } | null>(null);
 
   const toWorld = (clientX: number, clientY: number) => {
     const r = svg.current!.getBoundingClientRect();
@@ -147,6 +149,21 @@ export function Canvas(props: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [selection, onProject, onSelect, placing, onPlaced]);
 
+  /** Adds a part at a canvas point; if a leg is near a breadboard hole the part clicks onto it. */
+  const addPart = (type: string, wx: number, wy: number): string => {
+    const def = compDef(type);
+    const id = nextId(project, def.prefix);
+    let x = snap(wx);
+    let y = snap(wy);
+    const m = magnet(project, { type, x, y, rot: 0 });
+    if (m) {
+      x += m.dx;
+      y += m.dy;
+    }
+    onProject((p) => ({ ...p, parts: [...p.parts, { id: nextId(p, def.prefix), type, x, y, rot: 0, props: defaultProps(type) }] }));
+    return id;
+  };
+
   const clickTerminal = (r: TermRef) => {
     if (!wireFrom) {
       setWireFrom(r);
@@ -183,9 +200,25 @@ export function Canvas(props: Props) {
     } else {
       d.moved = true;
       const id = d.id;
-      const nx = snap(w.x - d.dx);
-      const ny = snap(w.y - d.dy);
-      onProject((p) => ({ ...p, parts: p.parts.map((x) => (x.id === id && (x.x !== nx || x.y !== ny) ? { ...x, x: nx, y: ny } : x)) }));
+      let nx = snap(w.x - d.dx);
+      let ny = snap(w.y - d.dy);
+      const moving = project.parts.find((x) => x.id === id);
+      if (moving) {
+        const m = magnet(project, { type: moving.type, x: nx, y: ny, rot: moving.rot });
+        if (m) {
+          nx += m.dx;
+          ny += m.dy;
+        }
+      }
+      const attach = new Map(d.attach.map((a) => [a.id, a]));
+      onProject((p) => ({
+        ...p,
+        parts: p.parts.map((x) => {
+          if (x.id === id) return x.x !== nx || x.y !== ny ? { ...x, x: nx, y: ny } : x;
+          const a = attach.get(x.id);
+          return a ? { ...x, x: a.x + (nx - d.ox), y: a.y + (ny - d.oy) } : x;
+        }),
+      }));
     }
   };
 
@@ -195,10 +228,7 @@ export function Canvas(props: Props) {
     if (d?.kind === 'pan' && !d.moved) {
       if (placing) {
         const w = toWorld(e.clientX, e.clientY);
-        const def = compDef(placing);
-        const id = nextId(project, def.prefix);
-        onProject((p) => ({ ...p, parts: [...p.parts, { id: nextId(p, def.prefix), type: placing, x: snap(w.x), y: snap(w.y), rot: 0, props: defaultProps(placing) }] }));
-        onPlaced(id);
+        onPlaced(addPart(placing, w.x, w.y));
       } else {
         setWireFrom(null);
         onSelect(null);
@@ -214,6 +244,107 @@ export function Canvas(props: Props) {
   const volts = (r: TermRef) => {
     const v = result.termV(r);
     return `${v.toFixed(2)} V`;
+  };
+
+  // Which breadboard holes have a wire or a plugged-in leg, and a voltage for any hole of a used strip.
+  const plugged = new Set(plugs(project).map((q) => `${q.part}.${q.term}`));
+  const bbUsed = new Set<string>();
+  const stripHole = new Map<string, string>();
+  if (project.parts.some((q) => q.type === 'breadboard')) {
+    const bbIds = new Set(project.parts.filter((q) => q.type === 'breadboard').map((q) => q.id));
+    for (const w of withBreadboards(project).wires) {
+      for (const r of [w.a, w.b]) {
+        if ('part' in r && bbIds.has(r.part)) {
+          bbUsed.add(`${r.part}.${r.term}`);
+          if (!stripHole.has(`${r.part}|${stripOf(r.term)}`)) stripHole.set(`${r.part}|${stripOf(r.term)}`, r.term);
+        }
+      }
+    }
+  }
+  const holeTip = (bb: string, hole: string, label: string) => {
+    const rep = stripHole.get(`${bb}|${stripOf(hole)}`);
+    return `${bb} · ${label}${rep ? ` · ${result.termV({ part: bb, term: rep }).toFixed(2)} V` : ''}`;
+  };
+
+  /** One part. A breadboard is drawn in two layers: its body under the wires, its holes above them. */
+  const renderPart = (part: StudioPart, layer: 'all' | 'body' | 'terms') => {
+    const def = compDef(part.type);
+    const sel = selection?.kind === 'part' && selection.id === part.id;
+    const res = result.parts[part.id];
+    const pressable = ['button', 'btnmod', 'joystick', 'touch'].includes(part.type);
+    // parts with an on/off setting (switch, tilt, motion, obstacle) flip it with a click
+    const toggle = def.props.find((pd) => pd.live && pd.kind === 'choice' && pd.choices?.length === 2);
+    const interactive = mode === 'use' && (pressable || Boolean(toggle));
+    return (
+      <g key={part.id} transform={`translate(${part.x} ${part.y})`}>
+        <g transform={`rotate(${part.rot})`}>
+          {layer !== 'terms' && (
+          <g
+            className={`sc-part${interactive ? ' use' : ''}`}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              onSelect({ kind: 'part', id: part.id });
+              if (interactive) {
+                if (pressable) {
+                  capture(e.target as Element, e.pointerId);
+                  onPress(part.id, true);
+                } else if (toggle) {
+                  const [c0, c1] = toggle.choices!.map((c) => c.value);
+                  onProject((p) => ({ ...p, parts: p.parts.map((x) => (x.id === part.id ? { ...x, props: { ...x.props, [toggle.key]: x.props[toggle.key] === c0 ? c1 : c0 } } : x)) }));
+                }
+                return;
+              }
+              const w = toWorld(e.clientX, e.clientY);
+              capture(svg.current!, e.pointerId);
+              drag.current = {
+                kind: 'part',
+                id: part.id,
+                dx: w.x - part.x,
+                dy: w.y - part.y,
+                moved: false,
+                ox: part.x,
+                oy: part.y,
+                // parts plugged into a breadboard travel with it
+                attach: part.type === 'breadboard' ? partsOn(project, part.id).map((id) => ({ id, x: project.parts.find((q) => q.id === id)!.x, y: project.parts.find((q) => q.id === id)!.y })) : [],
+              };
+            }}
+            onPointerUp={() => interactive && pressable && onPress(part.id, false)}
+            onPointerMove={(e) => showTip(e, `${part.id} · ${def.name}${res?.i !== undefined && Math.abs(res.i) > 1e-5 ? ` · ${(Math.abs(res.i) * 1000).toFixed(1)} mA` : ''}`)}
+            onPointerLeave={() => setTip(null)}
+          >
+            <rect x={-def.w / 2 - 6} y={-def.h / 2 - 6} width={def.w + 12} height={def.h + 12} fill="transparent" />
+            <PartGraphic part={part} live={{ result: res, burnt: burnt.has(part.id), pressed: pressed.has(part.id), angle: angles[part.id], running, oled: oleds?.[part.id], lcd: lcds?.[part.id], pixels: pixels?.[part.id] }} />
+            {sel && <rect x={-def.w / 2 - 8} y={-def.h / 2 - 8} width={def.w + 16} height={def.h + 16} rx={6} fill="none" stroke="#2563eb" strokeDasharray="5 4" strokeWidth={1.5} />}
+          </g>
+          )}
+          {layer !== 'body' && def.terminals.map((t) => {
+            const ref: TermRef = { part: part.id, term: t.id };
+            const hole = part.type === 'breadboard';
+            const used = hole ? bbUsed.has(`${part.id}.${t.id}`) : project.wires.some((w) => sameRef(w.a, ref) || sameRef(w.b, ref)) || plugged.has(ref.part + '.' + ref.term);
+            return (
+              <circle
+                key={t.id}
+                className={`term${hole ? ' hole' : ''}${used ? ' used' : ''}${wireFrom && sameRef(wireFrom, ref) ? ' from' : ''}`}
+                cx={t.x}
+                cy={t.y}
+                r={hole ? 3.4 : 4.5}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  clickTerminal(ref);
+                }}
+                onPointerMove={(e) => showTip(e, hole ? holeTip(part.id, t.id, t.label) : `${part.id} · ${t.label} · ${volts(ref)}`)}
+                onPointerLeave={() => setTip(null)}
+              />
+            );
+          })}
+        </g>
+        {layer !== 'terms' && (
+        <text x={0} y={part.type === 'breadboard' ? -def.h / 2 - 8 : compDef(part.type).terminals.some((t) => t.y < -compDef(part.type).h / 2) ? compDef(part.type).h / 2 + 12 : -compDef(part.type).h / 2 - 12} textAnchor="middle" fontSize={10} fill="#5b5446" pointerEvents="none">
+          {part.id}
+        </text>
+        )}
+      </g>
+    );
   };
 
   const fromPos = wireFrom ? termPos(project, board, wireFrom) : null;
@@ -239,10 +370,7 @@ export function Canvas(props: Props) {
           if (!type) return;
           e.preventDefault();
           const w = toWorld(e.clientX, e.clientY);
-          const def = compDef(type);
-          const id = nextId(project, def.prefix);
-          onProject((p) => ({ ...p, parts: [...p.parts, { id: nextId(p, def.prefix), type, x: snap(w.x), y: snap(w.y), rot: 0, props: defaultProps(type) }] }));
-          onPlaced(id);
+          onPlaced(addPart(type, w.x, w.y));
         }}
         role="application"
         aria-label="Circuit canvas"
@@ -306,6 +434,9 @@ export function Canvas(props: Props) {
             })}
           </g>
 
+          {/* Breadboards lie under the wires */}
+          {project.parts.filter((q) => q.type === 'breadboard').map((q) => renderPart(q, 'body'))}
+
           {/* Wires */}
           {project.wires.map((w) => {
             const a = termPos(project, board, w.a);
@@ -347,78 +478,15 @@ export function Canvas(props: Props) {
             );
           })}
 
-          {/* Parts */}
-          {project.parts.map((part) => {
-            const def = compDef(part.type);
-            const sel = selection?.kind === 'part' && selection.id === part.id;
-            const res = result.parts[part.id];
-            const pressable = ['button', 'btnmod', 'joystick', 'touch'].includes(part.type);
-            // parts with an on/off setting (switch, tilt, motion, obstacle) flip it with a click
-            const toggle = def.props.find((pd) => pd.live && pd.kind === 'choice' && pd.choices?.length === 2);
-            const interactive = mode === 'use' && (pressable || Boolean(toggle));
-            return (
-              <g key={part.id} transform={`translate(${part.x} ${part.y})`}>
-                <g transform={`rotate(${part.rot})`}>
-                  <g
-                    className={`sc-part${interactive ? ' use' : ''}`}
-                    onPointerDown={(e) => {
-                      e.stopPropagation();
-                      onSelect({ kind: 'part', id: part.id });
-                      if (interactive) {
-                        if (pressable) {
-                          capture(e.target as Element, e.pointerId);
-                          onPress(part.id, true);
-                        } else if (toggle) {
-                          const [c0, c1] = toggle.choices!.map((c) => c.value);
-                          onProject((p) => ({ ...p, parts: p.parts.map((x) => (x.id === part.id ? { ...x, props: { ...x.props, [toggle.key]: x.props[toggle.key] === c0 ? c1 : c0 } } : x)) }));
-                        }
-                        return;
-                      }
-                      const w = toWorld(e.clientX, e.clientY);
-                      capture(svg.current!, e.pointerId);
-                      drag.current = { kind: 'part', id: part.id, dx: w.x - part.x, dy: w.y - part.y, moved: false };
-                    }}
-                    onPointerUp={() => interactive && pressable && onPress(part.id, false)}
-                    onPointerMove={(e) => showTip(e, `${part.id} · ${def.name}${res?.i !== undefined && Math.abs(res.i) > 1e-5 ? ` · ${(Math.abs(res.i) * 1000).toFixed(1)} mA` : ''}`)}
-                    onPointerLeave={() => setTip(null)}
-                  >
-                    <rect x={-def.w / 2 - 6} y={-def.h / 2 - 6} width={def.w + 12} height={def.h + 12} fill="transparent" />
-                    <PartGraphic part={part} live={{ result: res, burnt: burnt.has(part.id), pressed: pressed.has(part.id), angle: angles[part.id], running, oled: oleds?.[part.id], lcd: lcds?.[part.id], pixels: pixels?.[part.id] }} />
-                    {sel && <rect x={-def.w / 2 - 8} y={-def.h / 2 - 8} width={def.w + 16} height={def.h + 16} rx={6} fill="none" stroke="#2563eb" strokeDasharray="5 4" strokeWidth={1.5} />}
-                  </g>
-                  {def.terminals.map((t) => {
-                    const ref: TermRef = { part: part.id, term: t.id };
-                    const used = project.wires.some((w) => sameRef(w.a, ref) || sameRef(w.b, ref));
-                    return (
-                      <circle
-                        key={t.id}
-                        className={`term${used ? ' used' : ''}${wireFrom && sameRef(wireFrom, ref) ? ' from' : ''}`}
-                        cx={t.x}
-                        cy={t.y}
-                        r={4.5}
-                        onPointerDown={(e) => {
-                          e.stopPropagation();
-                          clickTerminal(ref);
-                        }}
-                        onPointerMove={(e) => showTip(e, `${part.id} · ${t.label} · ${volts(ref)}`)}
-                        onPointerLeave={() => setTip(null)}
-                      />
-                    );
-                  })}
-                </g>
-                <text x={0} y={compDef(part.type).terminals.some((t) => t.y < -compDef(part.type).h / 2) ? compDef(part.type).h / 2 + 12 : -compDef(part.type).h / 2 - 12} textAnchor="middle" fontSize={10} fill="#5b5446" pointerEvents="none">
-                  {part.id}
-                </text>
-              </g>
-            );
-          })}
+          {/* Parts (a breadboard's holes are drawn here, above the wires; its body was drawn below them) */}
+          {project.parts.map((part) => renderPart(part, part.type === 'breadboard' ? 'terms' : 'all'))}
 
           {/* Wire being drawn */}
           {fromPos && cursor && <line x1={fromPos.x} y1={fromPos.y} x2={cursor.x} y2={cursor.y} stroke="#2563eb" strokeWidth={2.5} strokeDasharray="6 5" pointerEvents="none" />}
 
           {/* Part being placed */}
           {placing && cursor && (
-            <g transform={`translate(${snap(cursor.x)} ${snap(cursor.y)})`} opacity={0.55} pointerEvents="none">
+            <g transform={`translate(${snap(cursor.x) + (magnet(project, { type: placing, x: snap(cursor.x), y: snap(cursor.y), rot: 0 })?.dx ?? 0)} ${snap(cursor.y) + (magnet(project, { type: placing, x: snap(cursor.x), y: snap(cursor.y), rot: 0 })?.dy ?? 0)})`} opacity={0.55} pointerEvents="none">
               <PartGraphic part={{ id: '', type: placing, x: 0, y: 0, rot: 0, props: defaultProps(placing) }} live={{ burnt: false, pressed: false, running: false }} />
             </g>
           )}

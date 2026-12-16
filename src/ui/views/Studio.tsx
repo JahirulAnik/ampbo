@@ -38,7 +38,7 @@ const DONE_KEY = 'board-explorer:missions-done';
 const importedLinks = new Set<string>();
 
 export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId: string; sub?: string; onConsumedSub: () => void }) {
-  const shared = sub && !sub.startsWith('m-') ? sub : undefined;
+  const shared = sub && !sub.startsWith('m-') && sub !== 'new' ? sub : undefined;
   const onConsumedShare = onConsumedSub;
   const [projects, setProjects] = useState<StudioProject[]>(() => {
     const list = loadProjects();
@@ -58,17 +58,37 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const [showSide, setShowSide] = useState(() => localStorage.getItem('board-explorer:hide-side') !== '1');
   useEffect(() => localStorage.setItem('board-explorer:hide-palette', showPalette ? '0' : '1'), [showPalette]);
   useEffect(() => localStorage.setItem('board-explorer:hide-side', showSide ? '0' : '1'), [showSide]);
+  // Full screen: the Workbench covers the whole window (works everywhere), and also asks the browser
+  // for real full screen when it allows it (some embedded browsers refuse).
   const [full, setFull] = useState(false);
   const studioRef = useRef<HTMLDivElement>(null);
+  const toggleFull = () => setFull((f) => !f);
   useEffect(() => {
-    const on = () => setFull(Boolean(document.fullscreenElement));
+    document.body.classList.toggle('studio-is-full', full);
+    if (full) {
+      void Promise.resolve(document.documentElement.requestFullscreen?.()).catch(() => undefined);
+    } else if (document.fullscreenElement) {
+      void Promise.resolve(document.exitFullscreen()).catch(() => undefined);
+    }
+    return () => document.body.classList.remove('studio-is-full');
+  }, [full]);
+  useEffect(() => {
+    // leaving real full screen with the browser's own key (Esc) also leaves ours
+    const on = () => {
+      if (!document.fullscreenElement) setFull(false);
+    };
     document.addEventListener('fullscreenchange', on);
     return () => document.removeEventListener('fullscreenchange', on);
   }, []);
-  const toggleFull = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void studioRef.current?.requestFullscreen?.();
-  };
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.key === 'Escape' && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') setFull(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full]);
   // refit the canvas when the work area changes size
   useEffect(() => {
     const t = setTimeout(() => setView(fitView(project, board, canvasWrap.current?.querySelector('svg') ?? null)), 120);
@@ -383,6 +403,28 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     },
     [board],
   );
+  // "Build your own idea" (#/workbench/new): a fresh project with only the board, never the last one you had open.
+  const startedNew = useRef(false);
+  useEffect(() => {
+    if (sub !== 'new') {
+      startedNew.current = false;
+      return;
+    }
+    if (startedNew.current) return; // effects can run twice
+    startedNew.current = true;
+    const cur = latest.current.find((p) => p.id === currentId);
+    const emptyAlready = cur && !cur.mission && !cur.parts.length && !cur.wires.length && cur.code === newProject(cur.boardId).code;
+    if (!emptyAlready) {
+      const b = boards.find((x) => x.id === defaultBoardId && x.language !== 'python') ?? boards.find((x) => x.id === 'arduino-uno-r3')!;
+      const p = newProject(b.id, 'My project');
+      latest.current = [p, ...latest.current];
+      setProjects((list) => [p, ...list]);
+      setCurrentId(p.id);
+    }
+    onConsumedSub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sub]);
+
   // A link like #/workbench/m-blink-builtin opens that mission.
   useEffect(() => {
     if (!sub?.startsWith('m-')) return;
@@ -451,7 +493,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const notes = eng.sim?.rt.notes ?? [];
 
   return (
-    <div className="studio" ref={studioRef}>
+    <div className={`studio${full ? ' full' : ''}`} ref={studioRef}>
       <div className="studio-bar">
         <input className="proj-name" value={project.name} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} aria-label="Project name" />
         <div className="menu-wrap">
@@ -587,7 +629,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                         e.dataTransfer.effectAllowed = 'copy';
                       }}
                     >
-                      <svg viewBox="-45 -55 90 100" width="44" height="44" aria-hidden>
+                      <svg viewBox={d.w > 90 || d.h > 100 ? `${-d.w / 2 - 4} ${-d.h / 2 - 4} ${d.w + 8} ${d.h + 8}` : '-45 -55 90 100'} width="44" height="44" aria-hidden>
                         <PartGraphic part={{ id: '', type: d.type, x: 0, y: 0, rot: 0, props: defaultProps(d.type) }} live={{ burnt: false, pressed: false, running: false }} />
                       </svg>
                       <span>{d.name}</span>

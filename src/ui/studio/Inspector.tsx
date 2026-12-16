@@ -3,6 +3,7 @@ import { compDef, ohms, type PropDef } from '../../circuit/library';
 import { sameRef, WIRE_COLORS, type StudioProject, type TermRef } from '../../circuit/project';
 import type { SolveResult } from '../../circuit/solver';
 import type { StudioSelection } from './Canvas';
+import { partsOn, withBreadboards } from '../../circuit/breadboard';
 
 const fmtA = (a?: number) => (a === undefined ? '–' : Math.abs(a) < 0.0001 ? '0 mA' : Math.abs(a) < 0.01 ? `${(a * 1000).toFixed(2)} mA` : `${(a * 1000).toFixed(0)} mA`);
 const fmtV = (v?: number) => (v === undefined ? '–' : `${v.toFixed(2)} V`);
@@ -104,10 +105,18 @@ export function Inspector(p: Props) {
           </dl>
         )}
         <h4>Connections</h4>
+        {part.type === 'breadboard' ? (
+          <p className="small">
+            {partsOn(project, part.id).length
+              ? `Parts on it: ${partsOn(project, part.id).join(', ')}. `
+              : 'Nothing is plugged in yet. '}
+            Drag a part so its legs sit on the holes, or click a hole and then a board pin to run a wire. Holes in the same column half (a–e or f–j) are one connection; each long rail is one connection end to end.
+          </p>
+        ) : (
         <ul className="conn">
           {def.terminals.map((t) => {
             const ref = { part: part.id, term: t.id };
-            const ends = project.wires.filter((w) => sameRef(w.a, ref) || sameRef(w.b, ref)).map((w) => (sameRef(w.a, ref) ? w.b : w.a));
+            const ends = withBreadboards(project).wires.filter((w) => sameRef(w.a, ref) || sameRef(w.b, ref)).map((w) => (sameRef(w.a, ref) ? w.b : w.a));
             return (
               <li key={t.id}>
                 <span>{t.label}</span>
@@ -116,6 +125,7 @@ export function Inspector(p: Props) {
             );
           })}
         </ul>
+        )}
         <div className="row-gap">
           <button className="small-btn" onClick={() => p.onRotate(part.id)}>⟳ Rotate (R)</button>
           <button className="small-btn" onClick={() => p.onDuplicate(part.id)}>Duplicate</button>

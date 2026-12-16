@@ -14,7 +14,7 @@ const NOT_TO_BOARD: Record<string, string[]> = {
   l298n: ['out1', 'out2', 'out3', 'out4', 'vs', 'v5', 'ena', 'enb'],
 };
 /** Raw parts have no single right way to wire them: the user decides. */
-const MANUAL = new Set(['resistor', 'diode', 'capacitor', 'led', 'rgbled', 'npn', 'pnp', 'nmos', 'motor', 'battery', 'switch', 'reg7805', 'ldr', 'ntc', 'buzzer', 'relay']);
+const MANUAL = new Set(['breadboard', 'resistor', 'diode', 'capacitor', 'led', 'rgbled', 'npn', 'pnp', 'nmos', 'motor', 'battery', 'switch', 'reg7805', 'ldr', 'ntc', 'buzzer', 'relay']);
 const NEEDS_5V = new Set(['hcsr04', 'pir', 'gas', 'servo', 'relaymod', 'neopixel']);
 const ANALOG = new Set(['ao', 'vrx', 'vry', 'vout', 'w']);
 const PWM = new Set(['sig', 'din', 'r', 'g', 'b']);

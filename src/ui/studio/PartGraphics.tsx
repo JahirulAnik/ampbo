@@ -1,5 +1,6 @@
 // SVG drawings of Studio parts, centred on (0, 0). Terminal dots are drawn by the canvas.
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
+import { BB_COLS, BB_H, BB_HOLES, BB_ROWS, BB_ROW_Y, BB_RAILS, BB_W, colX } from '../../circuit/breadboardLayout';
 import { LED_HEX, compDef } from '../../circuit/library';
 import type { StudioPart } from '../../circuit/project';
 import type { PartResult } from '../../circuit/solver';
@@ -17,6 +18,42 @@ export function resistorBands(ohmsValue: number): string[] {
 }
 
 const leg = (x1: number, y1: number, x2: number, y2: number, color = "#9aa1a8") => <line key={`${x1},${y1},${x2},${y2}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={2.4} strokeLinecap="round" />;
+
+/** The breadboard never changes while you work, so it is drawn once. */
+const BreadboardArt = memo(function BreadboardArt() {
+  return (
+    <g>
+      <rect x={-BB_W / 2} y={-BB_H / 2} width={BB_W} height={BB_H} rx={8} fill="#efebdf" stroke="#b9b09a" strokeWidth={1.5} />
+      {/* the gap in the middle, and the red and blue lines along the rails */}
+      <rect x={-BB_W / 2 + 6} y={-3} width={BB_W - 12} height={6} rx={2} fill="#dcd6c4" />
+      {[BB_RAILS.tp, BB_RAILS.bp].map((y) => (
+        <line key={`r${y}`} x1={-165} y1={y - 7} x2={165} y2={y - 7} stroke="#d32f2f" strokeWidth={1.6} />
+      ))}
+      {[BB_RAILS.tn, BB_RAILS.bn].map((y) => (
+        <line key={`b${y}`} x1={-165} y1={y + 7} x2={165} y2={y + 7} stroke="#1e40af" strokeWidth={1.6} />
+      ))}
+      {BB_HOLES.map((h) => (
+        <rect key={h.id} x={h.x - 2.6} y={h.y - 2.6} width={5.2} height={5.2} rx={1} fill="#3b3a36" />
+      ))}
+      {/* column numbers every 5th column, row letters at the left */}
+      {Array.from({ length: BB_COLS / 5 + 1 }, (_, i) => Math.max(1, i * 5)).map((c) => (
+        <g key={c} fontSize={7} fill="#8a8370" textAnchor="middle" pointerEvents="none">
+          <text x={colX(c)} y={-BB_ROW_Y.e - 22}>{c}</text>
+          <text x={colX(c)} y={BB_ROW_Y.j + 22}>{c}</text>
+        </g>
+      ))}
+      {BB_ROWS.map((r) => (
+        <text key={r} x={-BB_W / 2 + 7} y={BB_ROW_Y[r] + 2.5} fontSize={7} fill="#8a8370" textAnchor="middle" pointerEvents="none">
+          {r}
+        </text>
+      ))}
+      <text x={-BB_W / 2 + 7} y={BB_RAILS.tp + 2.5} fontSize={8} fill="#d32f2f" textAnchor="middle" fontWeight={700} pointerEvents="none">+</text>
+      <text x={-BB_W / 2 + 7} y={BB_RAILS.tn + 2.5} fontSize={8} fill="#1e40af" textAnchor="middle" fontWeight={700} pointerEvents="none">−</text>
+      <text x={-BB_W / 2 + 7} y={BB_RAILS.bp + 2.5} fontSize={8} fill="#d32f2f" textAnchor="middle" fontWeight={700} pointerEvents="none">+</text>
+      <text x={-BB_W / 2 + 7} y={BB_RAILS.bn + 2.5} fontSize={8} fill="#1e40af" textAnchor="middle" fontWeight={700} pointerEvents="none">−</text>
+    </g>
+  );
+});
 
 export interface Live {
   result?: PartResult;
@@ -36,6 +73,8 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
   const r = live.result ?? {};
   const P = part.props;
   switch (part.type) {
+    case 'breadboard':
+      return <BreadboardArt />;
     case 'resistor': {
       const bands = resistorBands(Number(P.ohms));
       return (

@@ -125,6 +125,14 @@ function PartDetail({ type, boardId, onBack, openWorkbench }: { type: string; bo
       <div className="pd-cols">
         <section className="panel">
           <h3>How to wire it</h3>
+          {type === 'breadboard' ? (
+            <ul className="how">
+              <li>Place it on the Workbench, then drag parts onto it: each leg that sits on a hole is connected.</li>
+              <li>The five holes of a column half (a to e, or f to j) are joined. The middle gap keeps the two halves apart.</li>
+              <li>Each long rail is joined end to end. Use the top rail for 5 V or 3.3 V and the other for GND.</li>
+              <li>Run a wire from a board pin to any hole or rail: click the pin, then the hole.</li>
+            </ul>
+          ) : (
           <table className="pin-table">
             <thead>
               <tr>
@@ -143,6 +151,7 @@ function PartDetail({ type, boardId, onBack, openWorkbench }: { type: string; bo
               ))}
             </tbody>
           </table>
+          )}
           {d.props.some((p) => p.live) && (
             <p className="muted small">
               In the simulator you can change {d.props.filter((p) => p.live).map((p) => p.label.toLowerCase()).join(' and ')} while it runs: click the part and use the Part panel.

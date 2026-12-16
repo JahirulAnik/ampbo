@@ -123,9 +123,11 @@ export function Stage({ board, selection, pinStatus, highlightPins, onSelect, co
           />
         )}
         {mode === '3d' && board.model3d.glb && <span className="credit">{board.model3d.glb.credit}</span>}
+        {!bench && (
         <p className="stage-hint">
           {mode === '3d' ? 'Drag to turn · Ctrl + scroll or pinch to zoom · Tap a number or a pin' : 'Tap a pin to learn about it'}
         </p>
+        )}
         {zoomHint && mode === '3d' && <div className="zoom-hint">Hold Ctrl (⌘ on Mac) and scroll to zoom</div>}
       </div>
 

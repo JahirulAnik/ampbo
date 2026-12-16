@@ -12,6 +12,8 @@ describe('search', () => {
     expect(top('motion')[0]).toBe('pir');
     expect(top('robot motor', 5)).toEqual(expect.arrayContaining(['l298n']));
     expect(top('ws2812')[0]).toBe('neopixel');
+    expect(top('breadboard')[0]).toBe('breadboard');
+    expect(top('protoboard', 3)).toEqual(expect.arrayContaining(['breadboard']));
   });
   it('forgives typos and plurals', () => {
     expect(top('servos')[0]).toBe('servo');

@@ -13,7 +13,9 @@ import { sameSelection, type PinStatus, type Selection, type ViewName } from '..
 import { MAT, PITCH, PartShape, SmdParts, slotPos } from './parts';
 import { chipTexture, matTexture, pcbTextures, shade } from './textures';
 import { Underside } from './underside';
-import { BenchParts, benchBounds, type BenchState } from './BenchParts';
+import { BenchParts, PART_3D, benchBounds, toMM, type BenchState } from './BenchParts';
+import { compDef } from '../../circuit/library';
+import { PX_PER_MM } from '../../circuit/layout';
 
 const MODEL_URLS = import.meta.glob('../../../assets/models/*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const modelUrl = (file: string) => Object.entries(MODEL_URLS).find(([k]) => k.endsWith(`/${file}`))?.[1];
@@ -242,7 +244,9 @@ function Desk({ size, y }: { size: number; y: number }) {
   );
 }
 
-function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNames, flipped = false, live, assembly, onSelect }: Board3DProps) {
+function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNames, flipped = false, live, assembly, bench, onSelect }: Board3DProps) {
+  const benchParts = bench?.project.parts;
+  const obstacles = useMemo(() => (benchParts ?? []).map((p) => ({ xz: toMM(board, p.x, p.y), r: (Math.max(compDef(p.type).w, compDef(p.type).h) / PX_PER_MM / 2) * PART_3D })), [board, benchParts]);
   const { pcb, components, smd = [], glb } = board.model3d;
   const [hover, setHover] = useState<Hover>(null);
   const pins = useMemo(() => new Map(board.pins.map((p) => [p.id, p])), [board]);
@@ -281,7 +285,7 @@ function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNam
       {assembly && <Joints joints={assembly.joints} T={T} onJoint={assembly.onJoint} />}
       <SmdParts list={smd} T={T} />
       <Underside board={board} pins={pins} joints={!assembly} />
-      {!flipped && !assembly && <UsbCable board={board} desk={desk} />}
+      {!flipped && !assembly && <UsbCable board={board} desk={desk} parts={obstacles} />}
       {components.map((c, i) => {
         const sel: Selection = { kind: 'component', id: c.id };
         const isSel = sameSelection(selection, sel);
@@ -771,7 +775,7 @@ function PinSpot({ c, x, z, T, color, handlers, flipped = false }: { c: BoardCom
 
 // ---------- USB cable plugged into the board ----------
 
-function UsbCable({ board, desk }: { board: Board; desk: number }) {
+function UsbCable({ board, desk, parts }: { board: Board; desk: number; parts: { xz: [number, number]; r: number }[] }) {
   const { components, pcb } = board.model3d;
   const usb = components.find((c) => c.kind === 'usb-b' || c.kind === 'usb-micro' || c.kind === 'usb-c');
   const geo = useMemo(() => {
@@ -788,8 +792,11 @@ function UsbCable({ board, desk }: { board: Board; desk: number }) {
       front ? new THREE.Vector3(cs + side, y, face + a) : new THREE.Vector3(face + dir * a, y, cs + side);
     const plug = big ? { l: 15, h: 10.5, d: 12.5, r: 2.6 } : { l: 10, h: 5.5, d: 9, r: 1.6 };
     const lift = desk === 0 ? 0 : desk;
-    const k = front ? 1 : 1;
     const start = plug.l + 0.3;
+    // bend toward the side with fewer parts in the way (board coordinates: the board group is not shifted here)
+    const pathOf = (k: number) => [8, 20, 30, 38, 44, 46].map((da, i) => P(start + da, cy, [0, 4, 14, 34, 70, 140][i] * k));
+    const hits = (k: number) => pathOf(k).reduce((n, q) => n + parts.filter((o) => Math.hypot(q.x - o.xz[0], q.z - o.xz[1]) < o.r + plug.r + 3).length, 0);
+    const k = hits(-1) < hits(1) ? -1 : 1;
     const pts = [
       P(start, cy, 0),
       P(start + 8, cy, 0),
@@ -805,7 +812,7 @@ function UsbCable({ board, desk }: { board: Board; desk: number }) {
     const box: [number, number, number] = front ? [plug.d, plug.h, plug.l] : [plug.l, plug.h, plug.d];
     const reliefRot: [number, number, number] = front ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2];
     return { tube, plug, plugPos, reliefPos, box, reliefRot };
-  }, [usb, pcb, desk]);
+  }, [usb, pcb, desk, parts]);
   useEffect(() => () => geo?.tube.dispose(), [geo]);
   if (!geo) return null;
   const { plug, plugPos, reliefPos, box, reliefRot, tube } = geo;

@@ -12,6 +12,7 @@ import type { StudioPart, StudioProject, TermRef } from '../../circuit/project';
 import type { SolveResult } from '../../circuit/solver';
 import type { OledOp } from '../../sim/runtime';
 import { slotPos } from './slots';
+import { BB_H, BB_HOLES, BB_RAILS, BB_W } from '../../circuit/breadboardLayout';
 
 export interface BenchState {
   project: StudioProject;
@@ -27,8 +28,11 @@ export interface BenchState {
 /** Parts are drawn bigger in 3D than their 2D footprint, so modules are easy to see (cables follow). */
 export const PART_3D = 1.9;
 
-/** Height above the board top where a cable leaves a header pin. */
-const PIN_LIFT = 1.2;
+/** The plug sleeve slides a little over the pin tip, so the cable looks plugged in, not hovering. */
+const PIN_LIFT = -0.6;
+
+/** Height of the breadboard's top face above the desk. */
+const BB_TOP = 3.2 * PART_3D - 0.6;
 
 /** Board-millimetre position of a canvas point. */
 export function toMM(board: Board, x: number, y: number): [number, number] {
@@ -46,7 +50,7 @@ export function benchBounds(board: Board, project: StudioProject) {
   for (const p of project.parts) {
     const [x, z] = toMM(board, p.x, p.y);
     const def = compDef(p.type);
-    const r = (Math.max(def.w, def.h) / PX_PER_MM / 2) * PART_3D + 4;
+    const r = (Math.max(def.w, def.h) / PX_PER_MM / 2) * (p.type === 'breadboard' ? 1 : PART_3D) + 4;
     x0 = Math.min(x0, x - r);
     z0 = Math.min(z0, z - r);
     x1 = Math.max(x1, x + r);
@@ -61,7 +65,8 @@ function pinAnchors(board: Board): Map<string, THREE.Vector3> {
   const out = new Map<string, THREE.Vector3>();
   for (const c of board.model3d.components) {
     if (!c.slots) continue;
-    const top = c.kind === 'header-female' || c.kind === 'header-up' ? T + c.h : c.kind === 'header-male' ? T + 2.6 : T + 0.2;
+    // the same heights the board model draws (see pinTop in Board3D)
+    const top = c.kind === 'header-female' || c.kind === 'header-up' ? T + c.h : c.kind === 'header-male' ? T + 1.4 : T + 0.2;
     c.slots.forEach((slot, j) => {
       if (slot.startsWith('~') || out.has(slot)) return;
       const [x, z] = slotPos(c, j);
@@ -78,7 +83,8 @@ function termPoint(board: Board, part: StudioPart, term: string, desk: number): 
   const ox = (t.x * Math.cos(a) - t.y * Math.sin(a)) / PX_PER_MM;
   const oz = (t.x * Math.sin(a) + t.y * Math.cos(a)) / PX_PER_MM;
   const [mx, mz] = toMM(board, part.x, part.y);
-  return new THREE.Vector3(mx + ox * PART_3D, desk + 3.2 * PART_3D, mz + oz * PART_3D);
+  if (part.type === 'breadboard') return new THREE.Vector3(mx + ox, desk + BB_TOP, mz + oz);
+  return new THREE.Vector3(mx + ox * PART_3D, desk + 3.2 * PART_3D - 0.6, mz + oz * PART_3D);
 }
 
 export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchState; desk: number }) {
@@ -92,13 +98,9 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
     const part = project.parts.find((p) => p.id === r.part);
     return part ? termPoint(board, part, r.term, desk) : null;
   };
-  const bb = useMemo(() => breadboardArea(board, project), [board, project]);
   return (
     <group>
-      {bb && <Breadboard {...bb} desk={desk} />}
-      {project.parts.map((p) => (
-        <Part3D key={p.id} board={board} part={p} desk={desk} bench={bench} />
-      ))}
+      {project.parts.map((p) => (p.type === 'breadboard' ? <Breadboard key={p.id} board={board} part={p} desk={desk} /> : <Part3D key={p.id} board={board} part={p} desk={desk} bench={bench} />))}
       {project.wires.map((w) => {
         const a = end(w.a);
         const b = end(w.b);
@@ -452,68 +454,50 @@ function OledFace({ w, d, ops }: { w: number; d: number; ops?: OledOp[] | null }
   );
 }
 
-/** The area under the parts (not under the board), for a breadboard. */
-function breadboardArea(board: Board, project: StudioProject) {
-  if (!project.parts.length) return null;
-  let x0 = Infinity;
-  let z0 = Infinity;
-  let x1 = -Infinity;
-  let z1 = -Infinity;
-  for (const p of project.parts) {
-    const [x, z] = toMM(board, p.x, p.y);
-    const def = compDef(p.type);
-    const hw = (def.w / PX_PER_MM / 2) * PART_3D + 5;
-    const hd = (def.h / PX_PER_MM / 2) * PART_3D + 5;
-    x0 = Math.min(x0, x - hw);
-    x1 = Math.max(x1, x + hw);
-    z0 = Math.min(z0, z - hd);
-    z1 = Math.max(z1, z + hd);
-  }
-  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: Math.max(40, x1 - x0), d: Math.max(30, z1 - z0) };
-}
-
-let holeTex: THREE.CanvasTexture | null = null;
-/** A repeating 2.54 mm grid of breadboard holes. */
+let bbTex: THREE.CanvasTexture | null = null;
+/** The breadboard's top face: its real hole layout, drawn once (4 pixels per canvas unit). */
 function breadboardTexture() {
-  if (holeTex) return holeTex;
+  if (bbTex) return bbTex;
+  const k = 4;
   const c = document.createElement('canvas');
-  c.width = c.height = 32;
+  c.width = BB_W * k;
+  c.height = BB_H * k;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#f4f2ea';
-  g.fillRect(0, 0, 32, 32);
-  g.fillStyle = '#3a3a3a';
-  g.fillRect(12, 12, 8, 8);
-  holeTex = new THREE.CanvasTexture(c);
-  holeTex.wrapS = holeTex.wrapT = THREE.RepeatWrapping;
-  holeTex.colorSpace = THREE.SRGBColorSpace;
-  holeTex.anisotropy = 8;
-  return holeTex;
+  g.fillStyle = '#f1eee3';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#dcd6c4';
+  g.fillRect(6 * k, (BB_H / 2 - 3) * k, (BB_W - 12) * k, 6 * k);
+  const line = (y: number, color: string) => {
+    g.fillStyle = color;
+    g.fillRect(((BB_W - 330) / 2) * k, (BB_H / 2 + y) * k - k * 0.8, 330 * k, k * 1.6);
+  };
+  line(BB_RAILS.tp - 7, '#d32f2f');
+  line(BB_RAILS.bp - 7, '#d32f2f');
+  line(BB_RAILS.tn + 7, '#1e40af');
+  line(BB_RAILS.bn + 7, '#1e40af');
+  g.fillStyle = '#34332f';
+  for (const h of BB_HOLES) g.fillRect((BB_W / 2 + h.x - 2.4) * k, (BB_H / 2 + h.y - 2.4) * k, 4.8 * k, 4.8 * k);
+  bbTex = new THREE.CanvasTexture(c);
+  bbTex.colorSpace = THREE.SRGBColorSpace;
+  bbTex.anisotropy = 8;
+  return bbTex;
 }
 
-function Breadboard({ x, z, w, d, desk }: { x: number; z: number; w: number; d: number; desk: number }) {
-  const mat = useMemo(() => {
-    const t = breadboardTexture().clone();
-    t.repeat.set(w / 2.54, d / 2.54);
-    t.needsUpdate = true;
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 });
-  }, [w, d]);
-  useEffect(() => () => mat.dispose(), [mat]);
-  const h = 3.2 * PART_3D - 0.6;
+/** A breadboard part, drawn at its real size under the parts that sit on it. */
+function Breadboard({ board, part, desk }: { board: Board; part: StudioPart; desk: number }) {
+  const [x, z] = toMM(board, part.x, part.y);
+  const w = BB_W / PX_PER_MM;
+  const d = BB_H / PX_PER_MM;
+  const tex = useMemo(() => breadboardTexture(), []);
   return (
-    <group position={[x, desk, z]}>
-      <RoundedBox args={[w, h, d]} radius={0.8} position={[0, h / 2, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#f4f2ea" roughness={0.8} />
+    <group position={[x, desk, z]} rotation={[0, (-part.rot * Math.PI) / 180, 0]}>
+      <RoundedBox args={[w, BB_TOP, d]} radius={0.8} position={[0, BB_TOP / 2, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#efebdf" roughness={0.8} />
       </RoundedBox>
-      <mesh position={[0, h + 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat} receiveShadow>
-        <planeGeometry args={[w - 2, d - 2]} />
+      <mesh position={[0, BB_TOP + 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[w, d]} />
+        <meshStandardMaterial map={tex} roughness={0.8} />
       </mesh>
-      {/* red and blue power rails along the long edges */}
-      {[-1, 1].map((sgn) => (
-        <mesh key={sgn} position={[0, h + 0.04, sgn * (d / 2 - 2)]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[w - 4, 0.5]} />
-          <meshBasicMaterial color={sgn < 0 ? '#d32f2f' : '#1e40af'} />
-        </mesh>
-      ))}
     </group>
   );
 }

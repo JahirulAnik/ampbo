@@ -5,6 +5,7 @@
 import type { Board } from '../engine';
 import { LED_VF, compDef } from './library';
 import { refKey, type StudioProject, type TermRef } from './project';
+import { withBreadboards } from './breadboard';
 
 const VT = 0.025852;
 const GMIN = 1e-12;
@@ -111,7 +112,9 @@ function pnjlim(vnew: number, vold: number, vt: number, vcrit: number): number {
 const ex = (x: number) => Math.exp(Math.min(x, 80));
 
 export function solve(input: SolveInput): SolveResult {
-  const { project, board, drive, pressed, burnt } = input;
+  const { board, drive, pressed, burnt } = input;
+  // legs on a breadboard and the strips inside it become hidden wires
+  const project = withBreadboards(input.project);
   const nodes = new Map<string, number>(); // node key -> index (0 = ground)
   const keys: string[] = ['gnd'];
   const node = (key: string): number => {

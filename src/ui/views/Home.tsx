@@ -34,7 +34,7 @@ export function Home({ onBoard }: { onBoard: (id: string) => void }) {
             <a className="btn primary big" href={`#/workbench/m-${nextMission.id}`}>
               ▶ {started ? `Continue: ${nextMission.title}` : 'Start your first mission'}
             </a>
-            <a className="btn big" href="#/workbench">
+            <a className="btn big" href="#/workbench/new">
               🧪 Build your own idea
             </a>
           </div>
