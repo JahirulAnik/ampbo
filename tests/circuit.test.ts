@@ -374,3 +374,128 @@ void loop() {
     expect(eng.result.parts.M1.speed!).toBeGreaterThan(0.8);
   });
 });
+
+import { LIBRARY } from '../src/circuit/library';
+
+describe('more parts', () => {
+  const proj = (parts: StudioPart[], wires: StudioWire[], board = UNO): StudioProject => ({ ...newProject(board), parts, wires });
+  const run = (p: StudioProject, code: string, ms = 400, board = UNO) => {
+    const eng = new StudioEngine(p, loadBoard(board));
+    const err = eng.start(code);
+    expect(err).toBeNull();
+    for (let t = 0; t < ms; t += 20) eng.step(20);
+    expect(eng.sim!.error).toBeNull();
+    return eng;
+  };
+
+  it('every part solves on its own and every type is unique', () => {
+    expect(new Set(LIBRARY.map((d) => d.type)).size).toBe(LIBRARY.length);
+    for (const d of LIBRARY) {
+      const eng = new StudioEngine(proj([part('X1', d.type)], []), loadBoard(UNO));
+      eng.start('void setup(){} void loop(){}');
+      eng.step(20);
+      expect(eng.result.parts.X1, d.type).toBeDefined();
+    }
+  });
+
+  it('LCD shows text from LiquidCrystal_I2C code', () => {
+    const p = proj([part('LCD1', 'lcd1602')], [w(P('5V'), T('LCD1', 'vcc')), w(T('LCD1', 'gnd'), P('GND1')), w(P('A4'), T('LCD1', 'sda')), w(P('A5'), T('LCD1', 'scl'))]);
+    const eng = run(p, `#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+void setup() { lcd.init(); lcd.backlight(); lcd.setCursor(0, 0); lcd.print("Hello!"); lcd.setCursor(0, 1); lcd.print(42); lcd.print(" C"); }
+void loop() {}`);
+    expect(eng.lcdScreen('LCD1')!.rows.map((r) => r.trimEnd())).toEqual(['Hello!', '42 C']);
+  });
+
+  it('NeoPixel ring lights in the colours the code sets', () => {
+    const p = proj([part('PIX1', 'neopixel', { count: 8 })], [w(P('5V'), T('PIX1', 'vcc')), w(T('PIX1', 'gnd'), P('GND1')), w(P('D6'), T('PIX1', 'din'))]);
+    const eng = run(p, `#include <Adafruit_NeoPixel.h>
+Adafruit_NeoPixel ring(8, 6, NEO_GRB + NEO_KHZ800);
+void setup() { ring.begin(); ring.setPixelColor(0, ring.Color(255, 0, 0)); ring.setPixelColor(1, 0, 0, 255); ring.show(); }
+void loop() {}`);
+    const c = eng.pixelColors('PIX1')!;
+    expect(c[0]).toBe(0xff0000);
+    expect(c[1]).toBe(0x0000ff);
+    expect(c[2]).toBe(0);
+  });
+
+  it('7-segment display lights the segments the pins drive', () => {
+    const segs = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    const wires = [w(T('SEG1', 'gnd'), P('GND1')), ...segs.map((s, i) => w(P(`D${i + 2}`), T('SEG1', s)))];
+    const eng = run(proj([part('SEG1', 'seg7')], wires), 'void setup(){ for (int i = 2; i <= 8; i++) pinMode(i, OUTPUT); digitalWrite(3, HIGH); digitalWrite(4, HIGH); } void loop(){}');
+    const lit = eng.result.parts.SEG1.segs!.map((x) => x > 0.5);
+    expect(lit.slice(0, 7)).toEqual([false, true, true, false, false, false, false]); // "1"
+  });
+
+  it('joystick, PIR, TMP36 and NTC give the right readings', () => {
+    const parts = [part('JOY1', 'joystick', { x: 1, y: 0.25 }), part('PIR1', 'pir', { motion: 'yes' }), part('TEMP1', 'tmp36', { temp: 30 }), part('NTC1', 'ntc', { temp: 25 }), part('R1', 'resistor', { ohms: 10000 })];
+    const wires = [
+      w(P('5V'), T('JOY1', 'vcc')), w(T('JOY1', 'gnd'), P('GND1')), w(T('JOY1', 'vrx'), P('A0')), w(T('JOY1', 'vry'), P('A1')),
+      w(P('5V'), T('PIR1', 'vcc')), w(T('PIR1', 'gnd'), P('GND1')), w(T('PIR1', 'out'), P('D2')),
+      w(P('5V'), T('TEMP1', 'vs')), w(T('TEMP1', 'gnd'), P('GND2')), w(T('TEMP1', 'vout'), P('A2')),
+      w(P('5V'), T('NTC1', 'a')), w(T('NTC1', 'b'), P('A3')), w(P('A3'), T('R1', 'a')), w(T('R1', 'b'), P('GND2')),
+    ];
+    const eng = run(proj(parts, wires), `void setup(){ Serial.begin(9600); pinMode(2, INPUT); }
+void loop(){ Serial.println(analogRead(A0)); Serial.println(analogRead(A1)); Serial.println(digitalRead(2)); Serial.println(analogRead(A2) * 5.0 / 1023 * 100 - 50); Serial.println(analogRead(A3)); delay(10000); }`);
+    const [x, y, pir, temp, ntc] = eng.sim!.rt.serialOut.trim().split('\n').map(Number);
+    expect(x).toBeGreaterThan(1010);
+    expect(y).toBeGreaterThan(240);
+    expect(y).toBeLessThan(270);
+    expect(pir).toBe(1);
+    expect(temp).toBeGreaterThan(29);
+    expect(temp).toBeLessThan(31);
+    expect(ntc).toBeGreaterThan(500);
+    expect(ntc).toBeLessThan(525); // 10 kΩ against 10 kΩ = half
+  });
+
+  it('L298N drives two motors forwards and backwards from a battery', () => {
+    const parts = [part('DRV1', 'l298n'), part('B1', 'battery', { volts: 12 }), part('M1', 'motor', { volts: 12 }), part('M2', 'motor', { volts: 12 })];
+    const wires = [
+      w(T('B1', 'p'), T('DRV1', 'vs')), w(T('B1', 'n'), T('DRV1', 'gnd')), w(T('DRV1', 'gnd'), P('GND1')),
+      w(P('D4'), T('DRV1', 'in1')), w(P('D5'), T('DRV1', 'in2')), w(P('D6'), T('DRV1', 'in3')), w(P('D7'), T('DRV1', 'in4')),
+      w(T('DRV1', 'out1'), T('M1', 'a')), w(T('DRV1', 'out2'), T('M1', 'b')), w(T('DRV1', 'out3'), T('M2', 'a')), w(T('DRV1', 'out4'), T('M2', 'b')),
+    ];
+    const eng = run(proj(parts, wires), 'void setup(){ for (int i = 4; i <= 7; i++) pinMode(i, OUTPUT); digitalWrite(4, HIGH); digitalWrite(7, HIGH); } void loop(){}');
+    expect(eng.result.parts.M1.speed!).toBeGreaterThan(0.8);
+    expect(eng.result.parts.M2.speed!).toBeLessThan(-0.8);
+  });
+
+  it('7805 turns 9 V into 5 V for an LED module', () => {
+    const parts = [part('U1', 'reg7805'), part('B1', 'battery', { volts: 9 }), part('LED1', 'ledmod')];
+    const wires = [w(T('B1', 'p'), T('U1', 'in')), w(T('B1', 'n'), T('U1', 'gnd')), w(T('U1', 'out'), T('LED1', 'sig')), w(T('LED1', 'gnd'), T('U1', 'gnd'))];
+    const eng = new StudioEngine(proj(parts, wires), loadBoard(UNO));
+    eng.step(20);
+    expect(eng.result.termV({ part: 'U1', term: 'out' }) - eng.result.termV({ part: 'U1', term: 'gnd' })).toBeCloseTo(5, 0);
+    expect(eng.result.parts.LED1.brightness!).toBeGreaterThan(0.8);
+  });
+});
+
+import { PART_CODE } from '../src/circuit/partDocs';
+import { compileSketch } from '../src/sim/compile';
+import { simProfile } from '../src/sim/profile';
+
+describe('Parts page examples', () => {
+  it('every example sketch compiles for the Uno', () => {
+    for (const [type, code] of Object.entries(PART_CODE)) {
+      expect(() => compileSketch(code, simProfile(loadBoard(UNO))), type).not.toThrow();
+    }
+  });
+});
+
+import { PART_WIRING } from '../src/circuit/partDocs';
+import { defaultProps as dp } from '../src/circuit/library';
+
+describe('Parts page "Try it"', () => {
+  it('every wired example runs on the Uno without errors', () => {
+    for (const [type, wiring] of Object.entries(PART_WIRING)) {
+      const parts = [{ id: 'X1', type, x: 0, y: 0, rot: 0 as const, props: dp(type) }];
+      const wires = Object.entries(wiring).map(([term, pin], i) => ({ id: `w${i}`, a: { pin }, b: { part: 'X1', term }, color: '#000' }));
+      const code = PART_CODE[type].replace(/\bA0\b/g, 'A0');
+      const eng = new StudioEngine({ ...newProject(UNO), parts, wires }, loadBoard(UNO));
+      expect(eng.start(code), type).toBeNull();
+      for (let t = 0; t < 300; t += 20) eng.step(20);
+      expect(eng.sim!.error, type).toBeNull();
+      expect(checkCircuit(eng.project, eng.board, eng.result, eng.burnt, true).filter((f) => f.severity === 'error'), type).toEqual([]);
+    }
+  });
+});

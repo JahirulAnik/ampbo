@@ -21,7 +21,6 @@ export function Home({ onBoard }: { onBoard: (id: string) => void }) {
     { n: 1, icon: '🔍', title: 'Meet a board', text: 'Turn a real-looking 3D board and tap any part or pin to learn what it does.', href: '#/boards', cta: 'Explore boards' },
     { n: 2, icon: '📘', title: 'Learn the basics', text: 'Short lessons: digital pins, LEDs and resistors, analog, PWM, 5 V vs 3.3 V.', href: '#/learn', cta: lessons.length ? `${lessons.length} lessons done · continue` : 'Start learning' },
     { n: 3, icon: '🛠️', title: 'Build with missions', text: 'Wire parts on the Workbench, write code, press Run and watch it work.', href: `#/workbench/m-${nextMission.id}`, cta: done.length ? `${done.length}/${MISSIONS.length} done · next mission` : 'First mission' },
-    { n: 4, icon: '🏆', title: 'Test yourself', text: 'Quizzes, "find the part" and a soldering game that builds a board piece by piece.', href: '#/quiz', cta: 'Play' },
   ];
 
   return (

@@ -2,6 +2,7 @@
 // and checks itself from what the running simulation shows (LEDs blinking, buttons pressed, ...).
 import type { Board, Pin } from '../engine';
 import type { SolveResult } from './solver';
+import { simProfile } from '../sim/profile';
 import type { StudioProject } from './project';
 import { BLACK, P, RED, SIG, T, adcMax, adcPin, frame, gnd, make, part, pwmPins, rail5, railLogic, wire } from './templates';
 
@@ -40,6 +41,8 @@ export interface Mission {
   learn: string[];
   /** The finished circuit and starter code. */
   build: (board: Board) => StudioProject;
+  /** Boards this mission works on (default: all Arduino-style boards). */
+  available?: (b: Board) => boolean;
   /** True once the running sketch has shown the goal. */
   done: (o: Observation, p: StudioProject) => boolean;
   /** What to try next once done. */
@@ -68,6 +71,7 @@ export const MISSIONS: Mission[] = [
     minutes: 2,
     summary: 'Make the LED that is already on the board blink. No parts, no wires: just your first code.',
     needs: [],
+    available: (b) => simProfile(b).builtin !== null,
     goal: 'Press ▶ Run and watch the small "L" LED on the board blink.',
     learn: [
       'Every Arduino program has setup(), which runs once, and loop(), which repeats forever.',
@@ -177,8 +181,8 @@ void loop() {
     ],
     build: (b) => {
       const { x0, y0 } = frame(b);
-      const led = pwmPins(b)[0];
       const a = adcPin(b);
+      const led = pwmPins(b).find((p) => p.id !== a.id)!;
       return make(
         b,
         'Dimmer knob',

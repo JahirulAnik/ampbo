@@ -39,8 +39,8 @@ const BOOL: CT = { k: 'bool' };
 const STR: CT = { k: 'str' };
 const VOID: CT = { k: 'void' };
 
-const SUPPORTED_INCLUDES = ['Arduino.h', 'Servo.h', 'ESP32Servo.h', 'Wire.h', 'DHT.h', 'DHT_U.h', 'Adafruit_Sensor.h', 'Adafruit_BME280.h', 'Adafruit_SSD1306.h', 'Adafruit_GFX.h', 'SPI.h', 'math.h', 'stdint.h', 'stdlib.h'];
-const OBJ_CLASSES = new Set(['Servo', 'DHT', 'Adafruit_BME280', 'Adafruit_SSD1306']);
+const SUPPORTED_INCLUDES = ['Arduino.h', 'Servo.h', 'ESP32Servo.h', 'Wire.h', 'DHT.h', 'DHT_U.h', 'Adafruit_Sensor.h', 'Adafruit_BME280.h', 'Adafruit_SSD1306.h', 'Adafruit_GFX.h', 'LiquidCrystal_I2C.h', 'Adafruit_NeoPixel.h', 'SPI.h', 'math.h', 'stdint.h', 'stdlib.h'];
+const OBJ_CLASSES = new Set(['Servo', 'DHT', 'Adafruit_BME280', 'Adafruit_SSD1306', 'LiquidCrystal_I2C', 'Adafruit_NeoPixel']);
 const SERIALS = new Set(['Serial', 'Serial1', 'Serial2', 'Serial3']);
 const WIRES = new Set(['Wire', 'Wire1']);
 const BUDGET = 3000;
@@ -836,7 +836,7 @@ class Compiler {
       return { c: `rt.strm(${obj.c}, '${m}', [${args.join(', ')}])`, t: ret[m] ?? STR };
     }
     if (obj.t.k === 'obj') {
-      const ret: Record<string, CT> = { read: INT(this.p.intBits), attached: BOOL, attach: INT(8, false), begin: BOOL, readTemperature: FLOAT, readHumidity: FLOAT, readPressure: FLOAT, readAltitude: FLOAT, computeHeatIndex: FLOAT, width: INT(16), height: INT(16) };
+      const ret: Record<string, CT> = { read: INT(this.p.intBits), attached: BOOL, attach: INT(8, false), begin: BOOL, readTemperature: FLOAT, readHumidity: FLOAT, readPressure: FLOAT, readAltitude: FLOAT, computeHeatIndex: FLOAT, width: INT(16), height: INT(16), Color: INT(32, false), ColorHSV: INT(32, false), getPixelColor: INT(32, false), numPixels: INT(16, false) };
       const otags = e.args.map((a) => `'${tag(this.ex(a).t)}'`);
       return { c: `rt.obj(${obj.c}, '${m}', [${args.join(', ')}], [${otags.join(', ')}])`, t: obj.t.cls === 'DHT' && m === 'begin' ? VOID : (ret[m] ?? VOID) };
     }
@@ -858,6 +858,11 @@ const CONSTS: Record<string, [number, CT]> = {
   DHT11: [11, INT(16)],
   DHT22: [22, INT(16)],
   SSD1306_SWITCHCAPVCC: [2, INT(16)],
+  NEO_GRB: [82, INT(16)],
+  NEO_RGB: [6, INT(16)],
+  NEO_GRBW: [210, INT(16)],
+  NEO_KHZ800: [0, INT(16)],
+  NEO_KHZ400: [256, INT(16)],
   SSD1306_WHITE: [1, INT(16)],
   SSD1306_BLACK: [0, INT(16)],
   SSD1306_INVERSE: [2, INT(16)],

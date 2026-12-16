@@ -26,6 +26,10 @@ export interface Live {
   running: boolean;
   /** OLED drawing while running (null = screen off). */
   oled?: OledOp[] | null;
+  /** LCD text while running (null = no power). */
+  lcd?: { rows: string[]; backlight: boolean } | null;
+  /** NeoPixel colours, 0xRRGGBB. */
+  pixels?: number[] | null;
 }
 
 export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): ReactNode {
@@ -364,6 +368,212 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
             </g>
           ))}
           <text x={0} y={-24} fontSize={6} textAnchor="middle" fill="#555">{Number(P.cm)} cm</text>
+        </g>
+      );
+    case 'neopixel': {
+      const n = Number(P.count);
+      const cols = live.pixels ?? [];
+      return (
+        <g>
+          {[-14, 0, 14].map((x) => leg(x, 30, x, 46))}
+          <circle r={32} fill="#1d1d1f" />
+          <circle r={20} fill="#f4f0e6" />
+          {Array.from({ length: n }, (_, i) => {
+            const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+            const c = cols[i] ?? 0;
+            const hex = `#${c.toString(16).padStart(6, '0')}`;
+            const lit = c > 0x050505;
+            return (
+              <g key={i} transform={`translate(${Math.cos(a) * 26} ${Math.sin(a) * 26})`}>
+                {lit && <circle r={8} fill={hex} opacity={0.6} filter="url(#glow)" />}
+                <rect x={-3.5} y={-3.5} width={7} height={7} rx={1} fill={lit ? hex : '#f5f5f5'} stroke="#999" strokeWidth={0.5} />
+              </g>
+            );
+          })}
+        </g>
+      );
+    }
+    case 'seg7': {
+      const s = r.segs ?? [];
+      const on = (i: number) => (s[i] ?? 0) > 0.05;
+      const col = (i: number) => (on(i) ? '#ff3b30' : '#3a1414');
+      const H = (i: number, y: number) => <rect key={i} x={-11} y={y - 2.2} width={22} height={4.4} rx={2} fill={col(i)} />;
+      const V = (i: number, x: number, y: number) => <rect key={i} x={x - 2.2} y={y} width={4.4} height={19} rx={2} fill={col(i)} />;
+      return (
+        <g>
+          {compDef('seg7').terminals.map((t) => leg(t.x, 30, t.x, 46))}
+          <rect x={-25} y={-34} width={50} height={64} rx={3} fill="#1d1d1f" />
+          <g transform="translate(-2 -2) skewX(-6)">
+            {H(0, -24)}
+            {V(1, 12, -22)}
+            {V(2, 12, 2)}
+            {H(3, 24)}
+            {V(4, -12, 2)}
+            {V(5, -12, -22)}
+            {H(6, 0)}
+          </g>
+          <circle cx={18} cy={24} r={2.6} fill={col(7)} />
+        </g>
+      );
+    }
+    case 'lcd1602': {
+      const lcd = live.lcd;
+      const lit = Boolean(lcd?.backlight);
+      return (
+        <g>
+          <rect x={-60} y={-25} width={120} height={50} rx={3} fill="#1e5aa8" />
+          {['GND', 'VCC', 'SDA', 'SCL'].map((l, i) => (
+            <g key={l}>
+              {leg(-66, -15 + i * 10, -58, -15 + i * 10)}
+              <text x={-56} y={-13 + i * 10} fontSize={5} fill="#dbeafe">{l}</text>
+            </g>
+          ))}
+          <rect x={-42} y={-18} width={98} height={36} rx={2} fill="#2b2b2b" />
+          <rect x={-39} y={-15} width={92} height={30} fill={lit ? '#9fd45a' : lcd ? '#5d7a37' : '#4a5a32'} />
+          {(lcd?.rows ?? []).map((row, i) => (
+            <text key={i} x={-37} y={-3 + i * 12} fontSize={9.6} fontFamily="monospace" fill="#1d2a10" style={{ whiteSpace: 'pre' }} textLength={88} lengthAdjust="spacingAndGlyphs">
+              {row}
+            </text>
+          ))}
+        </g>
+      );
+    }
+    case 'joystick': {
+      const x = (Number(P.x) - 0.5) * 20;
+      const y = (Number(P.y) - 0.5) * 20;
+      return (
+        <g>
+          <ModuleBoard type="joystick" w={60} h={56} />
+          <circle cx={0} cy={-6} r={18} fill="#2b2d31" />
+          <circle cx={x} cy={-6 + y} r={live.pressed ? 9 : 10} fill="#4b5563" stroke="#111" />
+        </g>
+      );
+    }
+    case 'touch':
+      return (
+        <g>
+          <ModuleBoard type="touch" w={40} h={34} />
+          <circle cx={0} cy={-6} r={10} fill={live.pressed ? '#f59e0b' : '#d4a537'} stroke="#8a6d1e" />
+          <circle cx={10} cy={-16} r={1.8} fill={live.pressed ? '#ef4444' : '#3b0f0f'} />
+        </g>
+      );
+    case 'tilt': {
+      const up = P.tilted === 'upright';
+      return (
+        <g>
+          {leg(-6, 18, -6, 32)}
+          {leg(6, 18, 6, 32)}
+          <g transform={up ? undefined : 'rotate(35 0 4)'}>
+            <rect x={-8} y={-16} width={16} height={34} rx={7} fill="#c0c5cc" stroke="#8a9199" />
+            <circle cx={0} cy={up ? 10 : -8} r={4.5} fill="#6b7280" />
+          </g>
+        </g>
+      );
+    }
+    case 'pir':
+      return (
+        <g>
+          <ModuleBoard type="pir" w={50} h={44} />
+          <path d="M-18 -6 a18 18 0 0 1 36 0 Z" fill="#f5f5f5" stroke="#bbb" />
+          <path d="M-18 -6 a18 18 0 0 1 36 0" fill="none" stroke="#e5e5e5" strokeDasharray="3 3" />
+          {r.on && <text x={0} y={-30} fontSize={11} textAnchor="middle">🚶</text>}
+        </g>
+      );
+    case 'irobstacle':
+      return (
+        <g>
+          <ModuleBoard type="irobstacle" w={60} h={26} />
+          <circle cx={-18} cy={-6} r={5} fill="#e5e7eb" stroke="#999" />
+          <circle cx={-6} cy={-6} r={5} fill="#1d1d1f" />
+          <circle cx={14} cy={-8} r={2} fill={P.near === 'yes' ? '#22c55e' : '#14361f'} />
+          {P.near === 'yes' && <rect x={-30} y={-24} width={22} height={6} rx={1} fill="#94a3b8" />}
+        </g>
+      );
+    case 'soil':
+      return (
+        <g>
+          {compDef('soil').terminals.map((t) => leg(t.x, -46, t.x, -38))}
+          <path d="M-16 -38 H16 V20 L8 36 V20 H4 V36 L-4 20 H-8 V36 L-16 20 Z" fill="#1e5aa8" />
+          <rect x={-14} y={6} width={28} height={26} fill="#7c5a3a" opacity={0.25 + 0.6 * Number(P.level)} />
+        </g>
+      );
+    case 'sound':
+      return (
+        <g>
+          <ModuleBoard type="sound" w={50} h={26} />
+          <circle cx={-10} cy={-6} r={8} fill="#c0c5cc" stroke="#777" />
+          <circle cx={-10} cy={-6} r={4} fill="#333" />
+          <rect x={6} y={-12} width={10} height={10} rx={1} fill="#1d4ed8" />
+          <rect x={20} y={-12} width={3} height={10} fill="#ddd" />
+          <rect x={20} y={-2 - 10 * Number(P.level)} width={3} height={10 * Number(P.level)} fill="#22c55e" />
+        </g>
+      );
+    case 'gas':
+      return (
+        <g>
+          <ModuleBoard type="gas" w={50} h={44} />
+          <circle cx={0} cy={-6} r={16} fill="#c0c5cc" stroke="#8a9199" />
+          <circle cx={0} cy={-6} r={11} fill="#9aa1a8" />
+          {Number(P.level) > 0.15 && <text x={18} y={-22} fontSize={12}>💨</text>}
+        </g>
+      );
+    case 'flame':
+      return (
+        <g>
+          <ModuleBoard type="flame" w={50} h={26} />
+          <circle cx={-12} cy={-6} r={5} fill="#1d1d1f" />
+          {Number(P.level) > 0.05 && <text x={-14} y={-16} fontSize={8 + 10 * Number(P.level)}>🔥</text>}
+        </g>
+      );
+    case 'tmp36':
+      return (
+        <g>
+          {[-15, 0, 15].map((x) => leg(x, 8, x, 35))}
+          <path d="M-18 8 V-12 a18 14 0 0 1 36 0 V8 Z" fill="#1d1d1f" />
+          <text x={0} y={-2} fontSize={7} textAnchor="middle" fill="#9ca3af">TMP36</text>
+          <text x={0} y={-26} fontSize={7} textAnchor="middle" fill="#555">{Number(P.temp)} °C</text>
+        </g>
+      );
+    case 'ntc':
+      return (
+        <g>
+          {leg(-8, 6, -8, 30)}
+          {leg(8, 6, 8, 30)}
+          <ellipse cx={0} cy={-4} rx={10} ry={12} fill="#1e3a8a" />
+          <text x={0} y={-22} fontSize={7} textAnchor="middle" fill="#555">{Number(P.temp)} °C</text>
+        </g>
+      );
+    case 'l298n':
+      return (
+        <g>
+          <rect x={-45} y={-45} width={90} height={92} rx={3} fill="#b91c1c" stroke="#00000033" />
+          <rect x={-16} y={-44} width={32} height={30} rx={2} fill="#1d1d1f" />
+          {Array.from({ length: 6 }, (_, i) => (
+            <rect key={i} x={-15 + i * 5.4} y={-52} width={3} height={10} fill="#a3a8ad" />
+          ))}
+          <text x={0} y={-24} fontSize={7} textAnchor="middle" fill="#ddd">L298N</text>
+          <rect x={-52} y={-26} width={10} height={24} rx={1} fill="#1d4ed8" />
+          <rect x={42} y={-26} width={10} height={24} rx={1} fill="#1d4ed8" />
+          {compDef('l298n').terminals.filter((t) => t.y > 40).map((t) => (
+            <g key={t.id}>
+              {leg(t.x, 44, t.x, 55)}
+              <text x={t.x} y={40} fontSize={4.5} textAnchor="middle" fill="#fee2e2" transform={`rotate(-90 ${t.x} 40)`}>{t.id.toUpperCase()}</text>
+            </g>
+          ))}
+          {['A', 'B'].map((ch, i) => (
+            <text key={ch} x={i ? 30 : -30} y={18} fontSize={8} textAnchor="middle" fill="#fee2e2">{ch}</text>
+          ))}
+          <circle cx={-34} cy={34} r={2.5} fill={r.powered ? '#ef4444' : '#3b0f0f'} />
+        </g>
+      );
+    case 'reg7805':
+      return (
+        <g>
+          {[-12, 0, 12].map((x) => leg(x, 18, x, 38))}
+          <rect x={-18} y={-30} width={36} height={16} rx={2} fill="#c0c5cc" />
+          <circle cx={0} cy={-22} r={4.5} fill="#eef0f2" stroke="#8a9199" />
+          <rect x={-18} y={-14} width={36} height={32} rx={2} fill="#1d1d1f" />
+          <text x={0} y={4} fontSize={7} textAnchor="middle" fill="#9ca3af">7805</text>
         </g>
       );
     default:

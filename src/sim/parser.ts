@@ -71,7 +71,7 @@ export interface Program {
 const BASE_TYPES = new Set([
   'void', 'int', 'long', 'short', 'char', 'byte', 'word', 'bool', 'boolean', 'float', 'double', 'String', 'size_t', 'auto',
   'uint8_t', 'int8_t', 'uint16_t', 'int16_t', 'uint32_t', 'int32_t', 'uint64_t', 'int64_t',
-  'Servo', 'DHT', 'Adafruit_BME280', 'Adafruit_SSD1306',
+  'Servo', 'DHT', 'Adafruit_BME280', 'Adafruit_SSD1306', 'LiquidCrystal_I2C', 'Adafruit_NeoPixel',
 ]);
 const MODIFIERS = new Set(['const', 'static', 'volatile', 'unsigned', 'signed', 'long', 'short', 'inline']);
 

@@ -1,0 +1,502 @@
+{
+  "id": "wemos-d1-mini",
+  "name": "Wemos D1 mini (ESP8266)",
+  "mcu": "ESP8266 (ESP-12F)",
+  "logicVoltage": 3.3,
+  "maxInputV": 3.6,
+  "sources": [
+    "https://www.wemos.cc/en/latest/d1/d1_mini.html",
+    "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+  ],
+  "verified": false,
+  "layoutNote": "Pin order of the Wemos / LOLIN D1 mini.",
+  "arduino": {
+    "fqbn": "esp8266:esp8266:d1_mini",
+    "servoHeader": "Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin({sda}, {scl});"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "specs": {
+    "processor": "ESP8266, 32-bit Tensilica L106",
+    "clockMHz": 80,
+    "flashKB": 4096,
+    "ramKB": 80,
+    "wireless": "WiFi 2.4 GHz (no Bluetooth)",
+    "usb": "Micro-USB or USB-C",
+    "powerIn": "USB 5 V, or 5 V on the 5V pin",
+    "sizeMm": "34.2 × 25.6",
+    "bestFor": "Tiny, cheap WiFi gadgets: sensors, smart plugs, notification lights",
+    "source": "https://www.wemos.cc/en/latest/d1/d1_mini.html"
+  },
+  "otherPins": {
+    "RST": {
+      "label": "Reset",
+      "kind": "control",
+      "description": "Connect it to GND for a moment and the board restarts, like pressing the reset button. Your program is not erased.",
+      "tip": "Leave it unconnected in normal use."
+    }
+  },
+  "guide": {
+    "overview": "A tiny WiFi board with the ESP8266. Many plug-on \"shields\" stack on top of it (relay, sensors, display). Its pins work at 3.3 V and it has one analog input.",
+    "strengths": [
+      "Very small and cheap",
+      "WiFi built in",
+      "Stackable shields",
+      "Same code as the NodeMCU"
+    ],
+    "tradeoffs": [
+      "Only 11 digital pins and one analog input",
+      "No Bluetooth",
+      "3.3 V logic",
+      "D3, D4 and D8 affect booting"
+    ],
+    "safety": [
+      "3.3 V logic: never put a 5 V signal on a pin",
+      "D3, D4 and D8 decide how the chip starts",
+      "Pins give about 12 mA each"
+    ],
+    "projects": [
+      {
+        "title": "WiFi thermometer",
+        "text": "A DHT22 sensor whose readings you can open in your phone's browser.",
+        "parts": [
+          "dht22"
+        ]
+      },
+      {
+        "title": "Smart plug",
+        "text": "Switch a relay from a web page.",
+        "parts": [
+          "relay"
+        ]
+      },
+      {
+        "title": "Notification light",
+        "text": "An LED that blinks when something happens online.",
+        "parts": [
+          "led",
+          "button"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "D1 mini documentation",
+        "url": "https://www.wemos.cc/en/latest/d1/d1_mini.html"
+      },
+      {
+        "label": "ESP8266 Arduino core reference",
+        "url": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+      }
+    ]
+  },
+  "model3d": {
+    "note": "Modelled on the D1 mini; positions are approximate.",
+    "restOn": "pins",
+    "pcb": {
+      "width": 34.2,
+      "depth": 25.6,
+      "thickness": 1.2,
+      "color": "#1f2a44",
+      "silk": "#f2f5f8",
+      "radius": 1.2,
+      "holes": [],
+      "title": {
+        "text": "D1 mini",
+        "x": 26,
+        "y": 20.5,
+        "size": 1.8
+      }
+    },
+    "components": [
+      {
+        "id": "module",
+        "name": "ESP-12F WiFi module",
+        "kind": "module",
+        "x": 6,
+        "y": 3.6,
+        "w": 16,
+        "d": 18.4,
+        "h": 3,
+        "antenna": 5.5,
+        "label": "ESP8266MOD",
+        "description": "The ESP8266 chip with its flash memory under a metal shield, and a printed WiFi antenna at the end.",
+        "tip": "Keep metal and wires away from the antenna end."
+      },
+      {
+        "id": "usb",
+        "name": "USB port",
+        "kind": "usb-micro",
+        "x": 30.2,
+        "y": 9,
+        "w": 6,
+        "d": 7.6,
+        "h": 3,
+        "facing": "right",
+        "description": "Powers the board and uploads your sketches."
+      },
+      {
+        "id": "usbchip",
+        "name": "CH340 USB-to-serial chip",
+        "kind": "ic",
+        "x": 23.5,
+        "y": 4.5,
+        "w": 5,
+        "d": 4,
+        "h": 1,
+        "label": "CH340",
+        "description": "Converts USB to serial for uploads and the Serial Monitor.",
+        "tip": "If your computer does not see the board, install the CH340 driver."
+      },
+      {
+        "id": "reset",
+        "name": "Reset button",
+        "kind": "button",
+        "x": 24,
+        "y": 17.5,
+        "w": 3.5,
+        "d": 3,
+        "h": 1.4,
+        "color": "#f2f2f2",
+        "description": "Restarts the board and your sketch."
+      },
+      {
+        "id": "led-d4",
+        "name": "Blue LED (D4)",
+        "kind": "led",
+        "x": 19,
+        "y": 4.6,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#1e88e5",
+        "description": "On the WiFi module, connected to D4 (GPIO2). It lights when D4 is LOW."
+      },
+      {
+        "id": "hdr-a",
+        "name": "Pin header (A0 side)",
+        "kind": "header-male",
+        "x": 3.4,
+        "y": 24.33,
+        "h": 2.5,
+        "slots": [
+          "~RST",
+          "A0",
+          "D0",
+          "D5",
+          "D6",
+          "D7",
+          "D8",
+          "3V3"
+        ],
+        "description": "Reset, the analog input A0, D0 and the SPI pins D5 to D8, and 3.3 V."
+      },
+      {
+        "id": "hdr-b",
+        "name": "Pin header (5V side)",
+        "kind": "header-male",
+        "x": 3.4,
+        "y": 1.27,
+        "h": 2.5,
+        "slots": [
+          "TX",
+          "RX",
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "GND",
+          "5V"
+        ],
+        "description": "Serial TX/RX, the I2C pins D1 (SCL) and D2 (SDA), D3, D4, GND and 5 V.",
+        "tip": "D1, D2, D5, D6 and D7 are the safest choices for your parts."
+      }
+    ]
+  },
+  "image": {
+    "width": 510,
+    "height": 407,
+    "body": {
+      "x": 50,
+      "y": 50,
+      "width": 410,
+      "height": 307,
+      "color": "#1f2a44"
+    }
+  },
+  "pins": [
+    {
+      "id": "A0",
+      "label": "Analog input",
+      "code": "A0",
+      "x": 121,
+      "y": 342,
+      "side": "bottom",
+      "functions": [
+        "input",
+        "adc"
+      ],
+      "noPullup": true,
+      "notes": [
+        "The only analog input: 0 to 3.2 V thanks to a divider on the board."
+      ],
+      "sourceUrl": "https://www.wemos.cc/en/latest/d1/d1_mini.html"
+    },
+    {
+      "id": "D0",
+      "label": "D0 (GPIO16)",
+      "code": "D0",
+      "x": 152,
+      "y": 342,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 12,
+      "noPullup": true,
+      "notes": [
+        "GPIO16: no interrupts and no internal pull-up. Connect it to RST to wake from deep sleep."
+      ],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D5",
+      "label": "D5 (GPIO14)",
+      "code": "D5",
+      "x": 182,
+      "y": 342,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 12,
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D6",
+      "label": "D6 (GPIO12)",
+      "code": "D6",
+      "x": 213,
+      "y": 342,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 12,
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D7",
+      "label": "D7 (GPIO13)",
+      "code": "D7",
+      "x": 243,
+      "y": 342,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 12,
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D8",
+      "label": "D8 (GPIO15)",
+      "code": "D8",
+      "x": 274,
+      "y": 342,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-ss"
+      ],
+      "maxCurrentMa": 12,
+      "boot": {
+        "severity": "warning",
+        "message": "Boot pin (GPIO15, has a pull-down): it must be LOW at power-on."
+      },
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 304,
+      "y": 342,
+      "side": "bottom",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "maxCurrentMa": 500,
+      "notes": [
+        "From the on-board regulator, shared with the WiFi chip."
+      ],
+      "unverified": true,
+      "sourceUrl": "https://www.wemos.cc/en/latest/d1/d1_mini.html"
+    },
+    {
+      "id": "TX",
+      "label": "TX (GPIO1)",
+      "code": "1",
+      "x": 91,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 12,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial TX: shared with the USB serial port, and it sends boot messages at power-on."
+      },
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "RX",
+      "label": "RX (GPIO3)",
+      "code": "3",
+      "x": 121,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 12,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial RX: shared with the USB serial port. Parts here can block uploads and Serial Monitor."
+      },
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D1",
+      "label": "D1 (GPIO5)",
+      "code": "D1",
+      "x": 152,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 12,
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D2",
+      "label": "D2 (GPIO4)",
+      "code": "D2",
+      "x": 182,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 12,
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D3",
+      "label": "D3 (GPIO0)",
+      "code": "D3",
+      "x": 213,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 12,
+      "boot": {
+        "severity": "warning",
+        "message": "Boot pin (GPIO0, has a 10 kΩ pull-up): it must be HIGH at power-on, or the board starts in upload mode."
+      },
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D4",
+      "label": "D4 (GPIO2)",
+      "code": "D4",
+      "x": 243,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 12,
+      "boot": {
+        "severity": "warning",
+        "message": "Boot pin (GPIO2): it must be HIGH at power-on. It also drives the blue LED (on when LOW)."
+      },
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "GND",
+      "label": "Ground",
+      "x": 274,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://www.wemos.cc/en/latest/d1/d1_mini.html"
+    },
+    {
+      "id": "5V",
+      "label": "5 V (USB)",
+      "x": 304,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "5 V from USB. You can also power the board here with 5 V."
+      ],
+      "sourceUrl": "https://www.wemos.cc/en/latest/d1/d1_mini.html"
+    }
+  ]
+}

@@ -52,6 +52,8 @@ export interface PartResult {
   ib?: number;
   power?: number;
   overcurrent?: boolean;
+  /** 7-segment display: brightness of segments a–g and dp. */
+  segs?: number[];
 }
 
 export interface PinResult {
@@ -162,6 +164,16 @@ export function solve(input: SolveInput): SolveResult {
   }
 
   // Parts
+  /** State a part decided in the previous solve: "id=key" or "id=key:value". */
+  const state = (id: string, key: string): string | undefined => {
+    for (const x of input.relaysOn) if (x === `${id}=${key}` || x.startsWith(`${id}=${key}:`)) return x.slice(id.length + key.length + 2) || 'on';
+    return undefined;
+  };
+  /** A knob-like divider: frac = how far mid sits from a (0) towards b (1). */
+  const divider = (a: number, mid: number, b: number, frac: number, total: number, tag?: string) => {
+    R(a, mid, total * frac + 1, tag);
+    R(mid, b, total * (1 - frac) + 1);
+  };
   const relayCoil = new Map<string, string>();
   for (const part of project.parts) {
     const id = part.id;
@@ -287,6 +299,99 @@ export function solve(input: SolveInput): SolveResult {
         R(t(id, 'trig'), t(id, 'gnd'), 1e5);
         R(t(id, 'echo'), t(id, 'gnd'), 1e5);
         break;
+      case 'neopixel':
+        R(t(id, 'vcc'), t(id, 'gnd'), 600, id);
+        R(t(id, 'din'), t(id, 'gnd'), 1e6);
+        break;
+      case 'seg7':
+        for (const seg of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp']) {
+          const m1 = node(`${id}#${seg}1`);
+          const m2 = node(`${id}#${seg}2`);
+          R(t(id, seg), m1, 330);
+          D(m1, m2, 1.9, 2, `${id}:${seg}`);
+          R(m2, t(id, 'gnd'), 6);
+        }
+        break;
+      case 'lcd1602':
+        R(t(id, 'vcc'), t(id, 'gnd'), 250, id);
+        R(t(id, 'sda'), t(id, 'vcc'), 4700);
+        R(t(id, 'scl'), t(id, 'vcc'), 4700);
+        break;
+      case 'joystick':
+        divider(t(id, 'gnd'), t(id, 'vrx'), t(id, 'vcc'), Number(P.x), 10000, `${id}:x`);
+        divider(t(id, 'gnd'), t(id, 'vry'), t(id, 'vcc'), Number(P.y), 10000, `${id}:y`);
+        R(t(id, 'sw'), t(id, 'gnd'), pressed.has(id) ? CLOSED : OPEN, id);
+        break;
+      case 'touch':
+        R(t(id, 'vcc'), t(id, 'gnd'), 1e5, id);
+        R(t(id, 'out'), t(id, 'vcc'), pressed.has(id) ? 100 : OPEN);
+        R(t(id, 'out'), t(id, 'gnd'), pressed.has(id) ? OPEN : 100);
+        break;
+      case 'tilt':
+        R(t(id, 'a'), t(id, 'b'), P.tilted === 'upright' ? CLOSED : OPEN, id);
+        break;
+      case 'pir': {
+        R(t(id, 'vcc'), t(id, 'gnd'), 5000, id);
+        const on = state(id, 'pw') && P.motion === 'yes';
+        if (on) S(t(id, 'out'), t(id, 'gnd'), 3.3, 100, `${id}:out`);
+        else R(t(id, 'out'), t(id, 'gnd'), 1000);
+        break;
+      }
+      case 'irobstacle':
+      case 'flame': {
+        R(t(id, 'vcc'), t(id, 'gnd'), 2000, id);
+        const det = part.type === 'irobstacle' ? P.near === 'yes' : Number(P.level) > 0.5;
+        const dout = part.type === 'irobstacle' ? 'out' : 'do';
+        // the comparator pulls the output LOW when it detects something, else a 10 kΩ pull-up holds it HIGH
+        R(t(id, dout), t(id, 'gnd'), det ? 100 : OPEN);
+        R(t(id, dout), t(id, 'vcc'), 10000);
+        if (part.type === 'flame') divider(t(id, 'gnd'), t(id, 'ao'), t(id, 'vcc'), 0.95 - 0.85 * Number(P.level), 10000);
+        break;
+      }
+      case 'soil':
+        R(t(id, 'vcc'), t(id, 'gnd'), 5000, id);
+        divider(t(id, 'gnd'), t(id, 'ao'), t(id, 'vcc'), 0.9 - 0.7 * Number(P.level), 10000);
+        break;
+      case 'sound':
+        R(t(id, 'vcc'), t(id, 'gnd'), 5000, id);
+        divider(t(id, 'gnd'), t(id, 'ao'), t(id, 'vcc'), 0.05 + 0.9 * Number(P.level), 10000);
+        break;
+      case 'gas':
+        R(t(id, 'vcc'), t(id, 'gnd'), 33, id); // heater, about 150 mA at 5 V
+        divider(t(id, 'gnd'), t(id, 'ao'), t(id, 'vcc'), 0.05 + 0.9 * Number(P.level), 10000);
+        break;
+      case 'tmp36': {
+        R(t(id, 'vs'), t(id, 'gnd'), 1e5, id);
+        if (state(id, 'pw')) S(t(id, 'vout'), t(id, 'gnd'), 0.5 + 0.01 * Number(P.temp), 50, `${id}:out`);
+        else R(t(id, 'vout'), t(id, 'gnd'), 1e5);
+        break;
+      }
+      case 'ntc': {
+        const T = Number(P.temp) + 273.15;
+        R(t(id, 'a'), t(id, 'b'), 10000 * Math.exp(3950 * (1 / T - 1 / 298.15)), id);
+        break;
+      }
+      case 'l298n': {
+        R(t(id, 'vs'), t(id, 'gnd'), 20000, id);
+        for (const [pa, pb] of [['out1', 'out2'], ['out3', 'out4']] as const) {
+          const ch = pa === 'out1' ? 'A' : 'B';
+          const st = state(id, ch);
+          if (!st) continue;
+          const [dir, v] = st.split(':').map(Number);
+          // H-bridge: drives the motor with the battery voltage (minus about 1.4 V lost in the driver)
+          S(dir > 0 ? t(id, pa) : t(id, pb), dir > 0 ? t(id, pb) : t(id, pa), v, 1, `${id}:${ch}`);
+        }
+        for (const inp of ['in1', 'in2', 'in3', 'in4', 'ena', 'enb']) R(t(id, inp), t(id, 'gnd'), 1e5);
+        const v5 = state(id, '5V');
+        if (v5) S(t(id, 'v5'), t(id, 'gnd'), 5, 0.5, `${id}:5V`);
+        break;
+      }
+      case 'reg7805': {
+        R(t(id, 'in'), t(id, 'gnd'), 2e4, id);
+        const v = state(id, 'out');
+        if (v) S(t(id, 'out'), t(id, 'gnd'), Number(v), 0.2, `${id}:out`);
+        break;
+      }
       case 'dht22':
         R(t(id, 'vcc'), t(id, 'gnd'), 3300, id);
         R(t(id, 'data'), t(id, 'vcc'), 10000);
@@ -648,6 +753,79 @@ export function solve(input: SolveInput): SolveResult {
         const vv = tv('vcc') - tv('gnd');
         res.v = vv;
         res.powered = vv >= 4.3 && vv <= 5.6;
+        break;
+      }
+      case 'neopixel': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 3.5 && vv <= 5.8;
+        break;
+      }
+      case 'seg7': {
+        const segs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'].map((k) => Math.max(0, Math.min(1, (diodeI.get(`${id}:${k}`) ?? 0) / 0.004)));
+        res.segs = segs;
+        break;
+      }
+      case 'lcd1602': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 4.3 && vv <= 5.8;
+        break;
+      }
+      case 'joystick':
+        res.v = tv('vrx') - tv('gnd');
+        break;
+      case 'touch':
+        res.v = tv('out') - tv('gnd');
+        res.on = pressed.has(id);
+        break;
+      case 'pir':
+      case 'tmp36': {
+        const vv = part.type === 'pir' ? tv('vcc') - tv('gnd') : tv('vs') - tv('gnd');
+        res.v = vv;
+        res.powered = part.type === 'pir' ? vv >= 4.5 && vv <= 20 : vv >= 2.7 && vv <= 5.5;
+        if (res.powered) relaysOn.add(`${id}=pw`);
+        res.on = part.type === 'pir' && res.powered && P.motion === 'yes';
+        break;
+      }
+      case 'irobstacle':
+      case 'flame':
+      case 'soil':
+      case 'sound':
+      case 'gas': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 3 && vv <= 5.6;
+        res.i = vv / (part.type === 'gas' ? 33 : 2000);
+        break;
+      }
+      case 'l298n': {
+        const g = tv('gnd');
+        const vs = tv('vs') - g;
+        res.v = vs;
+        res.powered = vs > 4.5;
+        const high = (term: string) => tv(term) - g > Math.min(2.3, logic * 0.6);
+        const enLevel = (term: string) => {
+          // an unconnected ENA/ENB has its jumper on: full speed
+          const wired = project.wires.some((w) => [w.a, w.b].some((r) => 'part' in r && r.part === id && r.term === term));
+          return wired ? Math.max(0, Math.min(1, (tv(term) - g) / logic)) : 1;
+        };
+        for (const [ch, i1, i2, en] of [['A', 'in1', 'in2', 'ena'], ['B', 'in3', 'in4', 'enb']] as const) {
+          const dir = high(i1) && !high(i2) ? 1 : high(i2) && !high(i1) ? -1 : 0;
+          const level = Math.round(enLevel(en) * 10) / 10;
+          const v = Math.round(Math.max(0, vs - 1.4) * level * 4) / 4;
+          if (res.powered && dir && v > 0) relaysOn.add(`${id}=${ch}:${dir}:${v}`);
+        }
+        if (vs > 7) relaysOn.add(`${id}=5V`);
+        break;
+      }
+      case 'reg7805': {
+        const vin = tv('in') - tv('gnd');
+        res.v = vin;
+        const out = Math.round(Math.max(0, Math.min(5, vin - 2)) * 10) / 10;
+        res.powered = out >= 4.9;
+        if (out > 0.5) relaysOn.add(`${id}=out:${out}`);
+        res.power = Math.max(0, vin - 5) * Math.abs(sources[`${id}:out`] ?? 0);
         break;
       }
       case 'dht22': {

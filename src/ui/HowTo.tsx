@@ -66,8 +66,10 @@ export function GuideDialog({ open, onClose }: { open: boolean; onClose: () => v
           <dd>Missions step by step, or your own project: easy modules, transistors, motors, sensors and screens, code that runs, real voltages and currents, in 2D or 3D.</dd>
           <dt>Learn</dt>
           <dd>Short lessons on pins, voltage, LEDs, buttons and sensors, using your board.</dd>
-          <dt>Quiz</dt>
-          <dd>Questions about your board, "Find the part", and an assembly kit where you place and solder every part.</dd>
+          <dt>Parts</dt>
+          <dd>Every component: what it does, how to wire it, example code. Search with everyday words like "light" or "distance".</dd>
+          <dt>Projects</dt>
+          <dd>Finished example projects to study, run and copy, and all your own projects.</dd>
           <dt>Compare</dt>
           <dd>All boards side by side, to choose the right one for a project.</dd>
         </dl>

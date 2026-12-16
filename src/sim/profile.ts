@@ -27,7 +27,12 @@ const BUILTIN: Record<string, { code: string; component: string; activeLow?: boo
   'esp32-devkit-v1': { code: '2', component: 'led-blue' },
   'nodemcu-esp8266': { code: 'D4', component: 'led-d4', activeLow: true },
   'raspberry-pi-pico': { code: '25', component: 'led' },
+  'raspberry-pi-pico-w': { code: '25', component: 'led' },
+  'arduino-uno-r4-wifi': { code: '13', component: 'led-l' },
+  'arduino-leonardo': { code: '13', component: 'led-l' },
+  'wemos-d1-mini': { code: 'D4', component: 'led-d4', activeLow: true },
   'stm32-blue-pill': { code: 'PC13', component: 'led-pc13', activeLow: true },
+  'esp32-s3-devkitc-1': { code: '48', component: 'rgb' },
 };
 
 const NODEMCU: Record<string, number> = { D0: 16, D1: 5, D2: 4, D3: 0, D4: 2, D5: 14, D6: 12, D7: 13, D8: 15, RX: 3, TX: 1, A0: 17 };
@@ -35,7 +40,7 @@ const NODEMCU: Record<string, number> = { D0: 16, D1: 5, D2: 4, D3: 0, D4: 2, D5
 /** Arduino's number for a pin code. */
 function numberFor(board: Board, code: string, analogBase: number): number | null {
   if (/^\d+$/.test(code)) return parseInt(code, 10);
-  if (board.id === 'nodemcu-esp8266' && code in NODEMCU) return NODEMCU[code];
+  if (/ESP8266/.test(board.mcu) && code in NODEMCU) return NODEMCU[code];
   const a = /^A(\d+)$/.exec(code);
   if (a) return analogBase + parseInt(a[1], 10);
   const st = /^P([A-C])(\d+)$/.exec(code);
@@ -60,7 +65,7 @@ export function simProfile(board: Board): SimProfile {
     if (!/^\d+$/.test(p.code)) constants[p.code] = n;
     if (p.functions.includes('adc')) adcPins.add(p.id);
   }
-  if (board.id === 'nodemcu-esp8266') Object.assign(constants, NODEMCU);
+  if (/ESP8266/.test(board.mcu)) Object.assign(constants, NODEMCU);
   const b = BUILTIN[board.id];
   let builtin: SimProfile['builtin'] = null;
   if (b) {
@@ -68,6 +73,6 @@ export function simProfile(board: Board): SimProfile {
     builtin = { num, component: b.component, activeLow: Boolean(b.activeLow) };
     constants.LED_BUILTIN = num;
   }
-  const adcBits = board.id === 'esp32-devkit-v1' ? 12 : 10;
+  const adcBits = /^ESP32/.test(board.mcu) ? 12 : 10;
   return { board, avr, intBits: avr ? 16 : 32, adcMax: 2 ** adcBits - 1, constants, pinByNum, numByPin, adcPins, builtin };
 }

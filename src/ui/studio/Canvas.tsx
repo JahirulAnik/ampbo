@@ -80,6 +80,8 @@ interface Props {
   builtin?: number | null;
   /** What each OLED part shows while running. */
   oleds?: Record<string, OledOp[] | null>;
+  lcds?: Record<string, { rows: string[]; backlight: boolean } | null>;
+  pixels?: Record<string, number[] | null>;
   running: boolean;
   mode: 'edit' | 'use';
   placing: string | null;
@@ -93,7 +95,7 @@ interface Props {
 }
 
 export function Canvas(props: Props) {
-  const { project, board, result, pressed, burnt, angles, oleds, builtin, running, mode, placing, selection, view, onView, onSelect, onProject, onPlaced, onPress } = props;
+  const { project, board, result, pressed, burnt, angles, oleds, lcds, pixels, builtin, running, mode, placing, selection, view, onView, onSelect, onProject, onPlaced, onPress } = props;
   const svg = useRef<SVGSVGElement>(null);
   const [wireFrom, setWireFrom] = useState<TermRef | null>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
@@ -333,7 +335,10 @@ export function Canvas(props: Props) {
             const def = compDef(part.type);
             const sel = selection?.kind === 'part' && selection.id === part.id;
             const res = result.parts[part.id];
-            const interactive = mode === 'use' && (part.type === 'button' || part.type === 'btnmod' || part.type === 'switch');
+            const pressable = ['button', 'btnmod', 'joystick', 'touch'].includes(part.type);
+            // parts with an on/off setting (switch, tilt, motion, obstacle) flip it with a click
+            const toggle = def.props.find((pd) => pd.live && pd.kind === 'choice' && pd.choices?.length === 2);
+            const interactive = mode === 'use' && (pressable || Boolean(toggle));
             return (
               <g key={part.id} transform={`translate(${part.x} ${part.y})`}>
                 <g transform={`rotate(${part.rot})`}>
@@ -343,22 +348,25 @@ export function Canvas(props: Props) {
                       e.stopPropagation();
                       onSelect({ kind: 'part', id: part.id });
                       if (interactive) {
-                        if (part.type === 'button' || part.type === 'btnmod') {
+                        if (pressable) {
                           capture(e.target as Element, e.pointerId);
                           onPress(part.id, true);
-                        } else onProject((p) => ({ ...p, parts: p.parts.map((x) => (x.id === part.id ? { ...x, props: { ...x.props, pos: x.props.pos === 'a' ? 'b' : 'a' } } : x)) }));
+                        } else if (toggle) {
+                          const [c0, c1] = toggle.choices!.map((c) => c.value);
+                          onProject((p) => ({ ...p, parts: p.parts.map((x) => (x.id === part.id ? { ...x, props: { ...x.props, [toggle.key]: x.props[toggle.key] === c0 ? c1 : c0 } } : x)) }));
+                        }
                         return;
                       }
                       const w = toWorld(e.clientX, e.clientY);
                       capture(svg.current!, e.pointerId);
                       drag.current = { kind: 'part', id: part.id, dx: w.x - part.x, dy: w.y - part.y, moved: false };
                     }}
-                    onPointerUp={() => interactive && part.type !== 'switch' && onPress(part.id, false)}
+                    onPointerUp={() => interactive && pressable && onPress(part.id, false)}
                     onPointerMove={(e) => showTip(e, `${part.id} · ${def.name}${res?.i !== undefined && Math.abs(res.i) > 1e-5 ? ` · ${(Math.abs(res.i) * 1000).toFixed(1)} mA` : ''}`)}
                     onPointerLeave={() => setTip(null)}
                   >
                     <rect x={-def.w / 2 - 6} y={-def.h / 2 - 6} width={def.w + 12} height={def.h + 12} fill="transparent" />
-                    <PartGraphic part={part} live={{ result: res, burnt: burnt.has(part.id), pressed: pressed.has(part.id), angle: angles[part.id], running, oled: oleds?.[part.id] }} />
+                    <PartGraphic part={part} live={{ result: res, burnt: burnt.has(part.id), pressed: pressed.has(part.id), angle: angles[part.id], running, oled: oleds?.[part.id], lcd: lcds?.[part.id], pixels: pixels?.[part.id] }} />
                     {sel && <rect x={-def.w / 2 - 8} y={-def.h / 2 - 8} width={def.w + 16} height={def.h + 16} rx={6} fill="none" stroke="#2563eb" strokeDasharray="5 4" strokeWidth={1.5} />}
                   </g>
                   {def.terminals.map((t) => {

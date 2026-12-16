@@ -20,7 +20,7 @@ export const gnd = (b: Board, n = 0) => b.pins.filter((p) => p.functions.include
 export const rail5 = (b: Board) => (b.pins.find((p) => p.functions.includes('power-5v')) ?? b.pins.find((p) => p.functions.includes('power')))!.id;
 export const railLogic = (b: Board) => (b.logicVoltage === 5 ? rail5(b) : (b.pins.find((p) => p.functions.includes('power-3v3')) ?? b.pins.find((p) => p.functions.includes('power')))!.id);
 export const adcPin = (b: Board) => (b.pins.find((p) => p.functions.includes('adc') && !p.adc2 && !p.boot) ?? b.pins.find((p) => p.functions.includes('adc')))!;
-export const adcMax = (b: Board) => (b.id === 'esp32-devkit-v1' ? 4095 : 1023);
+export const adcMax = (b: Board) => (/^ESP32/.test(b.mcu) ? 4095 : 1023);
 
 export function frame(board: Board) {
   const body = bodyBox(board);
@@ -160,7 +160,7 @@ void loop() {
     build: (b) => {
       const { x0, y0 } = frame(b);
       const a = adcPin(b);
-      const pin = pwmPins(b)[0];
+      const pin = pwmPins(b).find((p) => p.id !== a.id)!;
       return make(
         b,
         'Night light',

@@ -111,7 +111,7 @@ export class StudioEngine {
     },
     i2cPresent: (address) => {
       if (this.io.i2c(address)) return true;
-      return Boolean(this.oledPart(address));
+      return Boolean(this.oledPart(address) || this.i2cPart('lcd1602', address));
     },
     echo: (pinId) => {
       const part = this.project.parts.find((p) => p.type === 'hcsr04' && this.sameNet({ part: p.id, term: 'echo' }, { pin: pinId }));
@@ -129,6 +129,39 @@ export class StudioEngine {
       return null;
     },
   };
+
+  /** A powered part of this type on the board's I2C bus at this address. */
+  i2cPart(type: string, address: number) {
+    const sdaPins = this.board.pins.filter((p) => p.functions.some((f) => /^i2c\d?-sda$/.test(f)));
+    return this.project.parts.find(
+      (p) => p.type === type && Number(p.props.address) === address && this.result.parts[p.id]?.powered && sdaPins.some((pin) => this.sameNet({ part: p.id, term: 'sda' }, { pin: pin.id })),
+    );
+  }
+
+  /** The two lines an LCD part shows, or null when it is off. */
+  lcdScreen(partId: string): { rows: string[]; backlight: boolean } | null {
+    const part = this.project.parts.find((p) => p.id === partId);
+    const rt = this.sim?.rt;
+    if (!part || !this.result.parts[partId]?.powered) return null;
+    if (!rt) return { rows: [], backlight: false };
+    const o = rt.lcds.find((x) => x.started && x.address === Number(part.props.address));
+    if (!o || this.i2cPart('lcd1602', o.address)?.id !== partId) return { rows: [], backlight: true };
+    return { rows: o.rows, backlight: o.backlight };
+  }
+
+  /** Colours (0xRRGGBB, brightness applied) of a NeoPixel part's LEDs. */
+  pixelColors(partId: string): number[] | null {
+    const part = this.project.parts.find((p) => p.id === partId);
+    const rt = this.sim?.rt;
+    if (!part || !rt || !this.result.parts[partId]?.powered) return null;
+    const strip = rt.pixels.find((s) => s.pin && this.sameNet({ part: partId, term: 'din' }, { pin: s.pin }));
+    if (!strip) return null;
+    const k = strip.brightness / 255;
+    return Array.from({ length: Number(part.props.count) }, (_, i) => {
+      const c = strip.shown[i] ?? 0;
+      return (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
+    });
+  }
 
   /** A powered OLED on the board's I2C bus at this address. */
   oledPart(address: number) {

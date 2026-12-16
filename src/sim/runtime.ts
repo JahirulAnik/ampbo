@@ -92,6 +92,36 @@ export class OledObj {
   ) {}
 }
 
+/** A 16×2 character LCD (LiquidCrystal_I2C). */
+export class LcdObj {
+  cls = 'LCD' as const;
+  started = false;
+  backlight = true;
+  col = 0;
+  row = 0;
+  rows: string[];
+  constructor(
+    public address: number,
+    public cols: number,
+    public nrows: number,
+  ) {
+    this.rows = Array.from({ length: nrows }, () => ' '.repeat(cols));
+  }
+}
+
+/** A strip or ring of WS2812 LEDs (Adafruit_NeoPixel). */
+export class PixelObj {
+  cls = 'NeoPixel' as const;
+  pin: string | null = null;
+  brightness = 255;
+  pending: number[];
+  shown: number[];
+  constructor(public count: number) {
+    this.pending = new Array(count).fill(0);
+    this.shown = new Array(count).fill(0);
+  }
+}
+
 const SERIAL_LIMIT = 30000;
 
 export class Runtime {
@@ -109,6 +139,8 @@ export class Runtime {
   notes: Note[] = [];
   servos: ServoObj[] = [];
   oleds: OledObj[] = [];
+  lcds: LcdObj[] = [];
+  pixels: PixelObj[] = [];
   private warned = new Set<string>();
   /** Inputs set from the UI. */
   pressed = new Set<string>();
@@ -460,6 +492,18 @@ export class Runtime {
     }
     if (cls === 'DHT') return new DhtObj(args[0] === undefined ? null : this.pin(Number(args[0])), Number(args[1] ?? 22));
     if (cls === 'Adafruit_BME280') return new BmeObj();
+    if (cls === 'LiquidCrystal_I2C') {
+      const o = new LcdObj(Number(args[0] ?? 0x27), Number(args[1] ?? 16), Number(args[2] ?? 2));
+      this.lcds.push(o);
+      return o;
+    }
+    if (cls === 'Adafruit_NeoPixel') {
+      const o = new PixelObj(Math.max(0, Math.min(300, Number(args[0] ?? 8))));
+      if (args[1] !== undefined) o.pin = this.pin(Number(args[1]));
+      if (o.pin) this.state(o.pin).mode = 'OUTPUT';
+      this.pixels.push(o);
+      return o;
+    }
     if (cls === 'Adafruit_SSD1306') {
       const o = new OledObj(Number(args[0] ?? 128), Number(args[1] ?? 64));
       this.oleds.push(o);
@@ -471,6 +515,8 @@ export class Runtime {
   /** Method call on a Servo, DHT or BME280 object. */
   obj(o: unknown, method: string, args: unknown[], tags: TypeTag[] = []): unknown {
     if (o instanceof OledObj) return this.oled(o, method, args, tags);
+    if (o instanceof LcdObj) return this.lcd(o, method, args, tags);
+    if (o instanceof PixelObj) return this.neo(o, method, args);
     if (o instanceof ServoObj) {
       switch (method) {
         case 'attach': {
@@ -639,6 +685,111 @@ export class Runtime {
         return undefined;
       default:
         this.fail(`display.${method}() is not available in the simulator.`);
+    }
+  }
+
+  private lcd(o: LcdObj, method: string, args: unknown[], tags: TypeTag[]): unknown {
+    const n = (i: number, d = 0) => (args[i] === undefined ? d : Number(args[i]));
+    switch (method) {
+      case 'init':
+      case 'begin':
+        o.started = this.i2cAny(o.address);
+        if (!o.started) this.note(`lcd:${o.address}`, `lcd.init() found no LCD at 0x${o.address.toString(16)}. Check VCC (5 V), GND, SDA and SCL, and try address 0x27 or 0x3F.`);
+        o.rows = o.rows.map(() => ' '.repeat(o.cols));
+        o.col = o.row = 0;
+        return undefined;
+      case 'backlight':
+        o.backlight = true;
+        return undefined;
+      case 'noBacklight':
+        o.backlight = false;
+        return undefined;
+      case 'clear':
+        o.rows = o.rows.map(() => ' '.repeat(o.cols));
+        o.col = o.row = 0;
+        return undefined;
+      case 'home':
+        o.col = o.row = 0;
+        return undefined;
+      case 'setCursor':
+        o.col = Math.max(0, Math.min(o.cols - 1, n(0)));
+        o.row = Math.max(0, Math.min(o.nrows - 1, n(1)));
+        return undefined;
+      case 'print':
+      case 'write': {
+        const text = method === 'write' && tags[0] !== 's' ? String.fromCharCode(n(0)) : args.length ? this.str(args[0], tags[0] ?? 'i', args[1] as number | undefined) : '';
+        for (const ch of text) {
+          if (o.col >= o.cols) break; // the HD44780 keeps writing off-screen; nothing more shows
+          const r = o.rows[o.row];
+          o.rows[o.row] = r.slice(0, o.col) + ch + r.slice(o.col + 1);
+          o.col++;
+        }
+        return text.length;
+      }
+      case 'println':
+        this.note('lcdprintln', 'lcd.println() prints two odd characters on a real LCD: use lcd.print() and lcd.setCursor() instead.');
+        return this.lcd(o, 'print', args, tags);
+      case 'display':
+      case 'noDisplay':
+      case 'cursor':
+      case 'noCursor':
+      case 'blink':
+      case 'noBlink':
+        return undefined;
+      default:
+        this.fail(`lcd.${method}() is not available in the simulator.`);
+    }
+  }
+
+  private neo(o: PixelObj, method: string, args: unknown[]): unknown {
+    const n = (i: number, d = 0) => (args[i] === undefined ? d : Number(args[i]));
+    const pack = (r: number, g: number, b: number) => ((Math.max(0, Math.min(255, r)) << 16) | (Math.max(0, Math.min(255, g)) << 8) | Math.max(0, Math.min(255, b))) >>> 0;
+    switch (method) {
+      case 'begin':
+        return undefined;
+      case 'setPin':
+        o.pin = this.pin(n(0));
+        return undefined;
+      case 'Color':
+        return pack(n(0), n(1), n(2));
+      case 'ColorHSV': {
+        const h = (n(0) % 65536) / 65536;
+        const sat = n(1, 255) / 255;
+        const val = n(2, 255) / 255;
+        const f = (k: number) => {
+          const x = (k + h * 6) % 6;
+          return val - val * sat * Math.max(0, Math.min(1, Math.min(x, 4 - x)));
+        };
+        return pack(Math.round(f(5) * 255), Math.round(f(3) * 255), Math.round(f(1) * 255));
+      }
+      case 'setPixelColor': {
+        const i = n(0);
+        if (i < 0 || i >= o.count) return undefined;
+        o.pending[i] = args.length >= 4 ? pack(n(1), n(2), n(3)) : n(1) >>> 0;
+        return undefined;
+      }
+      case 'getPixelColor':
+        return o.pending[n(0)] ?? 0;
+      case 'fill': {
+        const c = n(0) >>> 0;
+        const first = n(1);
+        const count = args.length > 2 ? n(2) : o.count - first;
+        for (let i = first; i < Math.min(o.count, first + count); i++) o.pending[i] = c;
+        return undefined;
+      }
+      case 'clear':
+        o.pending.fill(0);
+        return undefined;
+      case 'setBrightness':
+        o.brightness = Math.max(0, Math.min(255, n(0)));
+        return undefined;
+      case 'show':
+        o.shown = [...o.pending];
+        return undefined;
+      case 'numPixels':
+        return o.count;
+      default:
+        this.fail(`strip.${method}() is not available in the simulator.`);
     }
   }
 

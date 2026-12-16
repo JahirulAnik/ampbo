@@ -4,14 +4,14 @@ A free web app for learning electronics: explore real boards in 3D, build circui
 
 > **Private project.** CircuitNest is proprietary: © 2026 its owner, all rights reserved. It is free to *use*, but the code, data and content may not be copied or republished. See [LICENSE](LICENSE).
 
-The site has a start page and six sections:
+The site has a start page and six sections, plus a search box in the top bar (Ctrl+K) that finds parts, boards, projects, missions and lessons from everyday words ("light", "distance", "screen") and forgives typos:
 
 - **Home**: one clear path for beginners (meet a board → learn the basics → missions → test yourself), with progress saved in the browser.
 - **Boards**: a realistic 3D board on a desk. Turn it, zoom, or flip it over; tap any part or pin for a plain-language description. Below: strengths, trade-offs, safety notes, project ideas ("Start this project" opens it ready-wired on the Workbench) and official links.
+- **Parts**: all 43 components with a picture, what each does, how to wire it, example code and the projects that use it. **Try it in the Workbench** opens a new project with the part already wired and the example code loaded, moved to your board's pins.
 - **Projects**: 17 example projects (lights, buttons, sound, motion, sensors, screens, electronics) with filters, a 3D preview, a parts list, what you learn, how it works, the wiring and the code. **Make my copy** puts an editable copy in **My projects**, where everything you made is listed and marked (your own idea, copy of an example, mission build), with open, rename, duplicate, share link, export and delete. Every example is tested to build, run and pass the safety checks on all seven Arduino-style boards.
 - **Workbench**: one place to build. Follow a 🎯 mission (nine, from "Hello, LED" to an OLED screen and an ultrasonic distance sensor) whose steps tick themselves off, or build your own idea from scratch. Easy plug-in modules (LED, RGB, button, knob, buzzer, relay, OLED display, HC-SR04) sit next to raw parts (resistors, transistors, a MOSFET, motors, batteries, sensors). Wire any dot to any dot, write Arduino code and press Run: a circuit simulator computes real voltages and currents, and the code runs on a virtual board. Switch between a 2D canvas and a 3D desk with the real board, a breadboard and jumper cables. Safety checks, undo/redo, projects saved in the browser, export/import and share links.
 - **Learn**: nine short lessons that use the board you picked; every pin they mention can be shown on the 3D board.
-- **Quiz**: questions generated from the pin data, "Find the part" (tap the named part on the 3D board), and an assembly kit: parts lie in a 3D tray beside the bare board; place them low parts first, solder every joint (flipping the board for through-hole parts), with hints, auto-place and a challenge mode.
 - **Compare**: every board side by side, with counts taken from the pin data and safety flags such as "not 5 V tolerant".
 
 What the engine does:
@@ -22,7 +22,7 @@ What the engine does:
 - **Suggest pins**: wires every part to safe pins in one click.
 - **Export**: a wiring list and an Arduino C++ starter sketch.
 
-Boards in this release: Arduino Uno R3, Arduino Nano, Arduino Mega 2560 R3, ESP32 DevKit V1 (30-pin), NodeMCU (ESP8266), Raspberry Pi Pico, STM32 Blue Pill and Raspberry Pi 4 Model B. All of them are free.
+Boards (14): Arduino Uno R3, Uno R4 WiFi, Nano, Mega 2560 R3, Leonardo, ESP32 DevKit V1, ESP32-S3 DevKitC-1, Seeed XIAO ESP32-C3, NodeMCU (ESP8266), Wemos D1 mini, Raspberry Pi Pico, Pico W, STM32 Blue Pill and Raspberry Pi 4 Model B.
 
 There is no account and no backend: everything runs in the browser.
 

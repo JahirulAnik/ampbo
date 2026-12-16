@@ -1,0 +1,1042 @@
+{
+  "id": "esp32-s3-devkitc-1",
+  "name": "ESP32-S3 DevKitC-1",
+  "mcu": "ESP32-S3",
+  "logicVoltage": 3.3,
+  "maxInputV": 3.6,
+  "sources": [
+    "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html",
+    "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf"
+  ],
+  "verified": false,
+  "layoutNote": "Pin order of the ESP32-S3-DevKitC-1 v1.0 (two 22-pin rows).",
+  "arduino": {
+    "fqbn": "esp32:esp32:esp32s3",
+    "servoHeader": "ESP32Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin({sda}, {scl});"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "specs": {
+    "processor": "ESP32-S3, dual-core 32-bit Xtensa LX7",
+    "clockMHz": 240,
+    "flashKB": 8192,
+    "ramKB": 512,
+    "wireless": "WiFi 2.4 GHz + Bluetooth LE 5",
+    "usb": "2× USB-C (UART and native USB)",
+    "powerIn": "USB-C 5 V, or 5 V on the 5V pin",
+    "sizeMm": "62.7 × 25.4",
+    "bestFor": "Powerful WiFi projects: cameras, AI on the edge, USB devices, many pins",
+    "source": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+  },
+  "otherPins": {
+    "RST": {
+      "label": "Reset (EN)",
+      "kind": "control",
+      "description": "Pull it to GND and the ESP32-S3 restarts. The RST button does the same.",
+      "tip": "Leave it unconnected in normal use."
+    },
+    "3V3": {
+      "label": "3.3 V (extra)",
+      "kind": "power",
+      "description": "A second 3.3 V pin, the same supply as the first."
+    },
+    "GND": {
+      "label": "Ground",
+      "kind": "power",
+      "description": "One more ground (0 V) pin, the same as every other GND pin."
+    }
+  },
+  "guide": {
+    "overview": "The newer, faster ESP32: two cores at 240 MHz, WiFi, Bluetooth LE, native USB and lots of pins. It is the usual choice for bigger projects, cameras and on-device AI. Its pins work at 3.3 V.",
+    "strengths": [
+      "Fast dual-core chip with lots of memory",
+      "WiFi, Bluetooth LE and native USB",
+      "36 usable GPIO, many analog and touch pins",
+      "RGB LED on the board"
+    ],
+    "tradeoffs": [
+      "3.3 V logic",
+      "Several pins affect booting or are used by PSRAM/USB",
+      "No classic Bluetooth (BLE only)",
+      "Wide board"
+    ],
+    "safety": [
+      "3.3 V logic: never put a 5 V signal on a pin",
+      "GPIO0, 3, 45 and 46 are strapping pins",
+      "GPIO35–37 are taken by PSRAM on some versions",
+      "Use ADC1 pins (GPIO1–10) for analog readings when WiFi is on"
+    ],
+    "projects": [
+      {
+        "title": "WiFi weather station",
+        "text": "A BME280 with readings on a web page served by the board.",
+        "parts": [
+          "bme280"
+        ]
+      },
+      {
+        "title": "Smart lamp",
+        "text": "Switch a relay from your phone.",
+        "parts": [
+          "relay",
+          "button"
+        ]
+      },
+      {
+        "title": "Servo dial",
+        "text": "A knob sets a servo pointer.",
+        "parts": [
+          "potentiometer",
+          "servo"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "ESP32-S3-DevKitC-1 user guide",
+        "url": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+      },
+      {
+        "label": "ESP32-S3 datasheet",
+        "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf"
+      }
+    ]
+  },
+  "model3d": {
+    "note": "Modelled on the ESP32-S3-DevKitC-1 v1.0; positions are approximate.",
+    "restOn": "pins",
+    "pcb": {
+      "width": 62.7,
+      "depth": 25.4,
+      "thickness": 1.6,
+      "color": "#1f2a44",
+      "silk": "#f2f5f8",
+      "radius": 1,
+      "holes": [],
+      "title": {
+        "text": "ESP32-S3",
+        "x": 36,
+        "y": 14.4,
+        "size": 1.6
+      }
+    },
+    "components": [
+      {
+        "id": "module",
+        "name": "ESP32-S3-WROOM-1 module",
+        "kind": "module",
+        "x": 36,
+        "y": 4.5,
+        "w": 25.5,
+        "d": 18,
+        "h": 3.2,
+        "antenna": 6.5,
+        "label": "ESP32-S3-WROOM-1",
+        "description": "The ESP32-S3 chip, its flash and (on some versions) PSRAM under a metal shield, with the WiFi antenna at the end of the board.",
+        "tip": "Keep the antenna end free of metal and wires."
+      },
+      {
+        "id": "usb-uart",
+        "name": "USB-C port (UART)",
+        "kind": "usb-micro",
+        "x": -1.3,
+        "y": 3.5,
+        "w": 7,
+        "d": 8,
+        "h": 3.2,
+        "facing": "left",
+        "description": "Powers the board and uploads through the USB-to-serial chip. Use this one for uploads and the Serial Monitor."
+      },
+      {
+        "id": "usb-native",
+        "name": "USB-C port (native USB)",
+        "kind": "usb-micro",
+        "x": -1.3,
+        "y": 14,
+        "w": 7,
+        "d": 8,
+        "h": 3.2,
+        "facing": "left",
+        "description": "Connected straight to the ESP32-S3 (GPIO19/20): it can act as a USB keyboard, mouse or drive."
+      },
+      {
+        "id": "usbchip",
+        "name": "USB-to-UART chip",
+        "kind": "ic",
+        "x": 9,
+        "y": 4.5,
+        "w": 4,
+        "d": 4,
+        "h": 0.9,
+        "label": "CP2102N",
+        "description": "Turns USB into serial for uploads through the UART port."
+      },
+      {
+        "id": "regulator",
+        "name": "3.3 V regulator",
+        "kind": "regulator",
+        "x": 16,
+        "y": 6,
+        "w": 6.5,
+        "d": 3.5,
+        "h": 1.6,
+        "description": "Makes the 3.3 V the chip needs from the 5 V of USB."
+      },
+      {
+        "id": "rgb",
+        "name": "RGB LED (GPIO48)",
+        "kind": "led",
+        "x": 25,
+        "y": 16.5,
+        "w": 2,
+        "d": 2,
+        "h": 0.9,
+        "color": "#ffffff",
+        "description": "An addressable RGB LED (WS2812) on GPIO48. Light it with the NeoPixel library or neopixelWrite()."
+      },
+      {
+        "id": "boot",
+        "name": "BOOT button",
+        "kind": "button",
+        "x": 14,
+        "y": 16,
+        "w": 3.5,
+        "d": 3,
+        "h": 1.4,
+        "color": "#f2f2f2",
+        "description": "Connected to GPIO0. Hold it while pressing RST to enter upload mode if uploads fail."
+      },
+      {
+        "id": "reset",
+        "name": "RST button",
+        "kind": "button",
+        "x": 19,
+        "y": 16,
+        "w": 3.5,
+        "d": 3,
+        "h": 1.4,
+        "color": "#f2f2f2",
+        "description": "Restarts the board and your sketch."
+      },
+      {
+        "id": "hdr-j1",
+        "name": "Pin header J1 (3V3 side)",
+        "kind": "header-male",
+        "x": 4.4,
+        "y": 24.13,
+        "h": 2.5,
+        "slots": [
+          "3V3",
+          "~3V3",
+          "~RST",
+          "GPIO4",
+          "GPIO5",
+          "GPIO6",
+          "GPIO7",
+          "GPIO15",
+          "GPIO16",
+          "GPIO17",
+          "GPIO18",
+          "GPIO8",
+          "GPIO3",
+          "GPIO46",
+          "GPIO9",
+          "GPIO10",
+          "GPIO11",
+          "GPIO12",
+          "GPIO13",
+          "GPIO14",
+          "5V",
+          "GND1"
+        ],
+        "description": "3.3 V, reset, the I2C pins GPIO8 (SDA) and GPIO9 (SCL), SPI on GPIO10–13, 5 V and GND."
+      },
+      {
+        "id": "hdr-j3",
+        "name": "Pin header J3 (GND side)",
+        "kind": "header-male",
+        "x": 4.4,
+        "y": 1.27,
+        "h": 2.5,
+        "slots": [
+          "GND2",
+          "TX",
+          "RX",
+          "GPIO1",
+          "GPIO2",
+          "GPIO42",
+          "GPIO41",
+          "GPIO40",
+          "GPIO39",
+          "GPIO38",
+          "GPIO37",
+          "GPIO36",
+          "GPIO35",
+          "GPIO0",
+          "GPIO45",
+          "GPIO48",
+          "GPIO47",
+          "GPIO21",
+          "GPIO20",
+          "GPIO19",
+          "~GND",
+          "~GND"
+        ],
+        "description": "GND, serial TX/RX, and GPIOs including the strapping pins 0 and 45 and the USB pins 19 and 20.",
+        "tip": "GPIO1, 2, 4–7 and 15–18 are good free choices."
+      }
+    ]
+  },
+  "image": {
+    "width": 852,
+    "height": 405,
+    "body": {
+      "x": 50,
+      "y": 50,
+      "width": 752,
+      "height": 305,
+      "color": "#1f2a44"
+    }
+  },
+  "pins": [
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 103,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "maxCurrentMa": 500,
+      "notes": [
+        "From the on-board regulator."
+      ],
+      "unverified": true,
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO4",
+      "label": "GPIO 4",
+      "code": "4",
+      "x": 194,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO5",
+      "label": "GPIO 5",
+      "code": "5",
+      "x": 225,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO6",
+      "label": "GPIO 6",
+      "code": "6",
+      "x": 255,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO7",
+      "label": "GPIO 7",
+      "code": "7",
+      "x": 286,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO15",
+      "label": "GPIO 15",
+      "code": "15",
+      "x": 316,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO16",
+      "label": "GPIO 16",
+      "code": "16",
+      "x": 347,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO17",
+      "label": "GPIO 17",
+      "code": "17",
+      "x": 377,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO18",
+      "label": "GPIO 18",
+      "code": "18",
+      "x": 408,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO8",
+      "label": "GPIO 8",
+      "code": "8",
+      "x": 438,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Default I2C data (SDA) in the Arduino core."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO3",
+      "label": "GPIO 3",
+      "code": "3",
+      "x": 469,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin (GPIO3): read at power-on. Parts that pull it the wrong way can stop the board from starting or uploading."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO46",
+      "label": "GPIO 46",
+      "code": "46",
+      "x": 499,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin (GPIO46): read at power-on. Parts that pull it the wrong way can stop the board from starting or uploading."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO9",
+      "label": "GPIO 9",
+      "code": "9",
+      "x": 530,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Default I2C clock (SCL) in the Arduino core."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO10",
+      "label": "GPIO 10",
+      "code": "10",
+      "x": 560,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch",
+        "spi-ss"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO11",
+      "label": "GPIO 11",
+      "code": "11",
+      "x": 590,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO12",
+      "label": "GPIO 12",
+      "code": "12",
+      "x": 621,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO13",
+      "label": "GPIO 13",
+      "code": "13",
+      "x": 651,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO14",
+      "label": "GPIO 14",
+      "code": "14",
+      "x": 682,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "5V",
+      "label": "5 V (USB)",
+      "x": 712,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "5 V from USB, or power the board here with 5 V."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "x": 743,
+      "y": 340,
+      "side": "bottom",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "x": 103,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "TX",
+      "label": "TX (GPIO43)",
+      "code": "43",
+      "x": 133,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial TX of the UART USB port: used by uploads and Serial Monitor."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "RX",
+      "label": "RX (GPIO44)",
+      "code": "44",
+      "x": 164,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial RX of the UART USB port: used by uploads and Serial Monitor."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO1",
+      "label": "GPIO 1",
+      "code": "1",
+      "x": 194,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO2",
+      "label": "GPIO 2",
+      "code": "2",
+      "x": 225,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO42",
+      "label": "GPIO 42",
+      "code": "42",
+      "x": 255,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO41",
+      "label": "GPIO 41",
+      "code": "41",
+      "x": 286,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO40",
+      "label": "GPIO 40",
+      "code": "40",
+      "x": 316,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO39",
+      "label": "GPIO 39",
+      "code": "39",
+      "x": 347,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO38",
+      "label": "GPIO 38",
+      "code": "38",
+      "x": 377,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO37",
+      "label": "GPIO 37",
+      "code": "37",
+      "x": 408,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "GPIO37 is used by the octal PSRAM on N8R8/N16R8 versions: do not use it there."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO36",
+      "label": "GPIO 36",
+      "code": "36",
+      "x": 438,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "GPIO36 is used by the octal PSRAM on N8R8/N16R8 versions: do not use it there."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO35",
+      "label": "GPIO 35",
+      "code": "35",
+      "x": 469,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "GPIO35 is used by the octal PSRAM on N8R8/N16R8 versions: do not use it there."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO0",
+      "label": "GPIO 0",
+      "code": "0",
+      "x": 499,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin (GPIO0): read at power-on. Parts that pull it the wrong way can stop the board from starting or uploading."
+      },
+      "notes": [
+        "Also the BOOT button."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO45",
+      "label": "GPIO 45",
+      "code": "45",
+      "x": 530,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin (GPIO45): read at power-on. Parts that pull it the wrong way can stop the board from starting or uploading."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO48",
+      "label": "GPIO 48",
+      "code": "48",
+      "x": 560,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Drives the RGB LED on the board (GPIO38 on board revision 1.1)."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO47",
+      "label": "GPIO 47",
+      "code": "47",
+      "x": 590,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO21",
+      "label": "GPIO 21",
+      "code": "21",
+      "x": 621,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO20",
+      "label": "GPIO 20",
+      "code": "20",
+      "x": 651,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "boot": {
+        "severity": "warning",
+        "message": "USB D+ of the USB port: keep it free if you use native USB."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    },
+    {
+      "id": "GPIO19",
+      "label": "GPIO 19",
+      "code": "19",
+      "x": 682,
+      "y": 65,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "boot": {
+        "severity": "warning",
+        "message": "USB D− of the USB port: keep it free if you use native USB."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html"
+    }
+  ]
+}

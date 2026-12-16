@@ -4,6 +4,8 @@ import { Studio } from './ui/views/Studio';
 import { Home } from './ui/views/Home';
 import { Projects } from './ui/views/Projects';
 import { About } from './ui/views/About';
+import { Parts } from './ui/views/Parts';
+import { SearchBox } from './ui/SearchBox';
 import { projectFromParts } from './circuit/fromParts';
 import { openProject } from './circuit/project';
 import { boards, partDefs } from './data';
@@ -14,7 +16,6 @@ import { BoardPicker } from './ui/BoardPicker';
 import { PartsList, SpecList } from './ui/PartsList';
 import { BoardGuide } from './ui/BoardGuide';
 import { Learn } from './ui/views/Learn';
-import { Quiz } from './ui/views/Quiz';
 import { Compare } from './ui/views/Compare';
 import { useRoute, type View } from './ui/router';
 import type { PinStatus, Selection } from './ui/selection';
@@ -62,20 +63,20 @@ function newPart(partId: string, existing: PlacedPart[]): PlacedPart {
 
 const NAV: { view: View; label: string }[] = [
   { view: 'boards', label: 'Boards' },
+  { view: 'parts', label: 'Parts' },
   { view: 'projects', label: 'Projects' },
   { view: 'workbench', label: 'Workbench' },
   { view: 'learn', label: 'Learn' },
-  { view: 'quiz', label: 'Quiz' },
   { view: 'compare', label: 'Compare' },
 ];
 
 const HEADS: Record<View, { title: (name: string) => string; text: string } | null> = {
   home: null,
   boards: { title: (n) => n, text: 'Turn the board, then tap a numbered marker or any pin. Its description appears under the board.' },
+  parts: { title: () => 'Parts', text: 'Every component you can use: what it does, how to wire it and example code. Search with everyday words.' },
   projects: { title: () => 'Projects', text: 'Example projects to study, run and copy, and every project you made yourself.' },
   workbench: { title: () => 'Workbench', text: 'Follow a 🎯 mission step by step, or build your own idea: place parts, wire them, write code and press ▶ Run.' },
   learn: { title: () => 'Learn the basics', text: 'Short lessons that use your board. Tap any pin in a lesson to see it on the 3D board.' },
-  quiz: { title: (n) => `${n} quiz`, text: 'Answer questions, find parts on the 3D board, or assemble a bare board and solder it, part by part.' },
   about: { title: () => 'About & legal', text: 'Who makes CircuitNest, licences, privacy and the legal notice.' },
   compare: { title: () => 'Compare boards', text: 'Every board side by side, to help you choose the right one for your project.' },
 };
@@ -84,7 +85,7 @@ export function App() {
   const initial = useMemo(load, []);
   const [route, go] = useRoute();
   const [boardId, setBoardId] = useState(initial.boardId);
-  // Parts now live in Workbench projects; the Boards, Learn and Quiz pages show the bare board.
+  // Parts now live in Workbench projects; the Boards and Learn pages show the bare board.
   const parts = useMemo<PlacedPart[]>(() => [], []);
   const wiring = useMemo<Connection[]>(() => [], []);
   const [selection, setSelection] = useState<Selection>(null);
@@ -133,6 +134,14 @@ export function App() {
     setSelection(null);
     setLessonPins([]);
   };
+  // A link like #/boards/esp32-devkit-v1 (from search) opens that board.
+  useEffect(() => {
+    if (route.view !== 'boards' || !route.sub) return;
+    if (boards.some((b) => b.id === route.sub)) changeBoard(route.sub);
+    history.replaceState(null, '', '#/boards');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.view, route.sub]);
+
 
   /** From a lesson or project idea: open a Workbench project with these parts, wired to safe pins. */
   const buildWith = (ids: string[], name = 'My idea') => {
@@ -176,8 +185,9 @@ export function App() {
             </a>
           ))}
         </nav>
+        <SearchBox />
         <button className="ghost help" onClick={() => setGuideOpen(true)}>
-          How to use
+          Help
         </button>
       </header>
 
@@ -191,7 +201,7 @@ export function App() {
           </div>
         )}
 
-        {['boards', 'learn', 'quiz'].includes(route.view) && <BoardPicker boardId={boardId} onChange={changeBoard} />}
+        {['boards', 'learn'].includes(route.view) && <BoardPicker boardId={boardId} onChange={changeBoard} />}
 
         {route.view === 'home' && (
           <Home
@@ -201,6 +211,8 @@ export function App() {
             }}
           />
         )}
+
+        {route.view === 'parts' && <Parts sub={route.sub} boardId={boardId} go={(sub) => go({ view: 'parts', sub })} openWorkbench={() => go({ view: 'workbench' })} />}
 
         {route.view === 'projects' && <Projects sub={route.sub} boardId={boardId} go={(sub) => go({ view: 'projects', sub })} openWorkbench={() => go({ view: 'workbench' })} />}
 
@@ -235,16 +247,6 @@ export function App() {
           />
         )}
 
-        {route.view === 'quiz' && (
-          <Quiz
-            board={board}
-            mode={route.sub === 'find' ? 'find' : route.sub === 'assemble' ? 'assemble' : 'questions'}
-            selection={selection}
-            boardPane={boardPane(true, route.sub === 'find')}
-            onMode={(m) => go({ view: 'quiz', sub: m === 'questions' ? undefined : m })}
-            onSelect={select}
-          />
-        )}
 
         {route.view === 'about' && <About />}
 

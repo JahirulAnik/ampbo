@@ -3,7 +3,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Board } from '../src/engine';
 import { boardStats } from '../src/learn/boardStats';
-import { makeQuiz } from '../src/learn/quiz';
 import { friendlyPin, lessons, pinGroup, standardResistor, type PinGroup } from '../src/learn/lessons';
 
 const dir = join(__dirname, '../data/boards');
@@ -23,43 +22,6 @@ describe('board stats', () => {
   });
 });
 
-describe('quiz', () => {
-  for (const b of boards) {
-    for (const seed of [1, 2, 3, 42, 999]) {
-      it(`${b.id} seed ${seed}: 8 well-formed questions`, () => {
-        const qs = makeQuiz(b, seed);
-        expect(qs).toHaveLength(8);
-        expect(new Set(qs.map((q) => q.id)).size).toBe(8);
-        for (const q of qs) {
-          expect(q.options.length).toBeGreaterThanOrEqual(3);
-          expect(new Set(q.options).size).toBe(q.options.length);
-          expect(q.answer).toBeGreaterThanOrEqual(0);
-          expect(q.answer).toBeLessThan(q.options.length);
-          if (q.show?.kind === 'pin') expect(b.pins.some((p) => p.id === q.show!.id)).toBe(true);
-          if (q.show?.kind === 'component') expect(b.model3d.components.some((c) => c.id === q.show!.id)).toBe(true);
-        }
-      });
-    }
-  }
-
-  it('the right PWM answer really is a PWM pin', () => {
-    const b = byId('arduino-uno-r3');
-    for (let seed = 1; seed < 40; seed++) {
-      const q = makeQuiz(b, seed).find((x) => x.id === 'pwm');
-      if (!q) continue;
-      const right = q.options[q.answer].split(' ')[0];
-      expect(b.pins.find((p) => p.id === right)?.functions).toContain('pwm');
-      for (const [i, o] of q.options.entries()) {
-        if (i !== q.answer) expect(b.pins.find((p) => p.id === o.split(' ')[0])?.functions ?? []).not.toContain('pwm');
-      }
-    }
-  });
-
-  it('is repeatable with the same seed', () => {
-    const b = byId('esp32-devkit-v1');
-    expect(makeQuiz(b, 7)).toEqual(makeQuiz(b, 7));
-  });
-});
 
 describe('lessons', () => {
   it('have unique ids', () => {

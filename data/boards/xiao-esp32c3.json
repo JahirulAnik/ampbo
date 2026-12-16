@@ -1,0 +1,472 @@
+{
+  "id": "xiao-esp32c3",
+  "name": "Seeed XIAO ESP32-C3",
+  "mcu": "ESP32-C3",
+  "logicVoltage": 3.3,
+  "maxInputV": 3.6,
+  "sources": [
+    "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/",
+    "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf"
+  ],
+  "verified": false,
+  "layoutNote": "Thumb-sized board; pins in code are GPIO numbers (D0 is GPIO2).",
+  "arduino": {
+    "fqbn": "esp32:esp32:XIAO_ESP32C3",
+    "servoHeader": "ESP32Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin({sda}, {scl});"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "specs": {
+    "processor": "ESP32-C3, 32-bit RISC-V",
+    "clockMHz": 160,
+    "flashKB": 4096,
+    "ramKB": 400,
+    "wireless": "WiFi 2.4 GHz + Bluetooth LE 5",
+    "usb": "USB-C",
+    "powerIn": "USB-C 5 V, or a 3.7 V LiPo battery on the back pads",
+    "sizeMm": "21 × 17.8",
+    "bestFor": "Tiny wearable and battery-powered WiFi/Bluetooth gadgets",
+    "source": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+  },
+  "otherPins": {},
+  "guide": {
+    "overview": "A thumb-sized board with the ESP32-C3: WiFi, Bluetooth LE and a battery charger on a board smaller than a stamp. Its 11 pins work at 3.3 V.",
+    "strengths": [
+      "Tiny: fits wearables and small cases",
+      "WiFi and Bluetooth LE",
+      "Battery charger built in",
+      "USB-C, can be soldered flat (castellated pins)"
+    ],
+    "tradeoffs": [
+      "Only 11 GPIO pins",
+      "3.3 V logic",
+      "An external antenna must be connected for WiFi"
+    ],
+    "safety": [
+      "3.3 V logic: never put a 5 V signal on a pin",
+      "D0, D8 and D9 are strapping pins: they affect starting",
+      "Connect the antenna before using WiFi"
+    ],
+    "projects": [
+      {
+        "title": "Bluetooth button",
+        "text": "A button that could send a message to your phone over Bluetooth.",
+        "parts": [
+          "button",
+          "led"
+        ]
+      },
+      {
+        "title": "Pocket thermometer",
+        "text": "A DHT22 on a tiny battery-powered board.",
+        "parts": [
+          "dht22"
+        ]
+      },
+      {
+        "title": "Night light",
+        "text": "A knob dims an LED.",
+        "parts": [
+          "potentiometer",
+          "led"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "XIAO ESP32-C3 wiki",
+        "url": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+      },
+      {
+        "label": "ESP32-C3 datasheet",
+        "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf"
+      }
+    ]
+  },
+  "model3d": {
+    "note": "Modelled on the XIAO ESP32-C3; positions are approximate.",
+    "restOn": "pcb",
+    "pcb": {
+      "width": 21,
+      "depth": 17.8,
+      "thickness": 1.2,
+      "color": "#1f1f22",
+      "silk": "#f2f5f8",
+      "radius": 1,
+      "holes": [],
+      "title": {
+        "text": "XIAO",
+        "x": 15.5,
+        "y": 15.2,
+        "size": 1.2
+      }
+    },
+    "components": [
+      {
+        "id": "module",
+        "name": "ESP32-C3 under a shield",
+        "kind": "module",
+        "x": 6.5,
+        "y": 4.2,
+        "w": 10,
+        "d": 9.4,
+        "h": 1.8,
+        "label": "ESP32-C3",
+        "description": "The ESP32-C3 chip and its flash memory under a metal shield."
+      },
+      {
+        "id": "usb",
+        "name": "USB-C port",
+        "kind": "usb-micro",
+        "x": -1.3,
+        "y": 5.2,
+        "w": 7,
+        "d": 7.4,
+        "h": 3.2,
+        "facing": "left",
+        "description": "Powers the board, charges a battery and uploads your sketches."
+      },
+      {
+        "id": "antenna",
+        "name": "Antenna connector (U.FL)",
+        "kind": "ic",
+        "x": 17.4,
+        "y": 7.6,
+        "w": 2.6,
+        "d": 2.6,
+        "h": 1.2,
+        "label": "",
+        "description": "Plug the small WiFi/Bluetooth antenna in here. Without it, the wireless range is very short."
+      },
+      {
+        "id": "boot",
+        "name": "BOOT button",
+        "kind": "button",
+        "x": 17.6,
+        "y": 3.4,
+        "w": 2.4,
+        "d": 1.8,
+        "h": 0.9,
+        "color": "#f2f2f2",
+        "description": "Hold it while plugging in USB to start the bootloader, if uploads stop working."
+      },
+      {
+        "id": "reset",
+        "name": "Reset button",
+        "kind": "button",
+        "x": 17.6,
+        "y": 12.6,
+        "w": 2.4,
+        "d": 1.8,
+        "h": 0.9,
+        "color": "#f2f2f2",
+        "description": "Restarts the board and your sketch."
+      },
+      {
+        "id": "hdr-a",
+        "name": "Pins D0–D6",
+        "kind": "header-castellated",
+        "x": 3,
+        "y": 16.6,
+        "h": 0,
+        "slots": [
+          "D0",
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "D5",
+          "D6"
+        ],
+        "description": "D0 to D3 are analog inputs; D4 and D5 are I2C (SDA, SCL); D6 is serial TX."
+      },
+      {
+        "id": "hdr-b",
+        "name": "Power and pins D7–D10",
+        "kind": "header-castellated",
+        "x": 3,
+        "y": 1.2,
+        "h": 0,
+        "slots": [
+          "5V",
+          "GND",
+          "3V3",
+          "D10",
+          "D9",
+          "D8",
+          "D7"
+        ],
+        "description": "5 V, GND and 3.3 V, then the SPI pins D8 to D10 and serial RX on D7."
+      }
+    ]
+  },
+  "image": {
+    "width": 352,
+    "height": 314,
+    "body": {
+      "x": 50,
+      "y": 50,
+      "width": 252,
+      "height": 214,
+      "color": "#1f1f22"
+    }
+  },
+  "pins": [
+    {
+      "id": "D0",
+      "label": "D0 (GPIO2)",
+      "code": "2",
+      "x": 86,
+      "y": 249,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin (GPIO2): it is read at power-on. Parts that pull it the wrong way can stop the board from starting or uploading."
+      },
+      "notes": [],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "D1",
+      "label": "D1 (GPIO3)",
+      "code": "3",
+      "x": 116,
+      "y": 249,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "D2",
+      "label": "D2 (GPIO4)",
+      "code": "4",
+      "x": 147,
+      "y": 249,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "D3",
+      "label": "D3 (GPIO5)",
+      "code": "5",
+      "x": 177,
+      "y": 249,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "notes": [
+        "ADC2: analog readings may be unreliable while WiFi is on."
+      ],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "D4",
+      "label": "D4 (GPIO6)",
+      "code": "6",
+      "x": 208,
+      "y": 249,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "D5",
+      "label": "D5 (GPIO7)",
+      "code": "7",
+      "x": 238,
+      "y": 249,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "D6",
+      "label": "D6 (GPIO21)",
+      "code": "21",
+      "x": 269,
+      "y": 249,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "5V",
+      "label": "5 V (USB)",
+      "x": 86,
+      "y": 64,
+      "side": "top",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "5 V from USB-C."
+      ],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "GND",
+      "label": "Ground",
+      "x": 116,
+      "y": 64,
+      "side": "top",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 147,
+      "y": 64,
+      "side": "top",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "maxCurrentMa": 500,
+      "notes": [
+        "From the on-board regulator, shared with the chip."
+      ],
+      "unverified": true,
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "D10",
+      "label": "D10 (GPIO10)",
+      "code": "10",
+      "x": 177,
+      "y": 64,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "D9",
+      "label": "D9 (GPIO9)",
+      "code": "9",
+      "x": 208,
+      "y": 64,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin (GPIO9): it is read at power-on. Parts that pull it the wrong way can stop the board from starting or uploading."
+      },
+      "notes": [
+        "Also the BOOT button."
+      ],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "D8",
+      "label": "D8 (GPIO8)",
+      "code": "8",
+      "x": 238,
+      "y": 64,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin (GPIO8): it is read at power-on. Parts that pull it the wrong way can stop the board from starting or uploading."
+      },
+      "notes": [],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    },
+    {
+      "id": "D7",
+      "label": "D7 (GPIO20)",
+      "code": "20",
+      "x": 269,
+      "y": 64,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/"
+    }
+  ]
+}

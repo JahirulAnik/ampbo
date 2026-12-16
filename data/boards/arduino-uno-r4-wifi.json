@@ -1,0 +1,996 @@
+{
+  "id": "arduino-uno-r4-wifi",
+  "name": "Arduino Uno R4 WiFi",
+  "mcu": "RA4M1",
+  "logicVoltage": 5,
+  "maxInputV": 5.5,
+  "sources": [
+    "https://docs.arduino.cc/hardware/uno-r4-wifi/",
+    "https://www.renesas.com/en/products/microcontrollers-microprocessors/ra-cortex-m-mcus/ra4m1-32-bit-microcontrollers-48mhz-arm-cortex-m4-and-lcd-controller-and-cap-touch-hmi"
+  ],
+  "verified": false,
+  "layoutNote": "Same header layout as the Uno R3, so Uno shields fit.",
+  "image": {
+    "width": 560,
+    "height": 400,
+    "body": {
+      "x": 30,
+      "y": 40,
+      "width": 500,
+      "height": 320,
+      "color": "#0f6e8c"
+    }
+  },
+  "arduino": {
+    "fqbn": "arduino:renesas_uno:unor4wifi",
+    "servoHeader": "Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin();"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "pins": [
+    {
+      "id": "D13",
+      "label": "Digital 13",
+      "code": "13",
+      "x": 90,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Also drives the on-board L LED."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D12",
+      "label": "Digital 12",
+      "code": "12",
+      "x": 118,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D11",
+      "label": "Digital 11",
+      "code": "11",
+      "x": 146,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D10",
+      "label": "Digital 10",
+      "code": "10",
+      "x": 174,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "spi-ss"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D9",
+      "label": "Digital 9",
+      "code": "9",
+      "x": 202,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D8",
+      "label": "Digital 8",
+      "code": "8",
+      "x": 230,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D7",
+      "label": "Digital 7",
+      "code": "7",
+      "x": 290,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D6",
+      "label": "Digital 6",
+      "code": "6",
+      "x": 318,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D5",
+      "label": "Digital 5",
+      "code": "5",
+      "x": 346,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D4",
+      "label": "Digital 4",
+      "code": "4",
+      "x": 374,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D3",
+      "label": "Digital 3",
+      "code": "3",
+      "x": 402,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D2",
+      "label": "Digital 2",
+      "code": "2",
+      "x": 430,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D1",
+      "label": "Digital 1",
+      "code": "1",
+      "x": 458,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Serial1 TX: free to use. On the R4, USB has its own connection, so uploads do not use these pins."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "D0",
+      "label": "Digital 0",
+      "code": "0",
+      "x": 486,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Serial1 RX: free to use. On the R4, USB has its own connection, so uploads do not use these pins."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "voltage": 3.3,
+      "maxCurrentMa": 8,
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "notes": [
+        "From the on-board regulator; about 50 mA available."
+      ],
+      "x": 150,
+      "y": 334,
+      "side": "bottom",
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "5V",
+      "label": "5 V output",
+      "voltage": 5,
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "notes": [
+        "From USB or the on-board regulator."
+      ],
+      "x": 178,
+      "y": 334,
+      "side": "bottom",
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "x": 206,
+      "y": 334,
+      "side": "bottom",
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "x": 234,
+      "y": 334,
+      "side": "bottom",
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "A0",
+      "label": "Analog 0",
+      "code": "A0",
+      "x": 330,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc",
+        "dac"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Also a true analog output (DAC): analogWrite(A0, value) gives a real voltage, not PWM."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "A1",
+      "label": "Analog 1",
+      "code": "A1",
+      "x": 358,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "A2",
+      "label": "Analog 2",
+      "code": "A2",
+      "x": 386,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "A3",
+      "label": "Analog 3",
+      "code": "A3",
+      "x": 414,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "A4",
+      "label": "Analog 4",
+      "code": "A4",
+      "x": 442,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    },
+    {
+      "id": "A5",
+      "label": "Analog 5",
+      "code": "A5",
+      "x": 470,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+    }
+  ],
+  "model3d": {
+    "note": "Modelled on the Uno R4 WiFi layout; positions are approximate.",
+    "pcb": {
+      "width": 68.6,
+      "depth": 53.3,
+      "thickness": 1.6,
+      "color": "#00818a",
+      "silk": "#e8f6f7",
+      "radius": 1.5,
+      "holes": [
+        {
+          "x": 15.24,
+          "y": 2.54,
+          "r": 1.6
+        },
+        {
+          "x": 13.97,
+          "y": 50.8,
+          "r": 1.6
+        },
+        {
+          "x": 66.04,
+          "y": 17.78,
+          "r": 1.6
+        },
+        {
+          "x": 66.04,
+          "y": 45.72,
+          "r": 1.6
+        }
+      ],
+      "title": {
+        "text": "UNO R4",
+        "x": 47,
+        "y": 13.5,
+        "size": 4.6
+      }
+    },
+    "components": [
+      {
+        "name": "Renesas RA4M1 microcontroller",
+        "kind": "ic",
+        "x": 36,
+        "y": 25,
+        "w": 10,
+        "d": 10,
+        "h": 1.4,
+        "label": "RA4M1",
+        "description": "The main chip: a 32-bit Arm Cortex-M4 at 48 MHz with 256 KB of program memory and 32 KB of RAM, eight times the Uno R3. It runs your sketch and works at 5 V.",
+        "tip": "Pins give at most 8 mA each, less than the Uno R3: use modules or transistors for bright loads.",
+        "id": "mcu"
+      },
+      {
+        "name": "USB-C port",
+        "kind": "usb-micro",
+        "x": -1.5,
+        "y": 10.5,
+        "w": 7.4,
+        "d": 9,
+        "h": 3.3,
+        "facing": "left",
+        "description": "Powers the board and uploads your sketches. The RA4M1 talks to USB directly, so pins 0 and 1 stay free.",
+        "id": "usb"
+      },
+      {
+        "id": "jack",
+        "name": "DC power jack",
+        "kind": "dc-jack",
+        "x": -1.8,
+        "y": 40,
+        "w": 14,
+        "d": 9,
+        "h": 11,
+        "facing": "left",
+        "description": "Powers the board from a wall adapter or battery pack when USB is not connected. The regulator turns its voltage into 5 V.",
+        "tip": "Use 7 to 12 V with the center pin positive. Higher voltages make the regulator hot."
+      },
+      {
+        "name": "ESP32-S3 WiFi module",
+        "kind": "module",
+        "x": 9,
+        "y": 22,
+        "w": 18,
+        "d": 10,
+        "h": 2.4,
+        "antenna": 4,
+        "label": "ESP32-S3",
+        "description": "A second chip for WiFi and Bluetooth. It also handles USB uploads. Use the WiFiS3 library to connect.",
+        "id": "usbchip"
+      },
+      {
+        "name": "12×8 LED matrix",
+        "kind": "pads",
+        "x": 47,
+        "y": 30,
+        "w": 16,
+        "d": 11,
+        "h": 0.3,
+        "cols": 12,
+        "rows": 8,
+        "description": "96 red LEDs on the board itself. Show text, icons or animations with the Arduino_LED_Matrix library, without wiring anything.",
+        "id": "crystal"
+      },
+      {
+        "id": "reset",
+        "name": "Reset button",
+        "kind": "button",
+        "x": 2,
+        "y": 1.5,
+        "w": 6,
+        "d": 6,
+        "h": 3.5,
+        "color": "#c62828",
+        "description": "Restarts your sketch from the beginning, like unplugging and plugging the board back in.",
+        "tip": "It does not erase your program."
+      },
+      {
+        "id": "regulator",
+        "name": "5 V voltage regulator",
+        "kind": "regulator",
+        "x": 14,
+        "y": 43,
+        "w": 6.5,
+        "d": 6.5,
+        "h": 2.3,
+        "description": "Turns the 7 to 12 V from the DC jack into a steady 5 V for the board and the 5V pin.",
+        "tip": "It gets warm when the input voltage is high or the load is heavy."
+      },
+      {
+        "id": "cap1",
+        "name": "Filter capacitor",
+        "kind": "cap",
+        "x": 14.6,
+        "y": 33.6,
+        "w": 6.3,
+        "d": 6.3,
+        "h": 7.7,
+        "description": "Stores a little energy and smooths the supply, so the voltage stays steady when the load changes."
+      },
+      {
+        "id": "cap2",
+        "name": "Filter capacitor",
+        "kind": "cap",
+        "x": 21.6,
+        "y": 33.6,
+        "w": 6.3,
+        "d": 6.3,
+        "h": 7.7,
+        "description": "Stores a little energy and smooths the supply, so the voltage stays steady when the load changes."
+      },
+      {
+        "id": "led-l",
+        "name": "Built-in LED \"L\"",
+        "kind": "led",
+        "x": 30,
+        "y": 7.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#ffb300",
+        "description": "Connected to pin D13. The Blink example flashes it, so you can test the board without any extra parts."
+      },
+      {
+        "id": "led-txrx",
+        "name": "TX and RX LEDs",
+        "kind": "led",
+        "x": 24,
+        "y": 9.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#ffb300",
+        "description": "Flicker when data travels over USB: TX when the board sends (for example Serial.print()), RX when it receives (for example during an upload).",
+        "rows": 2
+      },
+      {
+        "id": "led-on",
+        "name": "Power LED \"ON\"",
+        "kind": "led",
+        "x": 57,
+        "y": 23.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#43a047",
+        "description": "Lights up whenever the board has power."
+      },
+      {
+        "id": "icsp",
+        "name": "ICSP header",
+        "kind": "pins-male",
+        "x": 61.4,
+        "y": 22.5,
+        "w": 5.08,
+        "d": 7.62,
+        "h": 8.5,
+        "cols": 2,
+        "rows": 3,
+        "description": "Six pins for programming the chip directly with an external programmer, for example to restore the bootloader. They carry the same SPI signals as D11, D12 and D13."
+      },
+      {
+        "id": "hdr-d1",
+        "name": "Digital pins D8–D13",
+        "kind": "header-female",
+        "x": 18.5,
+        "y": 2.54,
+        "h": 8.5,
+        "slots": [
+          "~SCL",
+          "~SDA",
+          "~AREF",
+          "~GND",
+          "D13",
+          "D12",
+          "D11",
+          "D10",
+          "D9",
+          "D8"
+        ],
+        "description": "On/off pins for LEDs, buttons, servos and more. Pins marked ~ can also make PWM signals for dimming and speed control.",
+        "tip": "Tap a single hole to see what that pin can do."
+      },
+      {
+        "id": "hdr-d2",
+        "name": "Digital pins D0–D7",
+        "kind": "header-female",
+        "x": 45.42,
+        "y": 2.54,
+        "h": 8.5,
+        "slots": [
+          "D7",
+          "D6",
+          "D5",
+          "D4",
+          "D3",
+          "D2",
+          "D1",
+          "D0"
+        ],
+        "description": "More on/off pins. D0 and D1 are also the serial (USB) line, so leave them free while you upload.",
+        "tip": "Tap a single hole to see what that pin can do."
+      },
+      {
+        "id": "hdr-power",
+        "name": "Power header",
+        "kind": "header-female",
+        "x": 27.9,
+        "y": 50.76,
+        "h": 8.5,
+        "slots": [
+          "~NC",
+          "~IOREF",
+          "~RESET",
+          "3V3",
+          "5V",
+          "GND1",
+          "GND2",
+          "~VIN"
+        ],
+        "description": "Supplies power to your parts: 5 V, 3.3 V and ground (GND). Every part needs a GND connection back to the board.",
+        "tip": "Never connect 5V directly to GND: that is a short circuit."
+      },
+      {
+        "id": "hdr-analog",
+        "name": "Analog inputs A0–A5",
+        "kind": "header-female",
+        "x": 50.8,
+        "y": 50.76,
+        "h": 8.5,
+        "slots": [
+          "A0",
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5"
+        ],
+        "description": "These pins measure voltages between 0 and 5 V, for knobs and analog sensors. They also work as normal digital pins. A4 and A5 are the I2C pins."
+      },
+      {
+        "id": "qwiic",
+        "name": "Qwiic connector (I2C)",
+        "kind": "ic",
+        "x": 2,
+        "y": 30,
+        "w": 4.2,
+        "d": 6,
+        "h": 3,
+        "label": "QWIIC",
+        "description": "A small socket for plug-in I2C sensors (Qwiic / STEMMA QT cables). It runs at 3.3 V and uses Wire1."
+      }
+    ],
+    "restOn": "pcb",
+    "smd": [
+      {
+        "x": 56.2,
+        "y": 43.8,
+        "type": "r",
+        "rot": true,
+        "ref": "R1"
+      },
+      {
+        "x": 23.1,
+        "y": 47.5,
+        "type": "c",
+        "ref": "C1"
+      },
+      {
+        "x": 60.2,
+        "y": 14.8,
+        "type": "r",
+        "rot": true,
+        "ref": "R2"
+      },
+      {
+        "x": 16.8,
+        "y": 19.3,
+        "type": "r",
+        "ref": "R3"
+      },
+      {
+        "x": 41.6,
+        "y": 22.4,
+        "type": "c",
+        "rot": true,
+        "ref": "C2"
+      },
+      {
+        "x": 57.7,
+        "y": 18.3,
+        "type": "c",
+        "ref": "C3"
+      },
+      {
+        "x": 54.8,
+        "y": 26.6,
+        "type": "r",
+        "rot": true,
+        "ref": "R4"
+      },
+      {
+        "x": 14.5,
+        "y": 7.1,
+        "type": "c",
+        "ref": "C4"
+      },
+      {
+        "x": 55,
+        "y": 20.4,
+        "type": "r",
+        "ref": "R5"
+      },
+      {
+        "x": 27.5,
+        "y": 12.8,
+        "type": "c",
+        "ref": "C5"
+      },
+      {
+        "x": 37.4,
+        "y": 22.9,
+        "type": "r",
+        "rot": true,
+        "ref": "R6"
+      },
+      {
+        "x": 22.4,
+        "y": 18.7,
+        "type": "r",
+        "rot": true,
+        "ref": "R7"
+      },
+      {
+        "x": 53.8,
+        "y": 23.9,
+        "type": "c",
+        "ref": "C6"
+      },
+      {
+        "x": 44.4,
+        "y": 21,
+        "type": "c",
+        "ref": "C7"
+      },
+      {
+        "x": 59.8,
+        "y": 45,
+        "type": "c",
+        "ref": "C8"
+      },
+      {
+        "x": 22.7,
+        "y": 44.1,
+        "type": "c",
+        "ref": "C9"
+      },
+      {
+        "x": 48.1,
+        "y": 44.3,
+        "type": "c",
+        "rot": true,
+        "ref": "C10"
+      },
+      {
+        "x": 50.5,
+        "y": 22.5,
+        "type": "r",
+        "rot": true,
+        "ref": "R8"
+      },
+      {
+        "x": 28.2,
+        "y": 17.7,
+        "type": "r",
+        "rot": true,
+        "ref": "R9"
+      },
+      {
+        "x": 50.4,
+        "y": 43.8,
+        "type": "c",
+        "ref": "C12"
+      },
+      {
+        "x": 13.6,
+        "y": 17.9,
+        "type": "c",
+        "ref": "C14"
+      },
+      {
+        "x": 59,
+        "y": 20.2,
+        "type": "c",
+        "ref": "C15"
+      },
+      {
+        "x": 15.6,
+        "y": 9.9,
+        "type": "r",
+        "ref": "R10"
+      },
+      {
+        "x": 24.6,
+        "y": 15.6,
+        "type": "r",
+        "ref": "R11"
+      },
+      {
+        "x": 25.4,
+        "y": 45.1,
+        "type": "r",
+        "ref": "R12"
+      },
+      {
+        "x": 60.2,
+        "y": 42.8,
+        "type": "r",
+        "ref": "R13"
+      },
+      {
+        "x": 48.1,
+        "y": 24.3,
+        "type": "c",
+        "rot": true,
+        "ref": "C17"
+      },
+      {
+        "x": 13.5,
+        "y": 11.9,
+        "type": "c",
+        "ref": "C18"
+      },
+      {
+        "x": 25.1,
+        "y": 17.7,
+        "type": "r",
+        "ref": "R14"
+      }
+    ]
+  },
+  "specs": {
+    "processor": "Renesas RA4M1, 32-bit Arm Cortex-M4 (plus an ESP32-S3 for WiFi)",
+    "clockMHz": 48,
+    "flashKB": 256,
+    "ramKB": 32,
+    "wireless": "WiFi + Bluetooth LE (ESP32-S3)",
+    "usb": "USB-C",
+    "powerIn": "USB-C 5 V, or 6–24 V on the DC jack or VIN",
+    "sizeMm": "68.6 × 53.4",
+    "bestFor": "Uno projects that need WiFi, more memory, or a built-in LED matrix",
+    "source": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+  },
+  "otherPins": {
+    "SCL": {
+      "label": "I2C clock (copy of A5)",
+      "kind": "bus",
+      "description": "A second hole for the I2C clock line. Inside the board it is wired to A5, so it is the same signal.",
+      "tip": "Use this hole or A5, never both for different things."
+    },
+    "SDA": {
+      "label": "I2C data (copy of A4)",
+      "kind": "bus",
+      "description": "A second hole for the I2C data line. Inside the board it is wired to A4, so it is the same signal.",
+      "tip": "Use this hole or A4, never both for different things."
+    },
+    "AREF": {
+      "label": "Analog reference",
+      "kind": "control",
+      "description": "Sets the top of the range for analogRead(). Normally unused: the board uses 5 V as the reference.",
+      "tip": "Only connect a voltage here after calling analogReference(EXTERNAL), and never more than 5 V."
+    },
+    "GND": {
+      "label": "Ground",
+      "kind": "power",
+      "description": "One more ground (0 V) hole, the same as every other GND pin."
+    },
+    "NC": {
+      "label": "Not connected",
+      "kind": "other",
+      "description": "This hole is not connected to anything. It is reserved for future boards."
+    },
+    "IOREF": {
+      "label": "I/O reference",
+      "kind": "control",
+      "description": "Tells plug-on shields which signal voltage the board uses: 5 V on the Uno R4.",
+      "tip": "It is a signal for shields, not a power supply for your parts."
+    },
+    "RESET": {
+      "label": "Reset",
+      "kind": "control",
+      "description": "Connect it to GND for a moment and the board restarts, exactly like pressing the reset button. Your sketch is not erased.",
+      "tip": "Leave it unconnected in normal use."
+    },
+    "VIN": {
+      "label": "Voltage in",
+      "kind": "power",
+      "description": "The supply from the DC jack (6–24 V) before the regulator. You can also power the board by feeding 6–24 V into this pin.",
+      "tip": "It has no voltage when the board runs from USB only. Never connect it to 5V, 3V3 or a signal pin."
+    }
+  },
+  "guide": {
+    "overview": "The newest Uno: same shape, same 5 V pins and the same shields as the classic Uno, but a 32-bit chip that is three times faster with eight times the memory, plus WiFi, Bluetooth, a 12×8 LED matrix and USB-C.",
+    "strengths": [
+      "Fits every Uno shield and tutorial",
+      "WiFi and Bluetooth built in",
+      "Built-in LED matrix for icons and text",
+      "A real analog output (DAC) on A0",
+      "Pins 0 and 1 are free (USB is separate)"
+    ],
+    "tradeoffs": [
+      "Pins give only 8 mA each",
+      "Some old libraries written for the ATmega328P do not work",
+      "More expensive than an Uno R3"
+    ],
+    "safety": [
+      "Each pin gives at most 8 mA: use modules, transistors or drivers for anything bigger than an LED",
+      "The Qwiic connector is 3.3 V only",
+      "VIN takes up to 24 V, but never connect it to 5V or 3V3"
+    ],
+    "projects": [
+      {
+        "title": "WiFi weather station",
+        "text": "Read a BME280 and show the values on the LED matrix and on a web page.",
+        "parts": [
+          "bme280"
+        ]
+      },
+      {
+        "title": "Phone-controlled lamp",
+        "text": "Switch a relay over WiFi from your phone.",
+        "parts": [
+          "relay"
+        ]
+      },
+      {
+        "title": "Knob-controlled servo",
+        "text": "Turn a knob and a servo follows it.",
+        "parts": [
+          "potentiometer",
+          "servo"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "Arduino Uno R4 WiFi documentation",
+        "url": "https://docs.arduino.cc/hardware/uno-r4-wifi/"
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export const VIEWS = ['home', 'boards', 'projects', 'workbench', 'learn', 'quiz', 'compare', 'about'] as const;
+export const VIEWS = ['home', 'boards', 'parts', 'projects', 'workbench', 'learn', 'compare', 'about'] as const;
 export type View = (typeof VIEWS)[number];
 export interface Route {
   view: View;
@@ -9,7 +9,7 @@ export interface Route {
 }
 
 /** Old page names still work in saved links. */
-const ALIASES: Record<string, View> = { explore: 'boards', build: 'workbench', bench: 'workbench', studio: 'workbench' };
+const ALIASES: Record<string, View> = { quiz: 'home', explore: 'boards', build: 'workbench', bench: 'workbench', studio: 'workbench' };
 
 export function parseHash(hash: string): Route {
   const [raw, ...rest] = hash.replace(/^#\/?/, '').split('/');

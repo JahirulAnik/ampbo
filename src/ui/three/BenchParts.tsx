@@ -19,6 +19,8 @@ export interface BenchState {
   pressed: Set<string>;
   angles: Record<string, number | undefined>;
   oleds: Record<string, OledOp[] | null | undefined>;
+  lcds?: Record<string, { rows: string[]; backlight: boolean } | null | undefined>;
+  pixels?: Record<string, number[] | null | undefined>;
   onPress: (id: string, down: boolean) => void;
 }
 
@@ -162,7 +164,7 @@ function Part3D({ board, part, desk, bench }: { board: Board; part: StudioPart; 
         onPointerOut: () => (document.body.style.cursor = ''),
       }
     : {};
-  const module = part.type.endsWith('mod') || part.type === 'oled' || part.type === 'hcsr04';
+  const module = part.type.endsWith('mod') || ['oled', 'hcsr04', 'lcd1602', 'joystick', 'touch', 'pir', 'irobstacle', 'sound', 'gas', 'flame', 'l298n'].includes(part.type);
   const H = 1.6;
   return (
     <group position={[x, desk, z]} rotation={[0, (-part.rot * Math.PI) / 180, 0]} scale={PART_3D}>
@@ -176,13 +178,13 @@ function Part3D({ board, part, desk, bench }: { board: Board; part: StudioPart; 
         <RoundedBox args={[w, H, d]} radius={0.3} position={[0, 3.4, 0]} material={PCB_BLUE} castShadow receiveShadow />
       )}
       <group position={[0, module ? 4.2 : 0.2, 0]} {...press}>
-        <Body part={part} r={r} w={w} d={d} down={down} angle={bench.angles[part.id]} oled={bench.oleds[part.id]} />
+        <Body part={part} r={r} w={w} d={d} down={down} angle={bench.angles[part.id]} oled={bench.oleds[part.id]} lcd={bench.lcds?.[part.id]} pixels={bench.pixels?.[part.id]} />
       </group>
     </group>
   );
 }
 
-function Body({ part, r, w, d, down, angle, oled }: { part: StudioPart; r: SolveResult['parts'][string]; w: number; d: number; down: boolean; angle?: number; oled?: OledOp[] | null }) {
+function Body({ part, r, w, d, down, angle, oled, lcd, pixels }: { part: StudioPart; r: SolveResult['parts'][string]; w: number; d: number; down: boolean; angle?: number; oled?: OledOp[] | null; lcd?: { rows: string[]; backlight: boolean } | null; pixels?: number[] | null }) {
   const P = part.props;
   switch (part.type) {
     case 'ledmod':
@@ -236,6 +238,49 @@ function Body({ part, r, w, d, down, angle, oled }: { part: StudioPart; r: Solve
       );
     case 'oled':
       return <OledFace w={w} d={d} ops={oled} />;
+    case 'lcd1602':
+      return <LcdFace w={w} d={d} lcd={lcd} />;
+    case 'neopixel':
+      return (
+        <group>
+          <mesh position={[0, 0.6, 0]} rotation={[-Math.PI / 2, 0, 0]} material={BLACK}>
+            <ringGeometry args={[w * 0.28, w * 0.46, 40]} />
+          </mesh>
+          {Array.from({ length: Number(P.count) }, (_, i) => {
+            const a = (i / Number(P.count)) * Math.PI * 2;
+            const c = pixels?.[i] ?? 0;
+            const hex = `#${c.toString(16).padStart(6, '0')}`;
+            const lit = c > 0x050505;
+            return (
+              <mesh key={i} position={[Math.cos(a) * w * 0.37, 1, Math.sin(a) * w * 0.37]}>
+                <boxGeometry args={[1.2, 0.8, 1.2]} />
+                <meshStandardMaterial color={lit ? hex : '#f2f2f2'} emissive={lit ? hex : '#000'} emissiveIntensity={lit ? 2.5 : 0} />
+              </mesh>
+            );
+          })}
+        </group>
+      );
+    case 'seg7': {
+      const segs = r.segs ?? [];
+      // segment positions on the face: a, b, c, d, e, f, g (x, z, horizontal?)
+      const pos: [number, number, boolean][] = [[0, -0.36, true], [0.2, -0.18, false], [0.2, 0.18, false], [0, 0.36, true], [-0.2, 0.18, false], [-0.2, -0.18, false], [0, 0, true]];
+      return (
+        <group>
+          <mesh position={[0, 2, 0]} material={BLACK} castShadow>
+            <boxGeometry args={[w * 0.9, 4, d * 0.75]} />
+          </mesh>
+          {pos.map(([x, z, hz], i) => {
+            const on = (segs[i] ?? 0) > 0.05;
+            return (
+              <mesh key={i} position={[x * w, 4.05, z * d * 0.8]}>
+                <boxGeometry args={hz ? [w * 0.32, 0.1, 0.8] : [0.8, 0.1, d * 0.26]} />
+                <meshStandardMaterial color={on ? '#ff3b30' : '#3a1414'} emissive={on ? '#ff3b30' : '#000'} emissiveIntensity={on ? 2 : 0} />
+              </mesh>
+            );
+          })}
+        </group>
+      );
+    }
     case 'hcsr04':
       return (
         <group>
@@ -469,6 +514,44 @@ function Breadboard({ x, z, w, d, desk }: { x: number; z: number; w: number; d: 
           <meshBasicMaterial color={sgn < 0 ? '#d32f2f' : '#1e40af'} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+/** The LCD's glass with its two lines of text (a live canvas texture). */
+function LcdFace({ w, d, lcd }: { w: number; d: number; lcd?: { rows: string[]; backlight: boolean } | null }) {
+  const { tex, cv } = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return { tex: t, cv: canvas };
+  }, []);
+  useEffect(() => () => tex.dispose(), [tex]);
+  const key = lcd ? `${lcd.backlight}|${lcd.rows.join('|')}` : 'off';
+  useEffect(() => {
+    const g = cv.getContext('2d')!;
+    g.fillStyle = lcd?.backlight ? '#9fd45a' : lcd ? '#5d7a37' : '#4a5a32';
+    g.fillRect(0, 0, 512, 128);
+    g.fillStyle = '#1d2a10';
+    g.font = 'bold 44px monospace';
+    g.textBaseline = 'middle';
+    (lcd?.rows ?? []).forEach((row, i) => {
+      [...row].forEach((ch, j) => g.fillText(ch, 12 + j * 30.5, 34 + i * 62));
+    });
+    tex.needsUpdate = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, cv, tex]);
+  return (
+    <group>
+      <mesh position={[w * 0.06, 0.6, 0]} material={BLACK}>
+        <boxGeometry args={[w * 0.8, 1.2, d * 0.76]} />
+      </mesh>
+      <mesh position={[w * 0.06, 1.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[w * 0.74, d * 0.58]} />
+        <meshBasicMaterial map={tex} toneMapped={false} />
+      </mesh>
     </group>
   );
 }

@@ -283,9 +283,13 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const problems = findings.filter((f) => f.severity !== 'info').length;
   const angles: Record<string, number | undefined> = {};
   const oleds: Record<string, ReturnType<typeof eng.oledScreen>> = {};
+  const lcds: Record<string, ReturnType<typeof eng.lcdScreen>> = {};
+  const pixels: Record<string, ReturnType<typeof eng.pixelColors>> = {};
   for (const p of project.parts) {
     if (p.type === 'servo') angles[p.id] = eng.servoAngle(p.id);
     if (p.type === 'oled') oleds[p.id] = eng.oledScreen(p.id);
+    if (p.type === 'lcd1602') lcds[p.id] = eng.lcdScreen(p.id);
+    if (p.type === 'neopixel') pixels[p.id] = eng.pixelColors(p.id);
   }
 
   /** Pin levels and the built-in LED for the 3D board while running. */
@@ -316,7 +320,8 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     (m: Mission) => {
       setMenu(null);
       const existing = latest.current.find((p) => p.mission === m.id);
-      const b = existing ? boards.find((x) => x.id === existing.boardId)! : boards.find((x) => x.id === (board.language === 'python' ? 'arduino-uno-r3' : board.id))!;
+      const usable = board.language !== 'python' && (!m.available || m.available(board));
+      const b = existing ? boards.find((x) => x.id === existing.boardId)! : boards.find((x) => x.id === (usable ? board.id : 'arduino-uno-r3'))!;
       if (existing) {
         setCurrentId(existing.id);
       } else {
@@ -548,7 +553,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                 highlightPins={new Set()}
                 onSelect={() => undefined}
                 compact
-                bench={{ project, result: eng.result, pressed: eng.pressed, angles, oleds, onPress: press }}
+                bench={{ project, result: eng.result, pressed: eng.pressed, angles, oleds, lcds, pixels, onPress: press }}
                 live={running ? live3d() : null}
               />
               <p className="bench3d-hint">Edit parts and wires in 2D · press buttons here with a click · drag to turn</p>
@@ -562,6 +567,8 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             burnt={eng.burnt}
             angles={angles}
             oleds={oleds}
+            lcds={lcds}
+            pixels={pixels}
             builtin={eng.builtinLevel()}
             running={running}
             mode={mode}

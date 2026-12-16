@@ -5,7 +5,6 @@ import type { Board } from '../src/engine';
 import { MISSIONS, Observer } from '../src/circuit/missions';
 import { StudioEngine } from '../src/circuit/engine';
 import { checkCircuit } from '../src/circuit/checks';
-import { solderPoints } from '../src/ui/views/AssembleGame';
 
 const dir = join(__dirname, '../data/boards');
 const boards: Board[] = readdirSync(dir)
@@ -47,7 +46,7 @@ describe('missions', () => {
   it('have unique ids', () => expect(new Set(MISSIONS.map((m) => m.id)).size).toBe(MISSIONS.length));
   for (const board of boards) {
     it(`every mission sets up, runs safely and completes on the ${board.name}`, () => {
-      for (const mission of MISSIONS) {
+      for (const mission of MISSIONS.filter((m) => !m.available || m.available(board))) {
         const { m, p, eng, err, obs } = play(board, mission.id);
         expect(err, `${m.id} compile`).toBeNull();
         expect(eng.sim!.error, `${m.id} runtime`).toBeNull();
@@ -60,11 +59,6 @@ describe('missions', () => {
   }
 });
 
-describe('assemble game', () => {
-  it('gives every board part at least one solder point on the board', () => {
-    for (const b of boards) for (const c of b.model3d.components.filter((x) => !x.bottom)) expect(solderPoints(c).length, `${b.id}/${c.id}`).toBeGreaterThan(0);
-  });
-});
 
 import { projectFromParts } from '../src/circuit/fromParts';
 import { place } from './helpers';
