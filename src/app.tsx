@@ -261,8 +261,8 @@ export function App() {
 
       <footer className="footer">
         <p>
-          CircuitNest is free and open source: code under MIT, board and part data under CC BY-SA 4.0. Arduino® is a trademark of Arduino S.r.l. This project is not
-          affiliated with Arduino, Espressif or Raspberry Pi.
+          © 2026 CircuitNest. Free to use; all rights reserved. Arduino® is a trademark of Arduino S.r.l. CircuitNest is not affiliated with Arduino, Espressif or
+          Raspberry Pi.
         </p>
         <nav className="footer-links" aria-label="About">
           <a href="#/about">About</a>

@@ -1,5 +1,6 @@
 import { SITE, legalComplete } from '../../site';
 import { boards } from '../../data';
+import thirdParty from '../../thirdParty.json';
 
 /** About, credits, licences, privacy notice and legal notice (Impressum). */
 export function About() {
@@ -9,23 +10,29 @@ export function About() {
       <section className="panel">
         <h2>About {SITE.name}</h2>
         <p>
-          {SITE.name} is a free, open-source place to learn electronics: explore real boards in 3D, build circuits, write Arduino code and run it on a virtual board, before
-          you touch real hardware. No account, no ads, no tracking.
+          {SITE.name} is a free place to learn electronics: explore real boards in 3D, build circuits, write Arduino code and run it on a virtual board, before you touch
+          real hardware. No account, no ads, no tracking.
         </p>
-        {SITE.source && (
-          <p>
-            Source code: <a href={SITE.source}>{SITE.source}</a>
-          </p>
-        )}
-        <h3>Licences</h3>
+        <h3>Terms of use</h3>
         <ul>
-          <li>Code: MIT licence.</li>
-          <li>Board and part data: Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).</li>
+          <li>You may use {SITE.name} free of charge for personal, educational and classroom use.</li>
+          <li>Projects, circuits and code you create here are yours. You may use the starter and example code in your own electronics projects, including commercial ones.</li>
+          <li>
+            {SITE.name} itself (its code, board data, lessons, examples and graphics) is © 2026 its owner, all rights reserved. Please do not copy or republish it
+            without permission.
+          </li>
+        </ul>
+        <h3>Third-party material</h3>
+        <ul>
           {glbCredits.map((b) => (
             <li key={b.id}>
               {b.model3d.glb!.credit}, from the <a href={b.model3d.glb!.creditUrl}>official design files</a>.
             </li>
           ))}
+          <li>
+            {SITE.name} is built with {thirdParty.length} open-source libraries, including React and three.js, each under its own licence (
+            {[...new Set(thirdParty.map((l) => l.license))].join(', ')}). <a href="./third-party-licenses.txt">Read all licence notices</a>.
+          </li>
         </ul>
         <h3>Trademarks</h3>
         <p>

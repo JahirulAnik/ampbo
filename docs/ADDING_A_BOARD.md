@@ -25,6 +25,6 @@ This should take one evening.
 5. Add the `specs` section (chip, speed, memory, wireless, USB, power input, size, "best for", source link). It feeds the Compare page.
 6. Run `npm run svgs` to generate `assets/boards/<id>.svg`.
 7. Run `npm run validate`, `npm test` and `npm run dev`, then click through every pin.
-8. Open a pull request with photos or links that show the pinout you used.
+8. Keep photos or links that show the pinout you used, and check every pin against them before setting `verified`.
 
 The test `autoWire ... with no errors or warnings` runs for the listed boards only. Add your board to it in `tests/engine.test.ts` if every part fits.

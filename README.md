@@ -1,6 +1,8 @@
 # CircuitNest
 
-A free, open-source web app: click a pin on a microcontroller board and see what it does, its limits, and how to wire and code it without burning the board.
+A free web app for learning electronics: explore real boards in 3D, build circuits, write Arduino code and run it on a virtual board.
+
+> **Private project.** CircuitNest is proprietary: © 2026 its owner, all rights reserved. It is free to *use*, but the code, data and content may not be copied or republished. See [LICENSE](LICENSE).
 
 The site has a start page and six sections:
 
@@ -24,7 +26,7 @@ Boards in this release: Arduino Uno R3, Arduino Nano, Arduino Mega 2560 R3, ESP3
 
 There is no account and no backend: everything runs in the browser.
 
-> **Data status:** the pin data has not yet had the two-person datasheet review the project requires. The app shows a banner until a board's `verified` flag is set. Please help check it (see [docs/ADDING_A_BOARD.md](docs/ADDING_A_BOARD.md)).
+> **Data status:** the pin data has not yet had the two-person datasheet review the project requires. The app shows a banner until a board's `verified` flag is set. How to check a board: [docs/ADDING_A_BOARD.md](docs/ADDING_A_BOARD.md).
 
 ## Run it
 
@@ -40,7 +42,7 @@ npm run build      # validate, type-check, build to dist/
 
 The site is fully static (no server), so GitHub Pages hosts it for free.
 
-1. Fill in `src/site.ts`: the site address, the source link, and your name, postal address and email for the legal notice. A public website in Germany needs this "Impressum"; the About page shows a warning until it is filled in.
+1. Fill in `src/site.ts`: the site address and your name, postal address and email for the legal notice. A public website in Germany needs this "Impressum"; the About page shows a warning until it is filled in.
 2. Create a GitHub repository and push this folder to its `main` branch.
 3. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**. (On GitHub's free plan, Pages needs a public repository.)
 4. Switch publishing on: **Settings → Secrets and variables → Actions → Variables → New repository variable**, name `PAGES_ENABLED`, value `true`. Until then pushes are only checked, not published.
@@ -66,15 +68,17 @@ assets/boards/*.svg ─┘            │
 - The circuit simulator (`src/circuit/solver.ts`) uses modified nodal analysis with Newton-Raphson iterations, like SPICE: Norton models for supplies and pins (25 Ω output resistance), exponential diode/LED models, Ebers-Moll BJTs and a square-law MOSFET. Board pins are driven by the running sketch, and `digitalRead()`/`analogRead()` read the solved voltages.
 - The code simulator (`src/sim/`) is a small compiler for the beginner subset of Arduino C++: it turns a sketch into JavaScript generator functions, so `delay()` pauses without freezing the page. Generated code can only reach the virtual board (user names are prefixed and only known functions are allowed). It models real-board behaviour beginners trip over: 16-bit `int` on AVR boards, floating inputs without a pull-up, nothing printed before `Serial.begin()`, `analogWrite()` on a non-PWM pin. It supports Servo, Wire (I2C), DHT and Adafruit BME280; other libraries and Python (Raspberry Pi 4) are not simulated.
 
-## Contribute
+## Developer notes
 
 - Add a board: [docs/ADDING_A_BOARD.md](docs/ADDING_A_BOARD.md)
-- Add a rule: [docs/ADDING_A_RULE.md](docs/ADDING_A_RULE.md)
-- General guide: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)
+- Add a wiring rule: [docs/ADDING_A_RULE.md](docs/ADDING_A_RULE.md)
+- Data rules: every voltage, current or boot-pin claim cites a datasheet; a wrong value is worse than a missing one; a board is marked `verified` only after every pin is checked against its sources.
 
 ## License
 
-The code is under MIT, and the board and part data are under CC BY-SA 4.0. See [LICENSE](LICENSE).
+Proprietary: © 2026 the owner of CircuitNest, all rights reserved. Free to use as a web app; no permission to copy, modify or republish the code, data or content. See [LICENSE](LICENSE).
+
+The app ships with open-source libraries under their own licences (MIT, Apache-2.0, BSD, ISC). `npm run licenses` (part of `npm run build`) writes their notices to `public/third-party-licenses.txt`, which is published with the app and linked from the About page.
 
 ### Third-party material
 

@@ -7,8 +7,6 @@ export const SITE = {
   name: 'CircuitNest',
   /** Address of the published site, e.g. https://yourname.github.io/circuitnest/ */
   url: '',
-  /** Link to the source code, e.g. https://github.com/yourname/circuitnest */
-  source: '',
   owner: {
     /** Full name of the person responsible for the site. */
     name: '',
