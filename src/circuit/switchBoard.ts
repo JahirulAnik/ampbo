@@ -4,6 +4,9 @@ import type { Board, Pin } from '../engine';
 import type { StudioProject, TermRef } from './project';
 import { bodyBox } from './layout';
 
+/** Parts that need 5 V and stay on the 5V pin on 3.3 V boards. */
+const NEEDS_5V = new Set(['hcsr04', 'pir', 'gas', 'servo', 'relaymod', 'relay', 'motor', 'buzzer', 'neopixel', 'l298n', 'reg7805', 'battery']);
+
 export interface SwitchReport {
   project: StudioProject;
   /** "D9 → GPIO16" notes for wires that moved to a pin with another name. */
@@ -113,11 +116,30 @@ export function switchBoard(project: StudioProject, from: Board, to: Board): Swi
   }
 
   const remap = (r: TermRef): TermRef | null => ('pin' in r ? (map.get(r.pin) ? { pin: map.get(r.pin)! } : null) : r);
+  // On a 3.3 V board, parts that also work at 3.3 V move from 5V to 3V3: their outputs and pull-ups
+  // would otherwise put 5 V on the board's pins. Parts that need 5 V stay on 5V.
+  const v33 = to.logicVoltage < 4 ? to.pins.find((x) => x.functions.includes('power-3v3')) : undefined;
+  const isFive = (r: TermRef) => 'pin' in r && Boolean(to.pins.find((x) => x.id === r.pin)?.functions.includes('power-5v'));
+  const typeOf = (r: TermRef) => ('part' in r ? project.parts.find((x) => x.id === r.part)?.type : undefined);
+  let movedTo33 = false;
   const wires = project.wires.flatMap((w) => {
-    const a = remap(w.a);
-    const b = remap(w.b);
-    return a && b ? [{ ...w, a, b }] : [];
+    let a = remap(w.a);
+    let b = remap(w.b);
+    if (!a || !b) return [];
+    const t = typeOf(a) ?? typeOf(b);
+    if (v33 && t && !NEEDS_5V.has(t)) {
+      if (isFive(a)) {
+        a = { pin: v33.id };
+        movedTo33 = true;
+      }
+      if (isFive(b)) {
+        b = { pin: v33.id };
+        movedTo33 = true;
+      }
+    }
+    return [{ ...w, a, b }];
   });
+  if (movedTo33 && v33) moved.push(`5V → ${v33.id} for parts that run on 3.3 V`);
 
   // Update pin numbers in the code: constants (const int LED_PIN = 9;) and direct calls (pinMode(9, ...)).
   let code = project.code;
@@ -134,7 +156,10 @@ export function switchBoard(project: StudioProject, from: Board, to: Board): Swi
     code = code
       .replace(new RegExp(`((?:const\\s+)?(?:int|byte|uint8_t)\\s+\\w+\\s*=\\s*)(${alt})(\\s*;)`, 'g'), (_m, a, o, b) => `${a}${table.get(o)}${b}`)
       .replace(new RegExp(`(#define\\s+\\w+\\s+)(${alt})\\b`, 'g'), (_m, a, o) => `${a}${table.get(o)}`)
-      .replace(new RegExp(`((?:pinMode|digitalWrite|digitalRead|analogRead|analogWrite|tone|noTone|attach)\\s*\\(\\s*)(${alt})(\\s*[,)])`, 'g'), (_m, a, o, b) => `${a}${table.get(o)}${b}`)
+      .replace(new RegExp(`((?:pinMode|digitalWrite|digitalRead|analogRead|analogWrite|tone|noTone|attach|pulseIn)\\s*\\(\\s*)(${alt})(\\s*[,)])`, 'g'), (_m, a, o, b) => `${a}${table.get(o)}${b}`)
+      .replace(new RegExp(`(Adafruit_NeoPixel\\s+\\w+\\s*\\(\\s*\\d+\\s*,\\s*)(${alt})(\\s*[,)])`, 'g'), (_m, a, o, b) => `${a}${table.get(o)}${b}`)
+      // pin lists such as: const int SEG_PINS[7] = {2, 3, 4, 5, 6, 7, 8};
+      .replace(/((?:const\s+)?(?:int|byte|uint8_t)\s+\w*(?:PIN|SEG)\w*\s*\[\s*\d*\s*\]\s*=\s*\{)([^}]*)(\})/gi, (_m, a: string, list: string, b: string) => `${a}${list.replace(/\b[A-Z]*\d+\b/g, (x) => table.get(x) ?? x)}${b}`)
       .replace(new RegExp(`(DHT\\s+\\w+\\s*\\(\\s*)(${alt})(\\s*,)`, 'g'), (_m, a, o, b) => `${a}${table.get(o)}${b}`);
   }
 

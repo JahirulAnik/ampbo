@@ -75,7 +75,7 @@ const HEADS: Record<View, { title: (name: string) => string; text: string } | nu
   boards: { title: (n) => n, text: 'Turn the board, then tap a numbered marker or any pin. Its description appears under the board.' },
   parts: { title: () => 'Parts', text: 'Every component you can use: what it does, how to wire it and example code. Search with everyday words.' },
   projects: { title: () => 'Projects', text: 'Example projects to study, run and copy, and every project you made yourself.' },
-  workbench: { title: () => 'Workbench', text: 'Follow a 🎯 mission step by step, or build your own idea: place parts, wire them, write code and press ▶ Run.' },
+  workbench: null,
   learn: { title: () => 'Learn the basics', text: 'Short lessons that use your board. Tap any pin in a lesson to see it on the 3D board.' },
   about: { title: () => 'About & legal', text: 'Who makes CircuitNest, licences, privacy and the legal notice.' },
   compare: { title: () => 'Compare boards', text: 'Every board side by side, to help you choose the right one for your project.' },

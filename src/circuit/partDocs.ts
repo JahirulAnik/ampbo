@@ -7,7 +7,7 @@ export function wireHint(type: string, term: string): string {
   const t = term.toLowerCase();
   if (type === 'battery') return t === 'p' ? 'the + of what it powers' : 'GND (shared with the board)';
   if (['gnd', 'n', 'k', 'com'].includes(t) && type !== 'relay' && type !== 'relaymod' && type !== 'switch') return 'GND';
-  if (['vcc', 'vs', 'p'].includes(t)) return type === 'bme280' ? '3V3 (3.3 V only!)' : ['lcd1602', 'pir', 'gas', 'hcsr04', 'servo', 'relaymod'].includes(type) ? '5V' : '5V, or 3V3 on a 3.3 V board';
+  if (['vcc', 'vs', 'p'].includes(t)) return type === 'bme280' ? '3V3 (3.3 V only!)' : ['pir', 'gas', 'hcsr04', 'servo', 'relaymod'].includes(type) ? '5V' : '5V, or 3V3 on a 3.3 V board';
   if (['sda', 'scl'].includes(t)) return `the board's ${t.toUpperCase()} pin (I2C)`;
   if (['ao', 'vrx', 'vry', 'vout', 'w'].includes(t) || (t === 'out' && type === 'knobmod')) return 'an analog pin (A0 to A5)';
   if (['ena', 'enb'].includes(t)) return 'a PWM pin (~) for speed, or leave open for full speed';
@@ -129,12 +129,13 @@ void loop() {
     delay(100);
   }
 }`,
-  seg7: `// Segments a–g on pins 2 to 8
+  seg7: `// The pins of segments a, b, c, d, e, f, g
+const int SEG_PINS[7] = {2, 3, 4, 5, 6, 7, 8};
 const byte DIGITS[10] = {0x3F,0x06,0x5B,0x4F,0x66,0x6D,0x7D,0x07,0x7F,0x6F};
 void show(int n) {
-  for (int s = 0; s < 7; s++) digitalWrite(2 + s, bitRead(DIGITS[n], s));
+  for (int s = 0; s < 7; s++) digitalWrite(SEG_PINS[s], bitRead(DIGITS[n], s));
 }
-void setup() { for (int p = 2; p <= 8; p++) pinMode(p, OUTPUT); }
+void setup() { for (int s = 0; s < 7; s++) pinMode(SEG_PINS[s], OUTPUT); }
 void loop() {
   for (int n = 0; n < 10; n++) { show(n); delay(700); }
 }`,
@@ -154,12 +155,11 @@ void loop() {
   if (digitalRead(2) == HIGH) Serial.println("touched");
   delay(100);
 }`,
-  pir: `void setup() { Serial.begin(9600); pinMode(2, INPUT); pinMode(13, OUTPUT); }
+  pir: `void setup() { Serial.begin(9600); pinMode(2, INPUT); }
 void loop() {
-  bool motion = digitalRead(2) == HIGH;
-  digitalWrite(13, motion);
-  if (motion) Serial.println("Motion!");
-  delay(200);
+  if (digitalRead(2) == HIGH) Serial.println("Motion!");
+  else Serial.println("quiet");
+  delay(500);
 }`,
   irobstacle: `void setup() { Serial.begin(9600); pinMode(2, INPUT); }
 void loop() {

@@ -399,7 +399,18 @@ li.ok .ms-dot { background: var(--ok); color: #fff !important; }
 .link-like:hover { background: var(--paper-2); }
 .tmpl { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; text-align: left; border-radius: 12px; padding: 0.5rem 0.7rem; background: var(--paper-2); }
 .toast { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: var(--info-bg); color: var(--info); border-radius: 12px; padding: 0.45rem 0.8rem; font-size: 0.9rem; }
-.studio-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr) 360px; gap: 0.7rem; height: calc(100vh - 230px); min-height: 520px; }
+.studio-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr) 360px; gap: 0.7rem; height: calc(100vh - 150px); min-height: 520px; }
+.studio-grid.no-pal { grid-template-columns: minmax(0, 1fr) 360px; }
+.studio-grid.no-side { grid-template-columns: 200px minmax(0, 1fr); }
+.studio-grid.no-pal.no-side { grid-template-columns: minmax(0, 1fr); }
+.studio:fullscreen { background: var(--bg); padding: 0.6rem; }
+.studio:fullscreen .studio-grid { height: calc(100vh - 80px); }
+.canvas-status .spacer { flex: 1; }
+.pal-hint { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
+.pal-item[draggable='true'] { cursor: grab; }
+.quickstart { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, 86%); background: var(--paper); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12); padding: 1.1rem 1.3rem; display: flex; flex-direction: column; gap: 0.6rem; pointer-events: auto; z-index: 4; }
+.quickstart ol { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.92rem; }
+.wire-me { align-self: flex-start; }
 .palette { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 0.6rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
 .pal-search { font: inherit; font-size: 0.85rem; padding: 0.35rem 0.6rem; border-radius: 999px; border: 1px solid var(--line-2); background: var(--paper-2); }
 .pal-group h4 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 0.3rem; }
@@ -425,7 +436,7 @@ li.ok .ms-dot { background: var(--ok); color: #fff !important; }
 @keyframes flow { to { stroke-dashoffset: -28; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 .sc-tip { position: absolute; pointer-events: none; background: #1d221f; color: #fff; font-size: 12px; padding: 0.25rem 0.55rem; border-radius: 6px; white-space: nowrap; z-index: 5; }
-.sc-hint { position: absolute; top: 0.6rem; left: 50%; transform: translateX(-50%); background: #1d221f; color: #fff; font-size: 0.82rem; padding: 0.3rem 0.8rem; border-radius: 999px; pointer-events: none; }
+.sc-hint { position: absolute; top: 3.3rem; left: 50%; transform: translateX(-50%); background: #1d221f; color: #fff; font-size: 0.82rem; padding: 0.3rem 0.8rem; border-radius: 999px; pointer-events: none; }
 .sc-zoom { position: absolute; right: 0.6rem; bottom: 0.6rem; display: flex; flex-direction: column; background: var(--paper); border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); }
 .sc-zoom .icon { font-size: 1.1rem; padding: 0.35rem 0.55rem; }
 .canvas-status { display: flex; align-items: center; gap: 0.7rem; font-size: 0.82rem; color: var(--muted); padding: 0.35rem 0.3rem 0; flex-wrap: wrap; }
@@ -510,7 +521,7 @@ li.ok .ms-dot { background: var(--ok); color: #fff !important; }
 .mlearn ul { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .mission-done { flex-direction: column; align-items: flex-start; }
 
-.view-toggle { position: absolute; bottom: 2.4rem; left: 0.6rem; z-index: 6; background: var(--paper); box-shadow: var(--shadow); }
+.view-toggle { position: absolute; top: 0.6rem; left: 50%; transform: translateX(-50%); z-index: 6; background: var(--paper); box-shadow: var(--shadow); }
 .bench3d { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .bench3d .stage { position: absolute; inset: 0; }
 .bench3d .stage-canvas, .bench3d .stage.compact .stage-canvas { height: 100%; }

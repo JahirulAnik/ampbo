@@ -25,6 +25,8 @@ interface Props {
   onRotate: (id: string) => void;
   onDelete: () => void;
   onDuplicate: (id: string) => void;
+  canAutoWire: (type: string) => boolean;
+  onAutoWire: (id: string) => void;
   onWireColor: (id: string, color: string) => void;
 }
 
@@ -82,6 +84,11 @@ export function Inspector(p: Props) {
           {part.id} <span className="muted">{def.name}</span>
         </h3>
         <p className="small">{def.description}</p>
+        {p.canAutoWire(part.type) && def.terminals.some((t) => !project.wires.some((w) => sameRef(w.a, { part: part.id, term: t.id }) || sameRef(w.b, { part: part.id, term: t.id }))) && (
+          <button className="primary wire-me" onClick={() => p.onAutoWire(part.id)}>
+            ⚡ Wire it for me
+          </button>
+        )}
         {def.tip && <p className="tip small">{def.tip}</p>}
         {def.props.map((pd) => (
           <PropEditor key={pd.key} def={pd} value={part.props[pd.key]} onChange={(v) => p.onProp(part.id, pd.key, v)} />

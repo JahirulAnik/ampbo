@@ -91,8 +91,13 @@ function PartDetail({ type, boardId, onBack, openWorkbench }: { type: string; bo
       const b = { part: id, term };
       p = { ...p, wires: [...p.wires, { id: `w${p.wires.length}`, a, b, color: autoColor(p, uno, a, b) }] };
     }
-    if (board.id !== uno.id) p = switchBoard(p, uno, board).project;
-    p.description = Object.keys(wiring).length ? `${d.name}, wired and ready: press ▶ Run.` : `Connect ${d.name} as its Parts page shows, then press ▶ Run.`;
+    let dropped: string[] = [];
+    if (board.id !== uno.id) ({ project: p, dropped } = switchBoard(p, uno, board));
+    p.description = dropped.length
+      ? `The ${board.name} has no free pin for ${dropped.join(', ')}, so that wire is missing: connect it to another pin and change the code to match.`
+      : Object.keys(wiring).length
+        ? `${d.name}, wired and ready: press ▶ Run.`
+        : `Connect ${d.name} as its Parts page shows, then press ▶ Run.`;
     openProject(p);
     openWorkbench();
   };

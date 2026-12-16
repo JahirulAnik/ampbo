@@ -29,7 +29,7 @@ export const MORE_PARTS: CompDef[] = [
   {
     type: 'lcd1602', name: 'LCD 16×2 (I2C)', category: 'Displays', prefix: 'LCD', w: 120, h: 50,
     description: 'A text screen with 2 lines of 16 characters and a backlight. The I2C backpack needs only 4 wires. Use the LiquidCrystal_I2C library.',
-    tip: 'It needs 5 V. If nothing shows, try address 0x3F instead of 0x27.',
+    tip: 'On a 5 V board power it from 5V. On a 3.3 V board use a 3.3 V LCD on 3V3 (a 5 V LCD there needs a level shifter, or its pull-ups put 5 V on the I2C pins). If nothing shows, try address 0x3F.',
     keywords: 'lcd screen display text character 1602 hd44780 liquid crystal i2c',
     terminals: [{ id: 'gnd', label: 'GND', x: -66, y: -15 }, { id: 'vcc', label: 'VCC (5 V)', x: -66, y: -5 }, { id: 'sda', label: 'SDA', x: -66, y: 5 }, { id: 'scl', label: 'SCL', x: -66, y: 15 }],
     props: [{ key: 'address', label: 'I2C address', kind: 'choice', value: 39, choices: [{ value: 39, label: '0x27' }, { value: 63, label: '0x3F' }] }],

@@ -90,7 +90,8 @@ interface Props {
   onView: (v: View) => void;
   onSelect: (s: StudioSelection) => void;
   onProject: (fn: (p: StudioProject) => StudioProject) => void;
-  onPlaced: () => void;
+  /** Called after a click placed a part (with its id), or when placing is cancelled. */
+  onPlaced: (id?: string) => void;
   onPress: (id: string, down: boolean) => void;
 }
 
@@ -193,11 +194,9 @@ export function Canvas(props: Props) {
       if (placing) {
         const w = toWorld(e.clientX, e.clientY);
         const def = compDef(placing);
-        onProject((p) => {
-          const id = nextId(p, def.prefix);
-          return { ...p, parts: [...p.parts, { id, type: placing, x: snap(w.x), y: snap(w.y), rot: 0, props: defaultProps(placing) }] };
-        });
-        onPlaced();
+        const id = nextId(project, def.prefix);
+        onProject((p) => ({ ...p, parts: [...p.parts, { id: nextId(p, def.prefix), type: placing, x: snap(w.x), y: snap(w.y), rot: 0, props: defaultProps(placing) }] }));
+        onPlaced(id);
       } else {
         setWireFrom(null);
         onSelect(null);
@@ -227,6 +226,22 @@ export function Canvas(props: Props) {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerLeave={() => setTip(null)}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('text/x-part')) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+          }
+        }}
+        onDrop={(e) => {
+          const type = e.dataTransfer.getData('text/x-part');
+          if (!type) return;
+          e.preventDefault();
+          const w = toWorld(e.clientX, e.clientY);
+          const def = compDef(type);
+          const id = nextId(project, def.prefix);
+          onProject((p) => ({ ...p, parts: [...p.parts, { id: nextId(p, def.prefix), type, x: snap(w.x), y: snap(w.y), rot: 0, props: defaultProps(type) }] }));
+          onPlaced(id);
+        }}
         role="application"
         aria-label="Circuit canvas"
       >

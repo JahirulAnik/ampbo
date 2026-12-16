@@ -499,3 +499,50 @@ describe('Parts page "Try it"', () => {
     }
   });
 });
+
+describe('"Try it" on every board', () => {
+  const all: Board[] = readdirSync(join(__dirname, '../data/boards')).map((f) => JSON.parse(readFileSync(join(__dirname, '../data/boards', f), 'utf8'))).filter((b: Board) => b.language !== 'python');
+  const uno = loadBoard(UNO);
+  for (const to of all) {
+    it(to.name, () => {
+      for (const [type, wiring] of Object.entries(PART_WIRING)) {
+        let p: StudioProject = { ...newProject(UNO), parts: [{ id: 'X1', type, x: 900, y: 100, rot: 0, props: dp(type) }], wires: Object.entries(wiring).map(([term, pin], i) => ({ id: `w${i}`, a: { pin }, b: { part: 'X1', term }, color: '#000' })), code: PART_CODE[type] };
+        let dropped: string[] = [];
+        if (to.id !== UNO) ({ project: p, dropped } = switchBoard(p, uno, to));
+        if (dropped.length) continue; // the board lacks a pin this part needs (e.g. a second analog input): Try it says so
+        const eng = new StudioEngine(p, to);
+        expect(eng.start(p.code), `${type} compile`).toBeNull();
+        for (let t = 0; t < 200; t += 20) eng.step(20);
+        expect(eng.sim!.error, `${type} runtime`).toBeNull();
+        expect(checkCircuit(p, to, eng.result, eng.burnt, true).filter((f) => f.severity !== 'info').map((f) => f.message), type).toEqual([]);
+      }
+    });
+  }
+});
+
+import { autoWirePart, canAutoWire } from '../src/circuit/autowire';
+
+describe('"Wire it for me"', () => {
+  const all: Board[] = readdirSync(join(__dirname, '../data/boards')).map((f) => JSON.parse(readFileSync(join(__dirname, '../data/boards', f), 'utf8'))).filter((b: Board) => b.language !== 'python');
+  it('wires every module safely on every board, two at a time without sharing pins', () => {
+    const types = LIBRARY.filter((d) => canAutoWire(d.type)).map((d) => d.type);
+    for (const b of all) {
+      for (let i = 0; i < types.length; i++) {
+        const t1 = types[i];
+        const t2 = types[(i + 3) % types.length];
+        let p: StudioProject = { ...newProject(b.id), parts: [part('A1', t1), part('B1', t2)] };
+        p = autoWirePart(p, b, 'A1').project;
+        p = autoWirePart(p, b, 'B1').project;
+        const signalPins = p.wires.flatMap((w) => [w.a, w.b]).filter((r): r is { pin: string } => 'pin' in r).map((r) => r.pin).filter((id) => !b.pins.find((x) => x.id === id)!.functions.some((f) => f === 'gnd' || f.startsWith('power')));
+        // a pin is shared only when both parts sit on the I2C bus
+        const shared = signalPins.filter((x, j) => signalPins.indexOf(x) !== j && !b.pins.find((y) => y.id === x)!.functions.some((f) => f.startsWith('i2c')));
+        expect(shared, `${t1}+${t2} on ${b.id}`).toEqual([]);
+        const eng = new StudioEngine(p, b);
+        eng.start('void setup(){} void loop(){}');
+        eng.step(20);
+        const errs = checkCircuit(p, b, eng.result, eng.burnt, true).filter((f) => f.severity === 'error');
+        expect(errs.map((f) => f.message), `${t1}+${t2} on ${b.id}`).toEqual([]);
+      }
+    }
+  });
+});

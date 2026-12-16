@@ -260,7 +260,7 @@ export function solve(input: SolveInput): SolveResult {
         for (const [term, vf] of chans) {
           const m1 = node(`${id}#${term}1`);
           const m2 = node(`${id}#${term}2`);
-          R(t(id, term), m1, 220);
+          R(t(id, term), m1, 680); // module resistor: about 4 mA from a 5 V pin, 2 mA from 3.3 V
           D(m1, m2, vf, 2, part.type === 'ledmod' ? id : `${id}:${term}`);
           R(m2, t(id, 'gnd'), 6);
         }
@@ -307,7 +307,7 @@ export function solve(input: SolveInput): SolveResult {
         for (const seg of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp']) {
           const m1 = node(`${id}#${seg}1`);
           const m2 = node(`${id}#${seg}2`);
-          R(t(id, seg), m1, 330);
+          R(t(id, seg), m1, 680);
           D(m1, m2, 1.9, 2, `${id}:${seg}`);
           R(m2, t(id, 'gnd'), 6);
         }
@@ -714,10 +714,10 @@ export function solve(input: SolveInput): SolveResult {
       case 'ledmod':
         res.i = diodeI.get(id) ?? 0;
         // Module LEDs are bright at a few mA (also from 3.3 V pins).
-        res.brightness = Math.max(0, Math.min(1, res.i / 0.005));
+        res.brightness = Math.max(0, Math.min(1, res.i / 0.003));
         break;
       case 'rgbmod': {
-        const c = (k: string) => Math.max(0, Math.min(1, (diodeI.get(`${id}:${k}`) ?? 0) / 0.005));
+        const c = (k: string) => Math.max(0, Math.min(1, (diodeI.get(`${id}:${k}`) ?? 0) / 0.003));
         res.rgb = [c('r'), c('g'), c('b')];
         break;
       }
@@ -762,14 +762,15 @@ export function solve(input: SolveInput): SolveResult {
         break;
       }
       case 'seg7': {
-        const segs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'].map((k) => Math.max(0, Math.min(1, (diodeI.get(`${id}:${k}`) ?? 0) / 0.004)));
+        const segs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'].map((k) => Math.max(0, Math.min(1, (diodeI.get(`${id}:${k}`) ?? 0) / 0.003)));
         res.segs = segs;
         break;
       }
       case 'lcd1602': {
         const vv = tv('vcc') - tv('gnd');
         res.v = vv;
-        res.powered = vv >= 4.3 && vv <= 5.8;
+        // 5 V LCDs; 3.3 V versions exist for 3.3 V boards
+        res.powered = vv >= 3 && vv <= 5.8;
         break;
       }
       case 'joystick':
