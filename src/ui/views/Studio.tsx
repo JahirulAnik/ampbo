@@ -57,6 +57,11 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
 
   const [selection, setSelection] = useState<StudioSelection>(null);
   const [placing, setPlacing] = useState<string | null>(null);
+  // the "Start building" card: closed for good once the user closes it
+  const [showStart, setShowStart] = useState(() => localStorage.getItem('board-explorer:hide-quickstart') !== '1');
+  useEffect(() => {
+    if (!showStart) localStorage.setItem('board-explorer:hide-quickstart', '1');
+  }, [showStart]);
   const [mode, setMode] = useState<'edit' | 'use'>('edit');
   const [showPalette, setShowPalette] = useState(() => localStorage.getItem('board-explorer:hide-palette') !== '1');
   const [showSide, setShowSide] = useState(() => localStorage.getItem('board-explorer:hide-side') !== '1');
@@ -256,9 +261,37 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     });
     setWire3d(null);
   };
+  /** Adds a part at a canvas point (snapped; a leg near a breadboard hole clicks into it) and selects it. */
+  const addPartAt = (type: string, wx: number, wy: number) => {
+    const def = compDef(type);
+    const id = nextId(project, def.prefix);
+    let x = snap(wx);
+    let y = snap(wy);
+    const m = magnet(project, { type, x, y, rot: 0 });
+    if (m) {
+      x += m.dx;
+      y += m.dy;
+    }
+    update((p) => ({ ...p, parts: [...p.parts, { id, type, x, y, rot: 0, props: defaultProps(type) }] }));
+    setPlacing(null);
+    setSelection({ kind: 'part', id });
+    setTab('part');
+    setShowSide(true);
+  };
+  // 3D: turns a screen point into a point on the desk (set by the 3D view)
+  const picker3d = useRef<((cx: number, cy: number) => [number, number] | null) | null>(null);
+  const setPicker3d = useCallback((fn: ((cx: number, cy: number) => [number, number] | null) | null) => {
+    picker3d.current = fn;
+  }, []);
+  // choosing a part to place while in Use mode switches to Edit mode, where placing works
+  useEffect(() => {
+    if (view3d && placing && mode === 'use') setMode('edit');
+  }, [view3d, placing, mode]);
   const edit3d: BenchEdit | null =
     mode === 'edit'
       ? {
+          placing,
+          onPlace: (x, y) => placing && addPartAt(placing, x, y),
           selected: selection?.kind === 'part' ? selection.id : null,
           wireFrom: wire3d,
           onSelect: (id) => setSelection(id ? { kind: 'part', id } : null),
@@ -314,6 +347,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       if (e.key === 'Escape') {
         setWire3d(null);
         setSelection(null);
+        setPlacing(null);
       }
       if (e.ctrlKey || e.metaKey || e.altKey || selection?.kind !== 'part') return;
       if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -773,7 +807,27 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             <button className={view3d ? 'on' : ''} onClick={() => setView3d(true)} title="See your project on a 3D desk">🧊 3D</button>
           </div>
           {view3d ? (
-            <div className="bench3d">
+            <div
+              className="bench3d"
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes('text/x-part')) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'copy';
+                }
+              }}
+              onDrop={(e) => {
+                const type = e.dataTransfer.getData('text/x-part');
+                if (!type) return;
+                e.preventDefault();
+                const at = picker3d.current?.(e.clientX, e.clientY);
+                if (!at) {
+                  setToast('Drop the part on the desk or on a breadboard.');
+                  return;
+                }
+                if (mode === 'use') setMode('edit');
+                addPartAt(type, at[0], at[1]);
+              }}
+            >
               <Stage
                 board={board}
                 selection={wire3d && 'pin' in wire3d ? { kind: 'pin', id: wire3d.pin } : null}
@@ -783,14 +837,16 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                   if (mode === 'edit' && s?.kind === 'pin') terminal3d({ pin: s.id });
                 }}
                 compact
-                bench={{ project, result: eng.result, pressed: eng.pressed, angles, oleds, lcds, pixels, onPress: press, edit: edit3d, dragging: dragging3d }}
+                bench={{ project, result: eng.result, pressed: eng.pressed, angles, oleds, lcds, pixels, onPress: press, edit: edit3d, dragging: dragging3d, setPicker: setPicker3d }}
                 live={running ? live3d() : null}
               />
-              <p className={`bench3d-hint${wire3d ? ' wiring' : ''}`}>
-                {wire3d
+              <p className={`bench3d-hint${wire3d || placing ? ' wiring' : ''}`}>
+                {placing
+                  ? `Click on the desk or a breadboard to put the ${compDef(placing).name} there · Esc cancels`
+                  : wire3d
                   ? `Wire from ${termName(wire3d)}: now click a pin, leg or breadboard hole to connect it · Esc cancels`
                   : mode === 'edit'
-                    ? 'Drag parts to move them · click a pin, leg or hole, then another, to add a wire · drag the desk to turn · Ctrl + scroll to zoom'
+                    ? 'Drag a part from the list onto the desk · drag parts to move them · click a pin, leg or hole, then another, to add a wire · Ctrl + scroll to zoom'
                     : 'Use mode: click buttons to press them · switch to ✋ Edit to move parts and add wires'}
               </p>
             </div>
@@ -828,12 +884,15 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             onPress={press}
           />
           )}
-          {!view3d && !project.parts.length && !project.wires.length && !project.mission && (
+          {showStart && !project.parts.length && !project.wires.length && !project.mission && (
             <div className="quickstart" role="note">
+              <button className="icon qs-close" onClick={() => setShowStart(false)} aria-label="Close and don't show again" title="Close (it will not come back)">
+                ✕
+              </button>
               <h3>Start building in 3 steps</h3>
               <ol>
                 <li>
-                  <strong>Drag a part</strong> from the list on the left onto this area.
+                  <strong>Drag a part</strong> from the list on the left onto the {view3d ? 'desk' : 'work area'}.
                 </li>
                 <li>
                   Press <strong>⚡ Wire it for me</strong> in the Part panel, or click a dot on the part and then a pin on the board.

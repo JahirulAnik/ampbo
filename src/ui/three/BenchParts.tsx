@@ -28,6 +28,8 @@ export interface BenchState {
   edit?: BenchEdit | null;
   /** True while a part is being dragged: the view keeps its framing so the part stays under the mouse. */
   dragging?: boolean;
+  /** Receives a function that turns a screen point into a canvas point on the desk or a breadboard (for drops from the parts list). */
+  setPicker?: (pick: ((clientX: number, clientY: number) => [number, number] | null) | null) => void;
 }
 
 export interface BenchEdit {
@@ -38,6 +40,9 @@ export interface BenchEdit {
   /** New canvas position of a dragged part's centre. */
   onDrag: (id: string, x: number, y: number, phase: 'start' | 'move' | 'end') => void;
   onTerminal: (r: TermRef) => void;
+  /** A part type chosen in the parts list: the next click on the desk or a breadboard places it there. */
+  placing: string | null;
+  onPlace: (x: number, y: number) => void;
 }
 
 /** Parts are drawn bigger in 3D than their 2D footprint, so modules are easy to see (cables follow). */
@@ -145,6 +150,8 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
   const edit = bench.edit ?? null;
   const root = useRef<THREE.Group>(null);
   const controls = useThree((st) => st.controls) as unknown as { enabled: boolean } | null;
+  const camera = useThree((st) => st.camera);
+  const gl = useThree((st) => st.gl);
   // the part being dragged: offset from the mouse to its centre (mm), where the press started, the hole under it
   const drag = useRef<{ id: string; dx: number; dz: number; sx: number; sy: number; moved: boolean; hole: string | null } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -167,12 +174,30 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
     // a click (no drag) on a breadboard hole starts or ends a wire there
     if (!d.moved && d.hole) edit?.onTerminal({ part: d.id, term: d.hole });
   };
+  // Dropping a part from the parts list: screen point -> canvas point on a breadboard's top or the desk.
+  const { setPicker } = bench;
+  useEffect(() => {
+    if (!setPicker) return;
+    setPicker((cx, cy) => {
+      if (!root.current) return null;
+      const r = gl.domElement.getBoundingClientRect();
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), camera);
+      const top = ray.intersectObject(root.current, true).find((h) => h.object.userData.bbTop);
+      const hit = top ? top.point.clone() : ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -desk), new THREE.Vector3());
+      if (!hit) return null;
+      const l = root.current.worldToLocal(hit);
+      return fromMM(board, l.x, l.z);
+    });
+    return () => setPicker(null);
+  }, [setPicker, camera, gl, board, desk]);
+
   // the latest endDrag (it reads the latest edit callbacks)
   const endRef = useRef(endDrag);
   endRef.current = endDrag;
 
   const startDrag = (e: ThreeEvent<PointerEvent>, part: StudioPart) => {
-    if (!edit || e.button !== 0) return;
+    if (!edit || e.button !== 0 || edit.placing) return;
     e.stopPropagation();
     const hit = surfacePoint(e, part.type === 'breadboard' ? part.id : undefined);
     if (!hit || !root.current) return;
@@ -301,6 +326,27 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
         <Html position={[hover.pos.x, hover.pos.y + 3, hover.pos.z]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
           <div className="hover-tip">{hover.label}</div>
         </Html>
+      )}
+      {/* placing a part chosen in the parts list: a click on the desk or a breadboard puts it there */}
+      {edit?.placing && (
+        <mesh
+          position={[0, desk + 0.01, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          onPointerOver={() => (document.body.style.cursor = 'crosshair')}
+          onPointerOut={() => (document.body.style.cursor = '')}
+          onClick={(e) => {
+            if (e.delta > 6) return;
+            e.stopPropagation();
+            const hit = surfacePoint(e as unknown as ThreeEvent<PointerEvent>);
+            if (!hit) return;
+            const l = toLocal(hit);
+            const [x, y] = fromMM(board, l.x, l.z);
+            edit.onPlace(x, y);
+          }}
+        >
+          <planeGeometry args={[6000, 6000]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
       )}
       {/* while dragging: an invisible floor that follows the mouse */}
       {dragging && (
