@@ -689,3 +689,5 @@ li.ok .ms-dot { background: var(--ok); color: #fff !important; }
   .gs-actions { align-self: center; }
   .view-head p { font-size: 0.92rem; }
 }
+
+.page-loading { color: var(--muted); padding: 3rem 0; text-align: center; }

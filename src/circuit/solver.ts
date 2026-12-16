@@ -527,12 +527,38 @@ export function solve(input: SolveInput): SolveResult {
     };
   };
 
+  // Circuits with no path to ground (a battery, a switch and an LED, away from the board) float:
+  // anchor one node of each such island to ground. A single tie carries no current, so the result is
+  // unchanged, but Newton-Raphson then settles properly.
+  const anchors: number[] = [];
+  {
+    const parent = Array.from({ length: N }, (_, i) => i);
+    const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+    const join = (...ns: number[]) => ns.forEach((n) => (parent[find(n)] = find(ns[0])));
+    for (const e of elems) {
+      if (e.k === 'R') join(e.a, e.b);
+      else if (e.k === 'S') join(e.p, e.n);
+      else if (e.k === 'D') join(e.a, e.c);
+      else if (e.k === 'Q') join(e.c, e.b, e.e);
+      else if (e.k === 'M') join(e.d, e.g, e.s);
+    }
+    const seen = new Set<number>([find(0)]);
+    for (let i = 1; i < N; i++) {
+      const r = find(i);
+      if (!seen.has(r)) {
+        seen.add(r);
+        anchors.push(i);
+      }
+    }
+  }
+
   for (let iter = 0; iter < 200; iter++) {
     // Set when a junction voltage was limited this round: the answer is not final yet.
     let limited = false;
     A.fill(0);
     rhs.fill(0);
     for (let i = 1; i < N; i++) A[(i - 1) * M + i - 1] += GMIN;
+    for (const i of anchors) A[(i - 1) * M + i - 1] += 1e-3;
     for (const e of elems) {
       switch (e.k) {
         case 'R':

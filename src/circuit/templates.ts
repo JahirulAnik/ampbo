@@ -12,6 +12,9 @@ export interface Template {
 }
 
 export const PWM_OK = (p: Pin) => p.functions.includes('pwm') && p.functions.includes('digital') && !p.boot && !p.functions.some((f) => /^(uart|i2c|spi)/.test(f));
+/** An LED resistor for this board: boards whose pins give little current (the Uno R4: 8 mA) need a bigger one. */
+export const ledOhms = (b: Board) => (b.pins.some((p) => p.functions.includes('digital') && (p.maxCurrentMa ?? 20) < 12) ? 470 : 220);
+
 export const pwmPins = (b: Board) => {
   const good = b.pins.filter(PWM_OK);
   return good.length >= 3 ? good : [...good, ...b.pins.filter((p) => p.functions.includes('pwm') && !p.boot && !good.includes(p))];
@@ -49,7 +52,7 @@ export const TEMPLATES: Template[] = [
   {
     id: 'led',
     name: 'LED with a resistor',
-    summary: 'The classic first circuit: a pin, a 220 Ω resistor and an LED, blinking.',
+    summary: 'The classic first circuit: a pin, a resistor and an LED, blinking.',
     build: (b) => {
       const { x0, y0 } = frame(b);
       const pin = pwmPins(b)[0];
@@ -57,7 +60,7 @@ export const TEMPLATES: Template[] = [
         b,
         'Blinking LED',
         'A pin drives an LED through a resistor that limits the current to about 12 mA.',
-        [part('R1', 'resistor', x0, y0, { ohms: 220 }), part('LED1', 'led', x0 + 110, y0 - 20, { color: 'red' })],
+        [part('R1', 'resistor', x0, y0, { ohms: ledOhms(b) }), part('LED1', 'led', x0 + 110, y0 - 20, { color: 'red' })],
         [wire(P(pin.id), T('R1', 'a'), SIG[0]), wire(T('R1', 'b'), T('LED1', 'a'), SIG[0]), wire(T('LED1', 'k'), P(gnd(b)), BLACK)],
         `const int LED_PIN = ${pin.code};\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}\n`,
       );
@@ -74,7 +77,7 @@ export const TEMPLATES: Template[] = [
         b,
         'Button and LED',
         'Hold the button (switch to 👆 Use mode, or just press ▶ Run) and the LED lights up. The pin uses its built-in pull-up resistor: it reads HIGH until the button connects it to GND, so pressed reads LOW.',
-        [part('SW1', 'button', x0, y0 + 130), part('R1', 'resistor', x0, y0, { ohms: 220 }), part('LED1', 'led', x0 + 110, y0 - 20, { color: 'green' })],
+        [part('SW1', 'button', x0, y0 + 130), part('R1', 'resistor', x0, y0, { ohms: ledOhms(b) }), part('LED1', 'led', x0 + 110, y0 - 20, { color: 'green' })],
         [
           wire(P(ledPin.id), T('R1', 'a'), SIG[0]),
           wire(T('R1', 'b'), T('LED1', 'a'), SIG[0]),
@@ -165,7 +168,7 @@ void loop() {
         b,
         'Night light',
         'Move the light slider of the LDR in the Part panel: in the dark its resistance rises, the voltage on the analog pin drops, and the code makes the LED brighter.',
-        [part('LDR1', 'ldr', x0, y0), part('R1', 'resistor', x0 + 20, y0 + 110, { ohms: 10000 }, 90), part('R2', 'resistor', x0 + 160, y0 + 40, { ohms: 220 }), part('LED1', 'led', x0 + 260, y0 + 20, { color: 'yellow' })],
+        [part('LDR1', 'ldr', x0, y0), part('R1', 'resistor', x0 + 20, y0 + 110, { ohms: 10000 }, 90), part('R2', 'resistor', x0 + 160, y0 + 40, { ohms: ledOhms(b) }), part('LED1', 'led', x0 + 260, y0 + 20, { color: 'yellow' })],
         [
           wire(P(railLogic(b)), T('LDR1', 'a'), RED),
           wire(T('LDR1', 'b'), P(a.id), SIG[3]),
@@ -221,11 +224,12 @@ void loop() {
     build: (b) => {
       const { x0, y0 } = frame(b);
       const [pr, pg, pb] = pwmPins(b);
+      const ohms = ledOhms(b);
       return make(
         b,
         'RGB colours',
         'Each colour of the RGB LED has its own pin and resistor. PWM sets how bright each colour is, which mixes new colours.',
-        [part('R1', 'resistor', x0, y0, { ohms: 220 }), part('R2', 'resistor', x0, y0 + 50, { ohms: 220 }), part('R3', 'resistor', x0, y0 + 100, { ohms: 220 }), part('RGB1', 'rgbled', x0 + 150, y0 + 20)],
+        [part('R1', 'resistor', x0, y0, { ohms }), part('R2', 'resistor', x0, y0 + 50, { ohms }), part('R3', 'resistor', x0, y0 + 100, { ohms }), part('RGB1', 'rgbled', x0 + 150, y0 + 20)],
         [
           wire(P(pr.id), T('R1', 'a'), '#e53935'),
           wire(P(pg.id), T('R2', 'a'), '#22c55e'),

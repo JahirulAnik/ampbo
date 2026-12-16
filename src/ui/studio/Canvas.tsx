@@ -127,12 +127,14 @@ export function Canvas(props: Props) {
   // Keyboard: Delete removes, R rotates, Esc cancels.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const el = e.target as HTMLElement;
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return;
       if (e.key === 'Escape') {
         setWireFrom(null);
         onSelect(null);
+        if (placing) onPlaced();
       }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if ((e.key === 'Delete' || e.key === 'Backspace') && selection) {
         e.preventDefault();
         if (selection.kind === 'part') onProject((p) => removePart(p, selection.id));
@@ -143,7 +145,7 @@ export function Canvas(props: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selection, onProject, onSelect]);
+  }, [selection, onProject, onSelect, placing, onPlaced]);
 
   const clickTerminal = (r: TermRef) => {
     if (!wireFrom) {

@@ -34,6 +34,9 @@ export function beginnerProjects(): StudioProject[] {
 type Tab = 'steps' | 'part' | 'code' | 'checks' | 'project';
 const DONE_KEY = 'board-explorer:missions-done';
 
+/** Share links already imported in this page visit. */
+const importedLinks = new Set<string>();
+
 export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId: string; sub?: string; onConsumedSub: () => void }) {
   const shared = sub && !sub.startsWith('m-') ? sub : undefined;
   const onConsumedShare = onConsumedSub;
@@ -103,14 +106,35 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   }, [projects]);
   // and once more when leaving the page, so the last change is never lost
   useEffect(() => () => saveProjects(latest.current), []);
+  // Another browser tab saved: take its projects, keeping the newer copy of each, so tabs never erase each other's work.
+  useEffect(() => {
+    const on = (e: StorageEvent) => {
+      if (e.key !== 'board-explorer:projects' || !e.newValue) return;
+      const theirs = loadProjects();
+      setProjects((mine) => {
+        const byId = new Map(mine.map((p) => [p.id, p]));
+        const merged = theirs.map((t) => {
+          const m = byId.get(t.id);
+          return m && (m.updated ?? 0) > (t.updated ?? 0) ? m : t;
+        });
+        // keep projects made here that the other tab has not seen yet (newer than its save)
+        const fresh = mine.filter((m) => !theirs.some((t) => t.id === m.id) && (m.created ?? m.updated ?? 0) > Date.now() - 2000);
+        return [...fresh, ...merged];
+      });
+    };
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, []);
   useEffect(() => localStorage.setItem(CURRENT_KEY, project.id), [project.id]);
 
   // Open a shared project from a link.
   useEffect(() => {
-    if (!shared) return;
+    if (!shared || importedLinks.has(shared)) return;
+    importedLinks.add(shared); // effects can run twice; import each link once
     void decodeProject(shared).then((p) => {
       if (p) {
         p.name = `${p.name} (shared)`;
+        latest.current = [p, ...latest.current];
         setProjects((list) => [p, ...list]);
         setCurrentId(p.id);
         setToast('Opened the shared project. It is saved in your projects.');
@@ -349,7 +373,9 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       } else {
         const ref = m.build(b);
         const p: StudioProject = { ...newProject(b.id, m.title), mission: m.id, description: m.summary, code: ref.code };
-        setProjects((list) => [p, ...list]);
+        // record it at once, so a second call before the next render (double click, dev mode) reuses it
+        latest.current = [p, ...latest.current];
+        setProjects((list) => (list.some((x) => x.mission === m.id) ? list : [p, ...list]));
         setCurrentId(p.id);
       }
       setTab('steps');

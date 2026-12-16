@@ -1,10 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { check, type Connection, type PartProps, type PlacedPart } from './engine';
-import { Studio } from './ui/views/Studio';
 import { Home } from './ui/views/Home';
-import { Projects } from './ui/views/Projects';
-import { About } from './ui/views/About';
-import { Parts } from './ui/views/Parts';
 import { SearchBox } from './ui/SearchBox';
 import { projectFromParts } from './circuit/fromParts';
 import { openProject } from './circuit/project';
@@ -15,10 +11,16 @@ import { GuideDialog, GuideStrip } from './ui/HowTo';
 import { BoardPicker } from './ui/BoardPicker';
 import { PartsList, SpecList } from './ui/PartsList';
 import { BoardGuide } from './ui/BoardGuide';
-import { Learn } from './ui/views/Learn';
-import { Compare } from './ui/views/Compare';
 import { useRoute, type View } from './ui/router';
 import type { PinStatus, Selection } from './ui/selection';
+
+// Pages load when first opened, so the home page appears quickly.
+const Studio = lazy(() => import('./ui/views/Studio').then((m) => ({ default: m.Studio })));
+const Projects = lazy(() => import('./ui/views/Projects').then((m) => ({ default: m.Projects })));
+const About = lazy(() => import('./ui/views/About').then((m) => ({ default: m.About })));
+const Parts = lazy(() => import('./ui/views/Parts').then((m) => ({ default: m.Parts })));
+const Learn = lazy(() => import('./ui/views/Learn').then((m) => ({ default: m.Learn })));
+const Compare = lazy(() => import('./ui/views/Compare').then((m) => ({ default: m.Compare })));
 
 interface Saved {
   boardId: string;
@@ -203,6 +205,8 @@ export function App() {
 
         {['boards', 'learn'].includes(route.view) && <BoardPicker boardId={boardId} onChange={changeBoard} />}
 
+        <Suspense fallback={<p className="page-loading">Loading…</p>}>
+
         {route.view === 'home' && (
           <Home
             onBoard={(id) => {
@@ -259,6 +263,7 @@ export function App() {
             }}
           />
         )}
+        </Suspense>
       </main>
 
       <footer className="footer">
