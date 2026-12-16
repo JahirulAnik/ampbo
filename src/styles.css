@@ -696,3 +696,10 @@ body.studio-is-full { overflow: hidden; }
 }
 
 .page-loading { color: var(--muted); padding: 3rem 0; text-align: center; }
+
+/* In-place "Delete? Yes / Cancel" (replaces browser pop-ups, which some windows block) */
+.confirm-inline { display: inline-flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.confirm-q { font-size: 0.85rem; font-weight: 600; color: var(--error); }
+.confirm-yes { background: var(--error); color: #fff; border-color: var(--error); }
+.menu-item .confirm-inline .small-btn { padding: 0.15rem 0.5rem; font-size: 0.8rem; }
+.cleanup { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; border: 1px dashed var(--line); border-radius: 12px; padding: 0.45rem 0.8rem; margin: 0.4rem 0; }

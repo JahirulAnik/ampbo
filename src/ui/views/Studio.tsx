@@ -12,6 +12,7 @@ import { CodeEditor } from '../bench/CodeEditor';
 import { SerialMonitor } from '../bench/SerialMonitor';
 import { Sound } from '../bench/sound';
 import { SeverityIcon } from '../CheckPanel';
+import { ConfirmButton } from '../ConfirmButton';
 import { Canvas, fitView, nextId, removePart, rotatePart, type StudioSelection, type View } from '../studio/Canvas';
 import { Inspector } from '../studio/Inspector';
 import { autoWirePart, canAutoWire } from '../../circuit/autowire';
@@ -533,18 +534,21 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                     <strong>{p.name}</strong>
                     <span className="muted small"> · {boards.find((b) => b.id === p.boardId)?.name} · {p.parts.length} parts</span>
                   </button>
-                  {projects.length > 1 && (
-                    <button
-                      className="icon small"
-                      aria-label={`Delete ${p.name}`}
-                      onClick={() => {
-                        if (!window.confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
-                        setProjects((list) => list.filter((x) => x.id !== p.id));
-                      }}
-                    >
-                      🗑
-                    </button>
-                  )}
+                  <ConfirmButton
+                    className="icon small"
+                    label={`Delete ${p.name}`}
+                    yesText="Delete"
+                    onConfirm={() => {
+                      setProjects((list) => {
+                        const left = list.filter((x) => x.id !== p.id);
+                        // never leave the Workbench with no project: start a blank one on the same board
+                        return left.length ? left : [newProject(p.boardId)];
+                      });
+                      setToast(`Deleted “${p.name}”.`);
+                    }}
+                  >
+                    🗑
+                  </ConfirmButton>
                 </div>
               ))}
             </div>

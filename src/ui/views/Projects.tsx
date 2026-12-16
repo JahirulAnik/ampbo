@@ -5,7 +5,8 @@ import { CATEGORIES, DIFFICULTIES, EXAMPLES, exampleById, type Example } from '.
 import { compDef } from '../../circuit/library';
 import { MISSIONS } from '../../circuit/missions';
 import { StudioEngine } from '../../circuit/engine';
-import { encodeProject, loadProjects, newProject, openProject, saveProjects, selectProject, type StudioProject } from '../../circuit/project';
+import { ConfirmButton } from '../ConfirmButton';
+import { EMPTY_SKETCH, encodeProject, loadProjects, newProject, openProject, saveProjects, selectProject, type StudioProject } from '../../circuit/project';
 import { Stage } from '../Stage';
 
 const arduinoBoards = boards.filter((b) => b.language !== 'python');
@@ -277,7 +278,17 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
   const [renaming, setRenaming] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'own' | 'copy' | 'mission'>('all');
   const [toast, setToast] = useState<string | null>(null);
+  // the last delete, kept so it can be undone
+  const [undo, setUndo] = useState<{ items: StudioProject[]; text: string } | null>(null);
   useEffect(() => saveProjects(list), [list]);
+  const remove = (gone: StudioProject[], text: string) => {
+    const ids = new Set(gone.map((x) => x.id));
+    setList((l) => l.filter((x) => !ids.has(x.id)));
+    setUndo({ items: gone, text });
+    setToast(null);
+  };
+  const isEmpty = (p: StudioProject) => !p.parts.length && !p.wires.length && p.code.trim() === EMPTY_SKETCH.trim();
+  const empties = list.filter(isEmpty);
 
   const sorted = [...list].sort((a, b) => b.updated - a.updated).filter((p) => filter === 'all' || origin(p).kind === filter);
   const rename = (id: string, value: string) => {
@@ -343,6 +354,37 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
           <button className="icon" onClick={() => setToast(null)} aria-label="Close">✕</button>
         </div>
       )}
+      {undo && (
+        <div className="toast" role="status">
+          {undo.text}
+          <span className="row-gap">
+            <button
+              className="small-btn"
+              onClick={() => {
+                setList((l) => [...undo.items, ...l.filter((x) => !undo.items.some((u) => u.id === x.id))]);
+                setUndo(null);
+              }}
+            >
+              Undo
+            </button>
+            <button className="icon" onClick={() => setUndo(null)} aria-label="Close">✕</button>
+          </span>
+        </div>
+      )}
+      {empties.length > 1 && (
+        <div className="cleanup">
+          <span className="muted small">
+            {empties.length} projects are empty (no parts, wires or code).
+          </span>
+          <ConfirmButton
+            label={`Delete ${empties.length} empty projects`}
+            confirmText={`Delete all ${empties.length} empty projects?`}
+            onConfirm={() => remove(empties, `Deleted ${empties.length} empty projects.`)}
+          >
+            🧹 Delete empty projects
+          </ConfirmButton>
+        </div>
+      )}
       {!sorted.length && (
         <div className="empty">
           <p>Nothing here yet.</p>
@@ -391,14 +433,9 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
                 <button className="small-btn" onClick={() => exportOne(p)}>
                   Export
                 </button>
-                <button
-                  className="small-btn danger"
-                  onClick={() => {
-                    if (window.confirm(`Delete “${p.name}”? This cannot be undone.`)) setList((l) => l.filter((x) => x.id !== p.id));
-                  }}
-                >
-                  Delete
-                </button>
+                <ConfirmButton label={`Delete ${p.name}`} confirmText={`Delete “${p.name}”?`} onConfirm={() => remove([p], `Deleted “${p.name}”.`)}>
+                  🗑 Delete
+                </ConfirmButton>
               </div>
             </article>
           );
