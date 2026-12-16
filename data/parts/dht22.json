@@ -1,0 +1,32 @@
+{
+  "id": "dht22",
+  "name": "DHT22 temperature and humidity sensor",
+  "shortName": "DHT22",
+  "icon": "🌡️",
+  "prefix": "DHT",
+  "description": "A DHT22 (AM2302) module with a single-wire data line. The data line swings to its supply voltage.",
+  "sources": [
+    "https://learn.adafruit.com/dht"
+  ],
+  "supply": {
+    "min": 3.3,
+    "max": 5.5
+  },
+  "pins": [
+    {
+      "id": "data",
+      "label": "Data",
+      "role": "bidir"
+    },
+    {
+      "id": "vcc",
+      "label": "VCC (+)",
+      "role": "vcc"
+    },
+    {
+      "id": "gnd",
+      "label": "GND (-)",
+      "role": "gnd"
+    }
+  ]
+}

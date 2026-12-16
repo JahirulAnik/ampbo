@@ -1,0 +1,757 @@
+// The virtual board a compiled sketch runs on: pins, time, Serial, Servo, sensors and I2C.
+// Parts and wires come from the Build page, so a button wired to D2 and pressed in the UI pulls D2 LOW.
+import type { Connection, PlacedPart } from '../engine';
+import type { SimProfile } from './profile';
+
+export class SimRuntimeError extends Error {
+  constructor(
+    message: string,
+    public line: number,
+  ) {
+    super(message);
+  }
+}
+
+export interface PinState {
+  mode: 'INPUT' | 'OUTPUT' | 'INPUT_PULLUP' | 'INPUT_PULLDOWN';
+  /** Digital output level (0/1). */
+  value: number;
+  /** analogWrite duty 0..255, or null when the pin is plain digital. */
+  pwm: number | null;
+  /** tone() frequency in Hz, 0 when silent. */
+  tone: number;
+  toneEnd: number;
+}
+
+/** In the Project Studio the circuit simulator answers what the pins read. */
+export interface PinIO {
+  /** Voltage at a board pin from the last circuit solve, and whether nothing drives it. */
+  read(pinId: string): { v: number; floating: boolean };
+  /** Temperature and humidity of a DHT22 on that pin's net, 'unpowered', or null if none. */
+  dht(pinId: string): { temp: number; hum: number } | 'unpowered' | null;
+  /** A powered BME280 answering at this I2C address. */
+  i2c(address: number): { temp: number; hum: number; pressure: number } | null;
+  /** Any powered I2C device (sensor or display) answering at this address. */
+  i2cPresent(address: number): boolean;
+  /** Distance in cm seen by an HC-SR04 whose ECHO is on this pin, or null if none / unpowered. */
+  echo(pinId: string): number | null;
+}
+
+export interface Note {
+  line: number;
+  message: string;
+}
+
+/** Arduino mode numbers. */
+export const MODES = ['INPUT', 'OUTPUT', 'INPUT_PULLUP', 'INPUT_PULLDOWN'] as const;
+
+type TypeTag = 'i' | 'u' | 'f' | 'c' | 'b' | 's';
+
+class ServoObj {
+  cls = 'Servo' as const;
+  pin: string | null = null;
+  angle = 90;
+}
+class DhtObj {
+  cls = 'DHT' as const;
+  started = false;
+  constructor(
+    public pin: string | null,
+    public kind: number,
+  ) {}
+}
+class BmeObj {
+  cls = 'BME280' as const;
+  address = 0x77;
+  found = false;
+}
+
+/** One drawing operation on an OLED display. */
+export type OledOp =
+  | { k: 'text'; x: number; y: number; size: number; color: number; text: string }
+  | { k: 'pixel'; x: number; y: number; color: number }
+  | { k: 'line'; x0: number; y0: number; x1: number; y1: number; color: number }
+  | { k: 'rect'; x: number; y: number; w: number; h: number; color: number; fill: boolean }
+  | { k: 'circle'; x: number; y: number; r: number; color: number; fill: boolean };
+
+export class OledObj {
+  cls = 'SSD1306' as const;
+  address = 0x3c;
+  started = false;
+  /** Drawing since the last display() call. */
+  pending: OledOp[] = [];
+  /** What the screen shows (after display()). */
+  shown: OledOp[] = [];
+  cx = 0;
+  cy = 0;
+  size = 1;
+  color = 1;
+  constructor(
+    public w: number,
+    public h: number,
+  ) {}
+}
+
+const SERIAL_LIMIT = 30000;
+
+export class Runtime {
+  /** Virtual time in milliseconds since the sketch started. */
+  now = 0;
+  /** Statements since the last pause, for the scheduler. */
+  ops = 0;
+  /** Source line being run, for error messages. */
+  line = 0;
+  pins = new Map<string, PinState>();
+  serialOut = '';
+  serialBegun = false;
+  baud = 0;
+  serialIn: number[] = [];
+  notes: Note[] = [];
+  servos: ServoObj[] = [];
+  oleds: OledObj[] = [];
+  private warned = new Set<string>();
+  /** Inputs set from the UI. */
+  pressed = new Set<string>();
+  knob = new Map<string, number>();
+  env = new Map<string, { temp: number; hum: number; pressure: number }>();
+  /** Set by the Project Studio: pins read from the circuit simulator instead of the simple wiring. */
+  io: PinIO | null = null;
+
+  constructor(
+    public profile: SimProfile,
+    public parts: PlacedPart[],
+    public wiring: Connection[],
+  ) {}
+
+  // ---------- helpers used by compiled code ----------
+
+  fail(message: string): never {
+    throw new SimRuntimeError(message, this.line);
+  }
+
+  /** Warns once per message, with the line it happened on. */
+  note(key: string, message: string) {
+    if (this.warned.has(key)) return;
+    this.warned.add(key);
+    this.notes.push({ line: this.line, message });
+  }
+
+  /** Convert to an integer of the given size, wrapping around like the real chip. */
+  w(v: number, bits: number, signed: boolean): number {
+    if (!Number.isFinite(v)) return 0;
+    let x = Math.trunc(v);
+    if (bits >= 64) return x;
+    const m = 2 ** bits;
+    x = ((x % m) + m) % m;
+    if (signed && x >= m / 2) x -= m;
+    return x;
+  }
+
+  idiv(a: number, b: number): number {
+    if (b === 0) this.fail('Division by zero.');
+    return Math.trunc(a / b);
+  }
+
+  imod(a: number, b: number): number {
+    if (b === 0) this.fail('Division by zero (% 0).');
+    return a % b;
+  }
+
+  /** Array element access with a bounds check (C would silently corrupt memory). */
+  idx(arr: unknown[], i: number): number {
+    if (!Array.isArray(arr)) this.fail('This is not an array.');
+    if (!Number.isInteger(i) || i < 0 || i >= arr.length) this.fail(`Array index ${i} is out of range: the array has ${arr.length} elements (0 to ${arr.length - 1}).`);
+    return i;
+  }
+
+  arr(len: number, init: unknown[], fill: unknown): unknown[] {
+    if (!Number.isInteger(len) || len < 0) this.fail('Array size must be a whole number.');
+    if (init.length > len) this.fail(`Too many values for an array of ${len}.`);
+    const a = new Array(len).fill(fill);
+    init.forEach((v, i) => (a[i] = v));
+    return a;
+  }
+
+  str(v: unknown, tag: TypeTag, digits?: number): string {
+    if (tag === 's') return String(v);
+    if (tag === 'c') return String.fromCharCode(Number(v));
+    if (tag === 'f') {
+      const n = Number(v);
+      if (Number.isNaN(n)) return 'nan';
+      if (!Number.isFinite(n)) return n > 0 ? 'inf' : '-inf';
+      return n.toFixed(digits ?? 2);
+    }
+    if (tag === 'b') return v ? '1' : '0';
+    if (digits !== undefined && digits !== 10) {
+      const n = Number(v);
+      const base = digits;
+      if (![2, 8, 16].includes(base)) return String(n);
+      return (n < 0 ? n >>> 0 : n).toString(base).toUpperCase();
+    }
+    return String(v);
+  }
+
+  cat(a: unknown, at: TypeTag, b: unknown, bt: TypeTag): string {
+    return this.str(a, at) + this.str(b, bt);
+  }
+
+  // ---------- pins ----------
+
+  pinName(n: number): string {
+    return this.profile.pinByNum.get(n) ?? String(n);
+  }
+
+  /** Board pin id for an Arduino pin number. The Pico's on-board LED is a virtual pin. */
+  pin(n: number): string {
+    const id = this.profile.pinByNum.get(n);
+    if (id) return id;
+    if (this.profile.builtin && n === this.profile.builtin.num) return '@LED';
+    this.fail(`Pin ${n} does not exist on the ${this.profile.board.name}.`);
+  }
+
+  state(id: string): PinState {
+    let s = this.pins.get(id);
+    if (!s) {
+      s = { mode: 'INPUT', value: 0, pwm: null, tone: 0, toneEnd: 0 };
+      this.pins.set(id, s);
+    }
+    return s;
+  }
+
+  private onPin(id: string) {
+    return this.wiring.filter((w) => w.pin === id).map((w) => ({ w, part: this.parts.find((p) => p.uid === w.part)! })).filter((x) => x.part);
+  }
+
+  pinMode(n: number, mode: number) {
+    const id = this.pin(n);
+    const m = MODES[mode];
+    if (!m) this.fail(`Unknown pin mode ${mode}. Use INPUT, OUTPUT or INPUT_PULLUP.`);
+    const pinDef = this.profile.board.pins.find((p) => p.id === id);
+    if (m === 'OUTPUT' && pinDef && !pinDef.functions.includes('digital')) this.fail(`${id} can only be an input: it cannot be set to OUTPUT.`);
+    if (m === 'INPUT_PULLUP' && pinDef?.noPullup) this.note(`nopull:${id}`, `${id} has no internal pull-up resistor: INPUT_PULLUP does nothing there. Add an external resistor.`);
+    const s = this.state(id);
+    s.mode = m;
+  }
+
+  digitalWrite(n: number, v: number) {
+    const id = this.pin(n);
+    const s = this.state(id);
+    s.pwm = null;
+    s.value = v ? 1 : 0;
+    if (s.mode !== 'OUTPUT' && id !== '@LED') {
+      if (this.profile.avr && s.value) s.mode = 'INPUT_PULLUP';
+      this.note(`nomode:${id}`, `digitalWrite on ${id} without pinMode(${id === '@LED' ? 'LED_BUILTIN' : n}, OUTPUT). The pin is still an input, so an LED on it stays dark or very dim.`);
+    }
+  }
+
+  /** What a digital input reads, from the wiring and the UI. */
+  digitalRead(n: number): number {
+    const id = this.pin(n);
+    const s = this.state(id);
+    if (s.mode === 'OUTPUT') return s.value;
+    if (this.io) {
+      const r = this.io.read(id);
+      if (r.floating) {
+        this.note(`float:${id}`, `${id} is an INPUT that nothing drives: it "floats" and reads random values. Use INPUT_PULLUP or add a pull-up/pull-down resistor.`);
+        return Math.random() < 0.5 ? 0 : 1;
+      }
+      const logic = this.profile.board.logicVoltage;
+      return r.v > logic * 0.5 ? 1 : 0;
+    }
+    for (const { w, part } of this.onPin(id)) {
+      if (part.def.id === 'button' && w.partPin === 'signal') {
+        if (this.pressed.has(part.uid)) return 0;
+      }
+      if (part.def.id === 'potentiometer' && w.partPin === 'wiper') return (this.knob.get(part.uid) ?? 0.5) > 0.5 ? 1 : 0;
+      if (part.def.id === 'dht22' || part.def.id === 'bme280') return 1;
+    }
+    if (s.mode === 'INPUT_PULLUP' && !this.profile.board.pins.find((p) => p.id === id)?.noPullup) return 1;
+    if (s.mode === 'INPUT_PULLDOWN') return 0;
+    const wired = this.onPin(id).length > 0;
+    this.note(`float:${id}`, wired
+      ? `${id} is an INPUT without a pull-up: when the button is not pressed, the pin "floats" and reads random values. Use INPUT_PULLUP.`
+      : `Nothing is connected to ${id}, so it reads random values ("floating").`);
+    return Math.random() < 0.5 ? 0 : 1;
+  }
+
+  analogRead(n: number): number {
+    let id = this.pin(n);
+    const p = this.profile;
+    if (!p.adcPins.has(id)) {
+      // On AVR boards analogRead(0) means A0.
+      const alt = p.avr ? p.pinByNum.get((p.constants.A0 ?? 0) + n) : undefined;
+      if (alt && p.adcPins.has(alt)) id = alt;
+      else this.fail(`${id} cannot read analog values. Use an analog pin such as ${[...p.adcPins][0] ?? '(none on this board)'}.`);
+    }
+    if (this.io) {
+      const r = this.io.read(id);
+      if (r.floating) {
+        this.note(`afloat:${id}`, `Nothing drives ${id}, so analogRead() returns random numbers.`);
+        return Math.round(p.adcMax * (0.3 + Math.random() * 0.4));
+      }
+      const ref = this.profile.board.logicVoltage;
+      return Math.max(0, Math.min(p.adcMax, Math.round((r.v / ref) * p.adcMax)));
+    }
+    for (const { w, part } of this.onPin(id)) {
+      if (part.def.id === 'potentiometer' && w.partPin === 'wiper') return Math.round((this.knob.get(part.uid) ?? 0.5) * p.adcMax);
+      if (part.def.id === 'button' && w.partPin === 'signal') {
+        if (this.pressed.has(part.uid)) return 0;
+        return this.state(id).mode === 'INPUT_PULLUP' ? p.adcMax : Math.round(Math.random() * p.adcMax);
+      }
+    }
+    const s = this.state(id);
+    if (s.mode === 'OUTPUT') return s.value ? p.adcMax : 0;
+    this.note(`afloat:${id}`, `Nothing is connected to ${id}, so analogRead() returns random numbers.`);
+    return Math.round(p.adcMax * (0.3 + Math.random() * 0.4));
+  }
+
+  analogWrite(n: number, v: number) {
+    const id = this.pin(n);
+    const s = this.state(id);
+    const duty = Math.max(0, Math.min(255, Math.round(v)));
+    const pinDef = this.profile.board.pins.find((p) => p.id === id);
+    if (id !== '@LED' && pinDef && !pinDef.functions.includes('pwm')) {
+      this.note(`nopwm:${id}`, `${id} cannot make PWM: analogWrite() only switches it fully on (128 or more) or off. Use a PWM pin.`);
+      s.pwm = null;
+      s.value = duty >= 128 ? 1 : 0;
+    } else {
+      s.pwm = duty;
+      s.value = duty > 0 ? 1 : 0;
+    }
+    // analogWrite() makes the pin an output by itself, as on a real board.
+    s.mode = 'OUTPUT';
+  }
+
+  /** 0..1 drive level of a pin, for LEDs. */
+  level(id: string): number {
+    const s = this.pins.get(id);
+    if (!s) return 0;
+    if (s.mode === 'OUTPUT') return s.pwm !== null ? s.pwm / 255 : s.value;
+    if (s.mode === 'INPUT_PULLUP' && s.value) return 0.06; // pull-up makes an LED glow faintly
+    return 0;
+  }
+
+  tone(n: number, freq: number, dur?: number) {
+    const s = this.state(this.pin(n));
+    s.tone = Math.max(0, freq);
+    s.toneEnd = dur ? this.now + dur : 0;
+    s.mode = 'OUTPUT';
+  }
+
+  noTone(n: number) {
+    const s = this.state(this.pin(n));
+    s.tone = 0;
+  }
+
+  /** Called by the scheduler as time passes. */
+  update() {
+    for (const s of this.pins.values()) if (s.tone && s.toneEnd && this.now >= s.toneEnd) s.tone = 0;
+  }
+
+  // ---------- time ----------
+
+  millis(): number {
+    return this.w(Math.floor(this.now), 32, false);
+  }
+
+  micros(): number {
+    return this.w(Math.floor(this.now * 1000), 32, false);
+  }
+
+  *delay(ms: number): Generator<number, void, unknown> {
+    if (ms > 0) yield ms;
+    this.update();
+  }
+
+  *delayUs(us: number): Generator<number, void, unknown> {
+    if (us > 0) yield us / 1000;
+  }
+
+  // ---------- maths ----------
+
+  map(x: number, a: number, b: number, c: number, d: number): number {
+    if (b === a) this.fail('map(): the "from" range is empty (fromLow equals fromHigh).');
+    return Math.trunc(((x - a) * (d - c)) / (b - a) + c);
+  }
+
+  constrain(x: number, lo: number, hi: number): number {
+    return x < lo ? lo : x > hi ? hi : x;
+  }
+
+  random(a: number, b?: number): number {
+    const [lo, hi] = b === undefined ? [0, a] : [a, b];
+    if (hi <= lo) return lo;
+    return lo + Math.floor(Math.random() * (hi - lo));
+  }
+
+  // ---------- Serial ----------
+
+  private write(port: string, text: string) {
+    if (port === 'Serial' && !this.serialBegun) {
+      this.note('nobegin', 'Serial.print() before Serial.begin(): on a real board nothing would be sent. Add Serial.begin(9600); in setup().');
+      return;
+    }
+    this.serialOut += port === 'Serial' ? text : `[${port}] ${text}`;
+    if (this.serialOut.length > SERIAL_LIMIT) this.serialOut = this.serialOut.slice(-SERIAL_LIMIT * 0.8);
+  }
+
+  serial(port: string, method: string, args: unknown[], tags: TypeTag[]): unknown {
+    switch (method) {
+      case 'begin':
+        if (port === 'Serial') {
+          this.serialBegun = true;
+          this.baud = Number(args[0]) || 9600;
+        }
+        return undefined;
+      case 'end':
+        if (port === 'Serial') this.serialBegun = false;
+        return undefined;
+      case 'print':
+      case 'println':
+      case 'write': {
+        let text = '';
+        if (args.length) text = method === 'write' && tags[0] !== 's' ? String.fromCharCode(Number(args[0])) : this.str(args[0], tags[0], args[1] as number | undefined);
+        if (method === 'println') text += '\n';
+        this.write(port, text);
+        return text.length;
+      }
+      case 'available':
+        return port === 'Serial' ? this.serialIn.length : 0;
+      case 'read':
+        return port === 'Serial' && this.serialIn.length ? this.serialIn.shift()! : -1;
+      case 'peek':
+        return port === 'Serial' && this.serialIn.length ? this.serialIn[0] : -1;
+      case 'parseInt':
+      case 'parseFloat': {
+        if (port !== 'Serial') return 0;
+        while (this.serialIn.length && !/[-\d.]/.test(String.fromCharCode(this.serialIn[0]))) this.serialIn.shift();
+        let s = '';
+        while (this.serialIn.length && /[-\d.]/.test(String.fromCharCode(this.serialIn[0]))) s += String.fromCharCode(this.serialIn.shift()!);
+        const v = method === 'parseInt' ? parseInt(s, 10) : parseFloat(s);
+        return Number.isNaN(v) ? 0 : v;
+      }
+      case 'readString':
+      case 'readStringUntil': {
+        if (port !== 'Serial') return '';
+        const stop = method === 'readStringUntil' ? Number(args[0]) : -1;
+        let s = '';
+        while (this.serialIn.length) {
+          const c = this.serialIn.shift()!;
+          if (c === stop) break;
+          s += String.fromCharCode(c);
+        }
+        return s;
+      }
+      case 'flush':
+      case 'setTimeout':
+        return undefined;
+      default:
+        this.fail(`${port}.${method}() is not available in the simulator.`);
+    }
+  }
+
+  // ---------- objects ----------
+
+  make(cls: string, args: unknown[]): unknown {
+    if (cls === 'Servo') {
+      const s = new ServoObj();
+      this.servos.push(s);
+      return s;
+    }
+    if (cls === 'DHT') return new DhtObj(args[0] === undefined ? null : this.pin(Number(args[0])), Number(args[1] ?? 22));
+    if (cls === 'Adafruit_BME280') return new BmeObj();
+    if (cls === 'Adafruit_SSD1306') {
+      const o = new OledObj(Number(args[0] ?? 128), Number(args[1] ?? 64));
+      this.oleds.push(o);
+      return o;
+    }
+    this.fail(`${cls} objects are not available in the simulator.`);
+  }
+
+  /** Method call on a Servo, DHT or BME280 object. */
+  obj(o: unknown, method: string, args: unknown[], tags: TypeTag[] = []): unknown {
+    if (o instanceof OledObj) return this.oled(o, method, args, tags);
+    if (o instanceof ServoObj) {
+      switch (method) {
+        case 'attach': {
+          const id = this.pin(Number(args[0]));
+          const pinDef = this.profile.board.pins.find((p) => p.id === id);
+          if (pinDef && !pinDef.functions.includes('pwm')) this.note(`servo:${id}`, `${id} is not a PWM pin. The Servo library may still work on some boards, but a PWM pin is safer.`);
+          o.pin = id;
+          this.state(id).mode = 'OUTPUT';
+          return 1;
+        }
+        case 'detach':
+          o.pin = null;
+          return undefined;
+        case 'write': {
+          const v = Number(args[0]);
+          o.angle = v > 200 ? Math.round(((v - 544) / (2400 - 544)) * 180) : v;
+          o.angle = Math.max(0, Math.min(180, Math.round(o.angle)));
+          return undefined;
+        }
+        case 'writeMicroseconds':
+          o.angle = Math.max(0, Math.min(180, Math.round(((Number(args[0]) - 544) / (2400 - 544)) * 180)));
+          return undefined;
+        case 'read':
+          return o.angle;
+        case 'attached':
+          return o.pin ? 1 : 0;
+      }
+    }
+    if (o instanceof DhtObj) {
+      let env: { temp: number; hum: number } | null;
+      if (this.io) {
+        const r = o.pin ? this.io.dht(o.pin) : null;
+        if (r === 'unpowered') this.note(`dhtpow:${o.pin}`, 'The DHT22 has no power: connect its VCC to 5V or 3V3 and its GND to GND.');
+        env = r === 'unpowered' ? null : r;
+      } else {
+        const part = o.pin ? this.onPin(o.pin).find((x) => x.part.def.id === 'dht22') : undefined;
+        env = part ? this.env.get(part.part.uid) ?? { temp: 22.5, hum: 45, pressure: 101325 } : null;
+      }
+      switch (method) {
+        case 'begin':
+          o.started = true;
+          return undefined;
+        case 'readTemperature':
+          if (!env) {
+            this.note(`dht:${o.pin}`, `No DHT22 is wired to ${o.pin ?? 'that pin'}: readings are NaN ("not a number").`);
+            return NaN;
+          }
+          return args[0] ? env.temp * 1.8 + 32 : env.temp;
+        case 'readHumidity':
+          return env ? env.hum : NaN;
+        case 'computeHeatIndex':
+          return Number(args[0]);
+      }
+    }
+    if (o instanceof BmeObj) {
+      switch (method) {
+        case 'begin': {
+          o.address = args.length ? Number(args[0]) : 0x77;
+          const dev = this.i2cEnv(o.address);
+          o.found = Boolean(dev);
+          if (!dev) this.note(`bme:${o.address}`, `bme.begin(0x${o.address.toString(16)}) found no BME280 at that address. Check the wiring and the address (0x76 or 0x77).`);
+          return o.found ? 1 : 0;
+        }
+        case 'readTemperature':
+        case 'readHumidity':
+        case 'readPressure':
+        case 'readAltitude': {
+          const env = this.i2cEnv(o.address);
+          if (!env) return NaN;
+          if (method === 'readTemperature') return env.temp;
+          if (method === 'readHumidity') return env.hum;
+          if (method === 'readPressure') return env.pressure;
+          const sea = Number(args[0] ?? 1013.25);
+          return 44330 * (1 - Math.pow(env.pressure / 100 / sea, 0.1903));
+        }
+      }
+    }
+    this.fail(`.${method}() is not available here in the simulator.`);
+  }
+
+  /** Environment of the I2C device at this address, from the circuit (Studio) or the wiring. */
+  i2cEnv(address: number): { temp: number; hum: number; pressure: number } | null {
+    if (this.io) return this.io.i2c(address);
+    const dev = this.i2cDevice(address);
+    return dev ? this.env.get(dev.uid) ?? { temp: 21.8, hum: 48, pressure: 101325 } : null;
+  }
+
+  /** Any device answering at an I2C address. */
+  i2cAny(address: number): boolean {
+    if (this.io) return this.io.i2cPresent(address);
+    return Boolean(this.i2cDevice(address));
+  }
+
+  private oled(o: OledObj, method: string, args: unknown[], tags: TypeTag[]): unknown {
+    const n = (i: number, d = 0) => (args[i] === undefined ? d : Number(args[i]));
+    switch (method) {
+      case 'begin': {
+        o.address = n(1, 0x3c);
+        o.started = this.i2cAny(o.address);
+        if (!o.started) this.note(`oled:${o.address}`, `display.begin() found no OLED at 0x${o.address.toString(16)}. Check VCC, GND, SDA and SCL (and the address: 0x3C or 0x3D).`);
+        return o.started ? 1 : 0;
+      }
+      case 'clearDisplay':
+        o.pending = [];
+        return undefined;
+      case 'display':
+        o.shown = [...o.pending];
+        return undefined;
+      case 'setTextSize':
+        o.size = Math.max(1, Math.round(n(0, 1)));
+        return undefined;
+      case 'setTextColor':
+        o.color = n(0, 1);
+        return undefined;
+      case 'setCursor':
+        o.cx = n(0);
+        o.cy = n(1);
+        return undefined;
+      case 'print':
+      case 'println': {
+        let text = args.length ? this.str(args[0], tags[0] ?? 'i', args[1] as number | undefined) : '';
+        if (method === 'println') text += '\n';
+        const lines = text.split('\n');
+        lines.forEach((line, i) => {
+          if (line) {
+            o.pending.push({ k: 'text', x: o.cx, y: o.cy, size: o.size, color: o.color, text: line });
+            o.cx += line.length * 6 * o.size;
+          }
+          if (i < lines.length - 1) {
+            o.cx = 0;
+            o.cy += 8 * o.size;
+          }
+        });
+        if (o.pending.length > 400) o.pending = o.pending.slice(-400);
+        return text.length;
+      }
+      case 'drawPixel':
+        o.pending.push({ k: 'pixel', x: n(0), y: n(1), color: n(2, 1) });
+        return undefined;
+      case 'drawLine':
+        o.pending.push({ k: 'line', x0: n(0), y0: n(1), x1: n(2), y1: n(3), color: n(4, 1) });
+        return undefined;
+      case 'drawFastHLine':
+        o.pending.push({ k: 'line', x0: n(0), y0: n(1), x1: n(0) + n(2), y1: n(1), color: n(3, 1) });
+        return undefined;
+      case 'drawFastVLine':
+        o.pending.push({ k: 'line', x0: n(0), y0: n(1), x1: n(0), y1: n(1) + n(2), color: n(3, 1) });
+        return undefined;
+      case 'drawRect':
+      case 'fillRect':
+        o.pending.push({ k: 'rect', x: n(0), y: n(1), w: n(2), h: n(3), color: n(4, 1), fill: method === 'fillRect' });
+        return undefined;
+      case 'drawCircle':
+      case 'fillCircle':
+        o.pending.push({ k: 'circle', x: n(0), y: n(1), r: n(2), color: n(3, 1), fill: method === 'fillCircle' });
+        return undefined;
+      case 'width':
+        return o.w;
+      case 'height':
+        return o.h;
+      case 'invertDisplay':
+      case 'dim':
+      case 'cp437':
+      case 'setTextWrap':
+      case 'setRotation':
+        return undefined;
+      default:
+        this.fail(`display.${method}() is not available in the simulator.`);
+    }
+  }
+
+  /** pulseIn(): waits for the pulse and returns its length in µs (HC-SR04 echo), or 0 on timeout. */
+  *pulseIn(n: number, _level: number, timeoutUs = 1000000): Generator<number, number, unknown> {
+    const id = this.pin(n);
+    const cm = this.io ? this.io.echo(id) : null;
+    if (cm === null) {
+      this.note(`pulse:${id}`, `pulseIn() on ${id} got no pulse: is an HC-SR04 ECHO wired there, and powered from 5V?`);
+      yield timeoutUs / 1000;
+      return 0;
+    }
+    const us = Math.round(cm * 58.3);
+    yield us / 1000;
+    return us;
+  }
+
+  i2cDevice(address: number): PlacedPart | undefined {
+    return this.parts.find((p) => p.def.i2c && (p.props.i2cAddress ?? p.def.i2c.addresses[0]) === address && this.wiring.some((w) => w.part === p.uid && w.partPin === 'sda'));
+  }
+
+  private wireTarget = 0;
+
+  wire(port: string, method: string, args: unknown[]): unknown {
+    switch (method) {
+      case 'begin':
+      case 'setSDA':
+      case 'setSCL':
+      case 'setClock':
+      case 'setPins':
+        return undefined;
+      case 'beginTransmission':
+        this.wireTarget = Number(args[0]);
+        return undefined;
+      case 'write':
+        return 1;
+      case 'endTransmission':
+        return this.i2cAny(this.wireTarget) ? 0 : 2;
+      case 'requestFrom':
+        return this.i2cAny(Number(args[0])) ? Number(args[1] ?? 0) : 0;
+      case 'available':
+        return 0;
+      case 'read':
+        return -1;
+      default:
+        this.fail(`${port}.${method}() is not available in the simulator.`);
+    }
+  }
+
+  /** String methods. */
+  strm(s: string, method: string, args: unknown[]): unknown {
+    switch (method) {
+      case 'length':
+        return s.length;
+      case 'toInt':
+        return parseInt(s, 10) || 0;
+      case 'toFloat':
+        return parseFloat(s) || 0;
+      case 'indexOf':
+        return s.indexOf(typeof args[0] === 'number' ? String.fromCharCode(args[0]) : String(args[0]), Number(args[1] ?? 0));
+      case 'substring':
+        return s.substring(Number(args[0]), args[1] === undefined ? undefined : Number(args[1]));
+      case 'charAt':
+        return s.charCodeAt(Number(args[0])) || 0;
+      case 'equals':
+        return s === String(args[0]) ? 1 : 0;
+      case 'equalsIgnoreCase':
+        return s.toLowerCase() === String(args[0]).toLowerCase() ? 1 : 0;
+      case 'startsWith':
+        return s.startsWith(String(args[0])) ? 1 : 0;
+      case 'endsWith':
+        return s.endsWith(String(args[0])) ? 1 : 0;
+      case 'toUpperCase':
+        return s.toUpperCase();
+      case 'toLowerCase':
+        return s.toLowerCase();
+      case 'trim':
+        return s.trim();
+      case 'c_str':
+        return s;
+      default:
+        this.fail(`String.${method}() is not available in the simulator.`);
+    }
+  }
+
+  /** What each part shows right now, for the UI. */
+  partState(part: PlacedPart): { level?: number; angle?: number; on?: boolean; tone?: number } {
+    const pinOf = (pp: string) => this.wiring.find((w) => w.part === part.uid && w.partPin === pp)?.pin;
+    switch (part.def.id) {
+      case 'led': {
+        const a = pinOf('anode');
+        const c = pinOf('cathode');
+        if (!a || !c) return { level: 0 };
+        return { level: this.level(a) };
+      }
+      case 'buzzer': {
+        const p = pinOf('signal');
+        const s = p ? this.pins.get(p) : undefined;
+        if (!s || s.mode !== 'OUTPUT') return { on: false, tone: 0 };
+        return { on: Boolean(s.tone || s.value), tone: s.tone || (s.value ? 2300 : 0) };
+      }
+      case 'servo': {
+        const p = pinOf('signal');
+        const s = this.servos.find((x) => x.pin && x.pin === p);
+        return { angle: s ? s.angle : undefined };
+      }
+      case 'relay': {
+        const p = pinOf('in');
+        const s = p ? this.pins.get(p) : undefined;
+        return { on: Boolean(s && s.mode === 'OUTPUT' && s.value === 0) };
+      }
+      default:
+        return {};
+    }
+  }
+}

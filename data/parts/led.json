@@ -1,0 +1,35 @@
+{
+  "id": "led",
+  "name": "LED",
+  "shortName": "LED",
+  "icon": "💡",
+  "prefix": "LED",
+  "description": "A single 5 mm LED with a series resistor. The long leg (anode) goes to the pin.",
+  "sources": [
+    "https://learn.sparkfun.com/tutorials/light-emitting-diodes-leds/all"
+  ],
+  "supply": null,
+  "resistor": {
+    "forwardVoltage": 2,
+    "options": [
+      0,
+      100,
+      220,
+      330,
+      1000
+    ],
+    "default": 220
+  },
+  "pins": [
+    {
+      "id": "anode",
+      "label": "Anode (+, long leg) via resistor",
+      "role": "drive"
+    },
+    {
+      "id": "cathode",
+      "label": "Cathode (-, short leg)",
+      "role": "gnd"
+    }
+  ]
+}

@@ -1,0 +1,794 @@
+// DC circuit simulator for the Project Studio.
+// Modified nodal analysis with Newton-Raphson iterations, like SPICE, with Norton models for sources,
+// exponential models for diodes and LEDs, Ebers-Moll for BJTs and a square-law model for the MOSFET.
+// Wires are tiny resistors, so the current in every wire is known (for the flow animation).
+import type { Board } from '../engine';
+import { LED_VF, compDef } from './library';
+import { refKey, type StudioProject, type TermRef } from './project';
+
+const VT = 0.025852;
+const GMIN = 1e-12;
+const R_WIRE = 0.01;
+const OPEN = 1e9;
+const CLOSED = 0.05;
+
+export interface PinDrive {
+  mode: 'INPUT' | 'OUTPUT' | 'INPUT_PULLUP' | 'INPUT_PULLDOWN';
+  /** Output level 0..1 (PWM is averaged). */
+  level: number;
+}
+
+export interface BoardDrive {
+  /** USB connected: the 5V and 3V3 pins are live and pins can be driven. */
+  powered: boolean;
+  pins: Map<string, PinDrive>;
+}
+
+export interface SolveInput {
+  project: StudioProject;
+  board: Board;
+  drive: BoardDrive;
+  /** Push buttons held down. */
+  pressed: Set<string>;
+  /** LEDs that burnt out earlier (they no longer conduct). */
+  burnt: Set<string>;
+  /** Relays switched on in the last solve (relays keep their state a little: hysteresis). */
+  relaysOn: Set<string>;
+  /** Previous node voltages by node key, to start from (faster, smoother). */
+  guess?: Map<string, number>;
+}
+
+export interface PartResult {
+  /** Main current in amps (LED, motor, coil, collector...). */
+  i?: number;
+  /** Voltage across the part (main pair of terminals). */
+  v?: number;
+  brightness?: number;
+  rgb?: [number, number, number];
+  speed?: number;
+  on?: boolean;
+  powered?: boolean;
+  region?: 'off' | 'active' | 'saturated' | 'on';
+  ib?: number;
+  power?: number;
+  overcurrent?: boolean;
+}
+
+export interface PinResult {
+  v: number;
+  /** Current out of the pin into the circuit (A). */
+  i: number;
+  floating: boolean;
+}
+
+export interface SolveResult {
+  converged: boolean;
+  /** Voltage of any terminal. */
+  termV: (r: TermRef) => number;
+  /** Node voltages by node key (to seed the next solve). */
+  voltages: Map<string, number>;
+  parts: Record<string, PartResult>;
+  pins: Record<string, PinResult>;
+  /** Current along each wire from end a to end b (A). */
+  wires: Record<string, number>;
+  /** Current drawn from each source: 'pin:5V', 'pin:3V3', battery part ids. */
+  sources: Record<string, number>;
+  /** Relays that are on after this solve. */
+  relaysOn: Set<string>;
+  /** Terminal keys that share a net (connected by wires), for checks. */
+  netOf: (r: TermRef) => number;
+}
+
+// ---------- elements ----------
+
+type Elem =
+  | { k: 'R'; a: number; b: number; g: number; tag?: string }
+  | { k: 'S'; p: number; n: number; v: number; g: number; tag: string }
+  | { k: 'D'; a: number; c: number; is: number; nvt: number; vcrit: number; vd: number; tag: string }
+  | { k: 'Q'; c: number; b: number; e: number; pnp: boolean; beta: number; vbe: number; vbc: number; tag: string }
+  | { k: 'M'; d: number; g: number; s: number; vth: number; kp: number; tag: string };
+
+const diodeParams = (vf: number, n: number, atAmps = 0.01) => {
+  const nvt = n * VT;
+  const is = atAmps / Math.exp(vf / nvt);
+  return { is, nvt, vcrit: nvt * Math.log(nvt / (Math.SQRT2 * is)) };
+};
+
+/** SPICE junction voltage limiting, so exponentials do not explode between iterations. */
+function pnjlim(vnew: number, vold: number, vt: number, vcrit: number): number {
+  if (vnew > vcrit && Math.abs(vnew - vold) > 2 * vt) {
+    if (vold > 0) {
+      const arg = 1 + (vnew - vold) / vt;
+      return arg > 0 ? vold + vt * Math.log(arg) : vcrit;
+    }
+    return vt * Math.log(Math.max(vnew / vt, 1e-30));
+  }
+  return vnew;
+}
+
+const ex = (x: number) => Math.exp(Math.min(x, 80));
+
+export function solve(input: SolveInput): SolveResult {
+  const { project, board, drive, pressed, burnt } = input;
+  const nodes = new Map<string, number>(); // node key -> index (0 = ground)
+  const keys: string[] = ['gnd'];
+  const node = (key: string): number => {
+    let i = nodes.get(key);
+    if (i === undefined) {
+      i = keys.length;
+      keys.push(key);
+      nodes.set(key, i);
+    }
+    return i;
+  };
+  const pinById = new Map(board.pins.map((p) => [p.id, p]));
+  const T = (r: TermRef): number => {
+    if ('pin' in r) {
+      const p = pinById.get(r.pin);
+      if (p?.functions.includes('gnd')) return 0;
+      return node(`pin:${r.pin}`);
+    }
+    return node(`${r.part}.${r.term}`);
+  };
+  const t = (part: string, term: string) => T({ part, term });
+  const elems: Elem[] = [];
+  const R = (a: number, b: number, ohms: number, tag?: string) => elems.push({ k: 'R', a, b, g: 1 / Math.max(ohms, 1e-4), tag });
+  const S = (p: number, n: number, v: number, ohms: number, tag: string) => elems.push({ k: 'S', p, n, v, g: 1 / ohms, tag });
+  const D = (a: number, c: number, vf: number, n: number, tag: string) => {
+    const dp = diodeParams(vf, n);
+    elems.push({ k: 'D', a, c, ...dp, vd: 0, tag });
+  };
+
+  // Wires
+  for (const w of project.wires) R(T(w.a), T(w.b), R_WIRE, `wire:${w.id}`);
+
+  // Board pins
+  const logic = board.logicVoltage;
+  if (drive.powered) {
+    for (const p of board.pins) {
+      if (p.functions.includes('gnd')) continue;
+      const n = node(`pin:${p.id}`);
+      if (p.functions.includes('power-5v')) S(n, 0, p.voltage ?? 5, 0.1, `pin:${p.id}`);
+      else if (p.functions.includes('power-3v3')) S(n, 0, 3.3, 0.4, `pin:${p.id}`);
+      else if (p.functions.includes('power')) S(n, 0, p.voltage ?? logic, 0.2, `pin:${p.id}`);
+      else {
+        const d = drive.pins.get(p.id);
+        if (!d) continue;
+        if (d.mode === 'OUTPUT') S(n, 0, d.level * logic, 25, `pin:${p.id}`);
+        else if (d.mode === 'INPUT_PULLUP' && !p.noPullup) S(n, 0, logic, 35000, `pin:${p.id}`);
+        else if (d.mode === 'INPUT_PULLDOWN') R(n, 0, 35000, `pin:${p.id}`);
+      }
+    }
+  }
+
+  // Parts
+  const relayCoil = new Map<string, string>();
+  for (const part of project.parts) {
+    const id = part.id;
+    const P = part.props;
+    switch (part.type) {
+      case 'resistor':
+        R(t(id, 'a'), t(id, 'b'), Number(P.ohms), id);
+        break;
+      case 'diode':
+        D(t(id, 'a'), t(id, 'k'), 0.72, 1.8, id);
+        break;
+      case 'capacitor':
+        R(t(id, 'p'), t(id, 'n'), OPEN, id);
+        break;
+      case 'led':
+        if (burnt.has(id)) R(t(id, 'a'), t(id, 'k'), OPEN, id);
+        else {
+          // LED with a little internal resistance
+          const mid = node(`${id}#mid`);
+          D(t(id, 'a'), mid, LED_VF[String(P.color)] ?? 2, 2, id);
+          R(mid, t(id, 'k'), 6);
+        }
+        break;
+      case 'rgbled':
+        if (burnt.has(id)) break;
+        for (const [term, vf] of [['r', 1.9], ['g', 2.1], ['b', 3.0]] as const) {
+          const mid = node(`${id}#${term}`);
+          D(t(id, term), mid, vf, 2, `${id}:${term}`);
+          R(mid, t(id, 'k'), 8);
+        }
+        break;
+      case 'button':
+        R(t(id, 'a'), t(id, 'b'), pressed.has(id) ? CLOSED : OPEN, id);
+        break;
+      case 'switch':
+        R(t(id, 'com'), t(id, 'a'), P.pos === 'a' ? CLOSED : OPEN, `${id}:a`);
+        R(t(id, 'com'), t(id, 'b'), P.pos === 'b' ? CLOSED : OPEN, `${id}:b`);
+        break;
+      case 'pot': {
+        const r = Number(P.ohms);
+        const pos = Number(P.pos);
+        R(t(id, 'a'), t(id, 'w'), r * (1 - pos) + 1, `${id}:aw`);
+        R(t(id, 'w'), t(id, 'b'), r * pos + 1, `${id}:wb`);
+        break;
+      }
+      case 'ldr':
+        R(t(id, 'a'), t(id, 'b'), 10 ** (6 - 3 * Number(P.light)), id);
+        break;
+      case 'npn':
+      case 'pnp':
+        elems.push({ k: 'Q', c: t(id, 'c'), b: t(id, 'b'), e: t(id, 'e'), pnp: part.type === 'pnp', beta: Number(P.beta) || 150, vbe: 0, vbc: 0, tag: id });
+        break;
+      case 'nmos':
+        elems.push({ k: 'M', d: t(id, 'd'), g: t(id, 'g'), s: t(id, 's'), vth: 1.8, kp: 8, tag: id });
+        D(t(id, 's'), t(id, 'd'), 0.8, 1.5, `${id}:body`);
+        R(t(id, 'g'), t(id, 's'), 1e10);
+        break;
+      case 'motor':
+        R(t(id, 'a'), t(id, 'b'), Number(P.volts) / 0.25, id);
+        break;
+      case 'buzzer':
+        R(t(id, 'p'), t(id, 'n'), 150, id);
+        break;
+      case 'servo':
+        R(t(id, 'vcc'), t(id, 'gnd'), 50, id);
+        R(t(id, 'sig'), t(id, 'gnd'), 1e6);
+        break;
+      case 'relay': {
+        R(t(id, 'c1'), t(id, 'c2'), 70, id);
+        const on = input.relaysOn.has(id);
+        R(t(id, 'com'), t(id, 'no'), on ? CLOSED : OPEN, `${id}:no`);
+        R(t(id, 'com'), t(id, 'nc'), on ? OPEN : CLOSED, `${id}:nc`);
+        relayCoil.set(id, id);
+        break;
+      }
+      case 'battery': {
+        const v = Number(P.volts);
+        S(t(id, 'p'), t(id, 'n'), v, v === 9 ? 1.5 : 0.3, id);
+        break;
+      }
+      case 'ledmod':
+      case 'rgbmod': {
+        const chans: [string, number][] = part.type === 'ledmod' ? [['sig', LED_VF[String(P.color)] ?? 2]] : [['r', 1.9], ['g', 2.1], ['b', 3.0]];
+        for (const [term, vf] of chans) {
+          const m1 = node(`${id}#${term}1`);
+          const m2 = node(`${id}#${term}2`);
+          R(t(id, term), m1, 220);
+          D(m1, m2, vf, 2, part.type === 'ledmod' ? id : `${id}:${term}`);
+          R(m2, t(id, 'gnd'), 6);
+        }
+        break;
+      }
+      case 'btnmod':
+        R(t(id, 'out'), t(id, 'gnd'), 10000, `${id}:pd`);
+        R(t(id, 'vcc'), t(id, 'out'), pressed.has(id) ? CLOSED : OPEN, id);
+        R(t(id, 'vcc'), t(id, 'gnd'), 1e5);
+        break;
+      case 'knobmod': {
+        const pos = Number(P.pos);
+        R(t(id, 'gnd'), t(id, 'out'), 10000 * pos + 1, `${id}:a`);
+        R(t(id, 'out'), t(id, 'vcc'), 10000 * (1 - pos) + 1, `${id}:b`);
+        break;
+      }
+      case 'buzzmod':
+        R(t(id, 'sig'), t(id, 'gnd'), 10000, id);
+        R(t(id, 'vcc'), t(id, 'gnd'), input.relaysOn.has(id) ? 170 : 1e5);
+        break;
+      case 'relaymod': {
+        const on = input.relaysOn.has(id);
+        R(t(id, 'in'), t(id, 'gnd'), 10000, id);
+        R(t(id, 'vcc'), t(id, 'gnd'), on ? 70 : 1e5);
+        R(t(id, 'com'), t(id, 'no'), on ? CLOSED : OPEN, `${id}:no`);
+        R(t(id, 'com'), t(id, 'nc'), on ? OPEN : CLOSED, `${id}:nc`);
+        break;
+      }
+      case 'oled':
+        R(t(id, 'vcc'), t(id, 'gnd'), 300, id);
+        R(t(id, 'sda'), t(id, 'vcc'), 10000);
+        R(t(id, 'scl'), t(id, 'vcc'), 10000);
+        break;
+      case 'hcsr04':
+        R(t(id, 'vcc'), t(id, 'gnd'), 330, id);
+        R(t(id, 'trig'), t(id, 'gnd'), 1e5);
+        R(t(id, 'echo'), t(id, 'gnd'), 1e5);
+        break;
+      case 'dht22':
+        R(t(id, 'vcc'), t(id, 'gnd'), 3300, id);
+        R(t(id, 'data'), t(id, 'vcc'), 10000);
+        break;
+      case 'bme280':
+        R(t(id, 'vcc'), t(id, 'gnd'), 1e5, id);
+        R(t(id, 'sda'), t(id, 'vcc'), 10000);
+        R(t(id, 'scl'), t(id, 'vcc'), 10000);
+        break;
+    }
+    // Make sure every terminal has a node, even unconnected ones.
+    for (const term of compDef(part.type).terminals) t(id, term.id);
+  }
+
+  const N = keys.length;
+  let v = new Float64Array(N);
+  if (input.guess) keys.forEach((k, i) => (v[i] = input.guess!.get(k) ?? 0));
+  v[0] = 0;
+
+  // ---------- Newton-Raphson ----------
+  const M = N - 1;
+  const A = new Float64Array(M * M);
+  const rhs = new Float64Array(M);
+  let converged = false;
+
+  const stampG = (a: number, b: number, g: number) => {
+    if (a) A[(a - 1) * M + a - 1] += g;
+    if (b) A[(b - 1) * M + b - 1] += g;
+    if (a && b) {
+      A[(a - 1) * M + b - 1] -= g;
+      A[(b - 1) * M + a - 1] -= g;
+    }
+  };
+  /** Current source of `i` amps flowing from node a to node b through the element. */
+  const stampI = (a: number, b: number, i: number) => {
+    if (a) rhs[a - 1] -= i;
+    if (b) rhs[b - 1] += i;
+  };
+  /** Nonlinear element: terminal currents I (into the device) and Jacobian J at linearization point V0. */
+  const stampNL = (terms: number[], I: number[], J: number[][], V0: number[]) => {
+    for (let k = 0; k < terms.length; k++) {
+      const tk = terms[k];
+      if (!tk) continue;
+      let lin = I[k];
+      for (let j = 0; j < terms.length; j++) {
+        lin -= J[k][j] * V0[j];
+        const tj = terms[j];
+        if (tj) A[(tk - 1) * M + tj - 1] += J[k][j];
+      }
+      rhs[tk - 1] -= lin;
+    }
+  };
+
+  const bjt = (q: Elem & { k: 'Q' }, vb: number, vc: number, ve: number) => {
+    const s = q.pnp ? -1 : 1;
+    const is = 1e-14;
+    const vcrit = VT * Math.log(VT / (Math.SQRT2 * is));
+    const rawBe = s * (vb - ve);
+    const rawBc = s * (vb - vc);
+    const vbe = pnjlim(rawBe, q.vbe, VT, vcrit);
+    const vbc = pnjlim(rawBc, q.vbc, VT, vcrit);
+    const limited = Math.abs(vbe - rawBe) > 1e-9 || Math.abs(vbc - rawBc) > 1e-9;
+    q.vbe = vbe;
+    q.vbc = vbc;
+    const ebe = ex(vbe / VT);
+    const ebc = ex(vbc / VT);
+    const bf = q.beta;
+    const br = 1;
+    const ict = is * (ebe - ebc);
+    const ibe = (is / bf) * (ebe - 1);
+    const ibc = (is / br) * (ebc - 1);
+    const gbe = (is / VT) * ebe;
+    const gbc = (is / VT) * ebc;
+    // currents into the device: [C, B, E] in the NPN frame
+    const Ic = ict - ibc;
+    const Ib = ibe + ibc;
+    const Ie = -(ict + ibe);
+    // derivatives with respect to [Vc, Vb, Ve] in the NPN frame
+    const dIct = [gbc, gbe - gbc, -gbe];
+    const dIbe = [0, gbe / bf, -gbe / bf];
+    const dIbc = [-gbc / br, gbc / br, 0];
+    const J = [
+      [dIct[0] - dIbc[0], dIct[1] - dIbc[1], dIct[2] - dIbc[2]],
+      [dIbe[0] + dIbc[0], dIbe[1] + dIbc[1], dIbe[2] + dIbc[2]],
+      [-(dIct[0] + dIbe[0]), -(dIct[1] + dIbe[1]), -(dIct[2] + dIbe[2])],
+    ];
+    // linearization point in the NPN frame: Ve, Vb = Ve + vbe, Vc = Vb - vbc
+    const veN = s * ve;
+    const V0n = [veN + vbe - vbc, veN + vbe, veN];
+    if (!q.pnp) return { I: [Ic, Ib, Ie], J, V0: V0n, limited };
+    // PNP: I(V) = -I'(-V); the Jacobian is the same, the point is mirrored.
+    return { I: [-Ic, -Ib, -Ie], J, V0: V0n.map((x) => -x), limited };
+  };
+
+  const mosfet = (m: Elem & { k: 'M' }, vd: number, vg: number, vs: number) => {
+    // Swap drain and source when reversed; the device is symmetric.
+    const rev = vd < vs;
+    const [D_, S_] = rev ? [vs, vd] : [vd, vs];
+    const vgs = vg - S_;
+    const vds = D_ - S_;
+    const vov = vgs - m.vth;
+    let id = 0;
+    let gm = 0;
+    let gds = 1e-9;
+    if (vov > 0) {
+      if (vds < vov) {
+        id = m.kp * (vov * vds - (vds * vds) / 2);
+        gm = m.kp * vds;
+        gds = m.kp * (vov - vds) + 1e-9;
+      } else {
+        id = (m.kp / 2) * vov * vov;
+        gm = m.kp * vov;
+        gds = 1e-9;
+      }
+    }
+    // currents into the device at [d, g, s] in the swapped frame
+    const If = [id, 0, -id];
+    const Jf = [
+      [gds, gm, -(gm + gds)],
+      [0, 0, 0],
+      [-gds, -gm, gm + gds],
+    ];
+    if (!rev) return { I: If, J: Jf, V0: [vd, vg, vs] };
+    // map back: real drain = swapped source
+    return {
+      I: [If[2], 0, If[0]],
+      J: [
+        [Jf[2][2], Jf[2][1], Jf[2][0]],
+        [0, 0, 0],
+        [Jf[0][2], Jf[0][1], Jf[0][0]],
+      ],
+      V0: [vd, vg, vs],
+    };
+  };
+
+  for (let iter = 0; iter < 200; iter++) {
+    // Set when a junction voltage was limited this round: the answer is not final yet.
+    let limited = false;
+    A.fill(0);
+    rhs.fill(0);
+    for (let i = 1; i < N; i++) A[(i - 1) * M + i - 1] += GMIN;
+    for (const e of elems) {
+      switch (e.k) {
+        case 'R':
+          stampG(e.a, e.b, e.g);
+          break;
+        case 'S':
+          // Norton: conductance g in parallel with a current source pushing v*g from n to p.
+          stampG(e.p, e.n, e.g);
+          stampI(e.n, e.p, e.v * e.g);
+          break;
+        case 'D': {
+          const raw = v[e.a] - v[e.c];
+          const vd = pnjlim(raw, e.vd, e.nvt, e.vcrit);
+          if (Math.abs(vd - raw) > 1e-9) limited = true;
+          e.vd = vd;
+          const ev = ex(vd / e.nvt);
+          const id = e.is * (ev - 1);
+          const gd = (e.is / e.nvt) * ev + GMIN;
+          stampNL([e.a, e.c], [id, -id], [[gd, -gd], [-gd, gd]], [v[e.c] + vd, v[e.c]]);
+          break;
+        }
+        case 'Q': {
+          const r = bjt(e, v[e.b], v[e.c], v[e.e]);
+          if (r.limited) limited = true;
+          stampNL([e.c, e.b, e.e], r.I, r.J, r.V0);
+          break;
+        }
+        case 'M': {
+          const r = mosfet(e, v[e.d], v[e.g], v[e.s]);
+          stampNL([e.d, e.g, e.s], r.I, r.J, r.V0);
+          break;
+        }
+      }
+    }
+    const x = solveLinear(A, rhs, M);
+    if (!x) break;
+    let maxDelta = 0;
+    const nv = new Float64Array(N);
+    for (let i = 1; i < N; i++) {
+      let next = x[i - 1];
+      // damp very large jumps
+      const d = next - v[i];
+      if (Math.abs(d) > 10) next = v[i] + Math.sign(d) * 10;
+      maxDelta = Math.max(maxDelta, Math.abs(next - v[i]));
+      nv[i] = next;
+    }
+    v = nv;
+    if (maxDelta < 1e-6 && iter > 1 && !limited) {
+      converged = true;
+      break;
+    }
+  }
+
+  // ---------- results ----------
+  const voltages = new Map<string, number>();
+  keys.forEach((k, i) => voltages.set(k, v[i]));
+  const termV = (r: TermRef) => {
+    if ('pin' in r && pinById.get(r.pin)?.functions.includes('gnd')) return 0;
+    const i = nodes.get(refKey(r));
+    return i === undefined ? 0 : v[i];
+  };
+
+  const parts: Record<string, PartResult> = {};
+  const wires: Record<string, number> = {};
+  const sources: Record<string, number> = {};
+  const pins: Record<string, PinResult> = {};
+  const diodeI = new Map<string, number>();
+  for (const e of elems) {
+    if (e.k === 'R' && e.tag?.startsWith('wire:')) wires[e.tag.slice(5)] = (v[e.a] - v[e.b]) * e.g;
+    if (e.k === 'S') sources[e.tag] = (e.v - (v[e.p] - v[e.n])) * e.g;
+    if (e.k === 'D') {
+      const vd = v[e.a] - v[e.c];
+      diodeI.set(e.tag, e.is * (ex(vd / e.nvt) - 1));
+    }
+  }
+
+  // Nets (terminals joined by wires) for floating-input detection and checks.
+  const uf = new UnionFind(N);
+  for (const e of elems) if (e.k === 'R' && e.tag?.startsWith('wire:')) uf.union(e.a, e.b);
+  const netLoad = new Map<number, number>();
+  const addLoad = (n: number, g: number) => {
+    const r = uf.find(n);
+    netLoad.set(r, (netLoad.get(r) ?? 0) + g);
+  };
+  for (const e of elems) {
+    if (e.k === 'R' && e.tag?.startsWith('wire:')) continue;
+    if (e.k === 'R') {
+      if (e.g > 1e-7) {
+        addLoad(e.a, e.g);
+        addLoad(e.b, e.g);
+      }
+    } else if (e.k === 'S') {
+      addLoad(e.p, e.g);
+      addLoad(e.n, e.g);
+    } else if (e.k === 'D') {
+      addLoad(e.a, 1e-3);
+      addLoad(e.c, 1e-3);
+    } else if (e.k === 'Q') {
+      for (const n of [e.c, e.b, e.e]) addLoad(n, 1e-3);
+    } else if (e.k === 'M') {
+      addLoad(e.d, 1e-3);
+      addLoad(e.s, 1e-3);
+    }
+  }
+  addLoad(0, 1);
+
+  for (const p of board.pins) {
+    if (p.functions.includes('gnd')) continue;
+    const n = nodes.get(`pin:${p.id}`);
+    if (n === undefined) continue;
+    const src = sources[`pin:${p.id}`];
+    const d = drive.pins.get(p.id);
+    // An input with no pull resistor, on a net where nothing else conducts, "floats".
+    const plainInput = !d || d.mode === 'INPUT';
+    const load = netLoad.get(uf.find(n)) ?? 0;
+    pins[p.id] = { v: v[n], i: src ?? 0, floating: plainInput && load < 1e-7 };
+  }
+
+  const relaysOn = new Set<string>();
+  for (const part of project.parts) {
+    const id = part.id;
+    const P = part.props;
+    const tv = (term: string) => termV({ part: id, term });
+    const res: PartResult = {};
+    switch (part.type) {
+      case 'led': {
+        const i = burnt.has(id) ? 0 : (diodeI.get(id) ?? 0);
+        res.i = i;
+        res.v = tv('a') - tv('k');
+        res.brightness = Math.max(0, Math.min(1, i / 0.015));
+        res.overcurrent = i > 0.04;
+        break;
+      }
+      case 'rgbled': {
+        const c = (k: string) => Math.max(0, Math.min(1, (diodeI.get(`${id}:${k}`) ?? 0) / 0.015));
+        res.rgb = [c('r'), c('g'), c('b')];
+        const imax = Math.max(...['r', 'g', 'b'].map((k) => diodeI.get(`${id}:${k}`) ?? 0));
+        res.i = imax;
+        res.overcurrent = imax > 0.04;
+        break;
+      }
+      case 'diode':
+        res.i = diodeI.get(id) ?? 0;
+        res.v = tv('a') - tv('k');
+        break;
+      case 'resistor':
+        res.v = tv('a') - tv('b');
+        res.i = res.v / Number(P.ohms);
+        res.power = res.v * res.i;
+        break;
+      case 'motor': {
+        const vv = tv('a') - tv('b');
+        res.v = vv;
+        res.i = vv / (Number(P.volts) / 0.25);
+        res.speed = Math.max(-1.3, Math.min(1.3, vv / Number(P.volts)));
+        break;
+      }
+      case 'buzzer': {
+        const vv = tv('p') - tv('n');
+        res.v = vv;
+        res.i = vv / 150;
+        res.on = vv > 2.5;
+        break;
+      }
+      case 'relay': {
+        const i = (tv('c1') - tv('c2')) / 70;
+        res.i = i;
+        const was = input.relaysOn.has(id);
+        res.on = Math.abs(i) > (was ? 0.025 : 0.04);
+        if (res.on) relaysOn.add(id);
+        break;
+      }
+      case 'servo': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv > 4.2;
+        break;
+      }
+      case 'ledmod':
+        res.i = diodeI.get(id) ?? 0;
+        // Module LEDs are bright at a few mA (also from 3.3 V pins).
+        res.brightness = Math.max(0, Math.min(1, res.i / 0.005));
+        break;
+      case 'rgbmod': {
+        const c = (k: string) => Math.max(0, Math.min(1, (diodeI.get(`${id}:${k}`) ?? 0) / 0.005));
+        res.rgb = [c('r'), c('g'), c('b')];
+        break;
+      }
+      case 'btnmod':
+        res.v = tv('out') - tv('gnd');
+        break;
+      case 'knobmod':
+        res.v = tv('out') - tv('gnd');
+        break;
+      case 'buzzmod': {
+        const vcc = tv('vcc') - tv('gnd');
+        res.v = vcc;
+        res.powered = vcc > 3;
+        res.on = res.powered && tv('sig') - tv('gnd') > 1.5;
+        if (res.on) relaysOn.add(id);
+        break;
+      }
+      case 'relaymod': {
+        const vcc = tv('vcc') - tv('gnd');
+        res.v = vcc;
+        res.powered = vcc > 4;
+        res.on = res.powered && tv('in') - tv('gnd') > 2;
+        if (res.on) relaysOn.add(id);
+        break;
+      }
+      case 'oled': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 2.8 && vv <= 5.8;
+        break;
+      }
+      case 'hcsr04': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 4.3 && vv <= 5.6;
+        break;
+      }
+      case 'dht22': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 3 && vv <= 6;
+        break;
+      }
+      case 'bme280': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 1.7 && vv <= 3.8;
+        res.overcurrent = vv > 3.8;
+        break;
+      }
+      case 'npn':
+      case 'pnp': {
+        const s = part.type === 'pnp' ? -1 : 1;
+        const vbe = s * (tv('b') - tv('e'));
+        const vce = s * (tv('c') - tv('e'));
+        const is = 1e-14;
+        const beta = Number(P.beta) || 150;
+        const ebe = ex(vbe / VT);
+        const ebc = ex((s * (tv('b') - tv('c'))) / VT);
+        const ic = is * (ebe - ebc) - is * (ebc - 1);
+        const ib = (is / beta) * (ebe - 1) + is * (ebc - 1);
+        res.i = s * ic;
+        res.ib = s * ib;
+        res.v = vce;
+        res.power = Math.abs(ic * vce);
+        res.region = ic < 1e-5 ? 'off' : vce < 0.3 ? 'saturated' : 'active';
+        break;
+      }
+      case 'nmos': {
+        const vgs = tv('g') - tv('s');
+        const vds = tv('d') - tv('s');
+        const vov = vgs - 1.8;
+        const id = vov <= 0 ? 0 : vds < vov ? 8 * (vov * vds - (vds * vds) / 2) : 4 * vov * vov;
+        res.i = id;
+        res.v = vds;
+        res.power = Math.abs(id * vds);
+        res.region = id < 1e-5 ? 'off' : vds < vov ? 'on' : 'active';
+        break;
+      }
+      case 'battery':
+        res.i = sources[id];
+        res.v = tv('p') - tv('n');
+        break;
+      case 'pot':
+      case 'ldr':
+        res.v = part.type === 'pot' ? tv('w') : tv('a') - tv('b');
+        break;
+    }
+    parts[id] = res;
+  }
+
+  return {
+    converged,
+    termV,
+    voltages,
+    parts,
+    pins,
+    wires,
+    sources,
+    relaysOn,
+    netOf: (r) => {
+      if ('pin' in r && pinById.get(r.pin)?.functions.includes('gnd')) return uf.find(0);
+      const i = nodes.get(refKey(r));
+      return i === undefined ? -1 : uf.find(i);
+    },
+  };
+}
+
+/** Solves A x = b (A is M×M, row-major) with partial pivoting. Returns null if singular. */
+function solveLinear(A: Float64Array, b: Float64Array, M: number): Float64Array | null {
+  const a = A.slice();
+  const x = b.slice();
+  for (let col = 0; col < M; col++) {
+    let piv = col;
+    let best = Math.abs(a[col * M + col]);
+    for (let r = col + 1; r < M; r++) {
+      const val = Math.abs(a[r * M + col]);
+      if (val > best) {
+        best = val;
+        piv = r;
+      }
+    }
+    if (best < 1e-30) return null;
+    if (piv !== col) {
+      for (let c = 0; c < M; c++) {
+        const tmp = a[col * M + c];
+        a[col * M + c] = a[piv * M + c];
+        a[piv * M + c] = tmp;
+      }
+      const tb = x[col];
+      x[col] = x[piv];
+      x[piv] = tb;
+    }
+    const d = a[col * M + col];
+    for (let r = col + 1; r < M; r++) {
+      const f = a[r * M + col] / d;
+      if (!f) continue;
+      for (let c = col; c < M; c++) a[r * M + c] -= f * a[col * M + c];
+      x[r] -= f * x[col];
+    }
+  }
+  for (let r = M - 1; r >= 0; r--) {
+    let s = x[r];
+    for (let c = r + 1; c < M; c++) s -= a[r * M + c] * x[c];
+    x[r] = s / a[r * M + r];
+  }
+  return x;
+}
+
+class UnionFind {
+  p: Int32Array;
+  constructor(n: number) {
+    this.p = Int32Array.from({ length: n }, (_, i) => i);
+  }
+  find(i: number): number {
+    while (this.p[i] !== i) {
+      this.p[i] = this.p[this.p[i]];
+      i = this.p[i];
+    }
+    return i;
+  }
+  union(a: number, b: number) {
+    const ra = this.find(a);
+    const rb = this.find(b);
+    if (ra !== rb) this.p[ra] = rb;
+  }
+}
+
+/** Solves, then re-solves while relays change state (a relay's contacts change the circuit). */
+export function solveSettled(input: SolveInput): SolveResult {
+  let res = solve(input);
+  for (let k = 0; k < 4; k++) {
+    const same = res.relaysOn.size === input.relaysOn.size && [...res.relaysOn].every((r) => input.relaysOn.has(r));
+    if (same) break;
+    input = { ...input, relaysOn: res.relaysOn, guess: res.voltages };
+    res = solve(input);
+  }
+  return res;
+}

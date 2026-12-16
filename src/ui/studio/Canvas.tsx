@@ -1,0 +1,447 @@
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import type { Board } from '../../engine';
+import { compDef, defaultProps } from '../../circuit/library';
+import { refKey, sameRef, WIRE_COLORS, type StudioPart, type StudioProject, type StudioWire, type TermRef } from '../../circuit/project';
+import type { SolveResult } from '../../circuit/solver';
+import { PartGraphic } from './PartGraphics';
+import type { OledOp } from '../../sim/runtime';
+import { bodyBox, pinXY } from '../../circuit/layout';
+
+export type StudioSelection = { kind: 'part'; id: string } | { kind: 'wire'; id: string } | null;
+export interface View {
+  x: number;
+  y: number;
+  k: number;
+}
+
+const GRID = 10;
+
+/** Pointer capture keeps drags going outside the canvas; it can fail (e.g. pointer already released). */
+const capture = (el: Element, id: number) => {
+  try {
+    el.setPointerCapture(id);
+  } catch {
+    /* not critical */
+  }
+};
+const snap = (v: number) => Math.round(v / GRID) * GRID;
+
+/** World position of a part terminal after rotation. */
+export function termOffset(part: StudioPart, term: string): { x: number; y: number } {
+  const t = compDef(part.type).terminals.find((x) => x.id === term)!;
+  const a = (part.rot * Math.PI) / 180;
+  return { x: part.x + t.x * Math.cos(a) - t.y * Math.sin(a), y: part.y + t.x * Math.sin(a) + t.y * Math.cos(a) };
+}
+
+export function termPos(project: StudioProject, board: Board, r: TermRef): { x: number; y: number } | null {
+  if ('pin' in r) {
+    const p = board.pins.find((x) => x.id === r.pin);
+    return p ? pinXY(board, p) : null;
+  }
+  const part = project.parts.find((x) => x.id === r.part);
+  return part ? termOffset(part, r.term) : null;
+}
+
+/** A sensible wire colour: red for +, black for ground, a bright colour for signals. */
+export function autoColor(project: StudioProject, board: Board, a: TermRef, b: TermRef): string {
+  const kind = (r: TermRef) => {
+    if ('pin' in r) {
+      const p = board.pins.find((x) => x.id === r.pin);
+      if (p?.functions.includes('gnd')) return 'gnd';
+      if (p?.functions.includes('power')) return 'pwr';
+      return 'sig';
+    }
+    const part = project.parts.find((x) => x.id === r.part);
+    if (part?.type === 'battery') return r.term === 'p' ? 'pwr' : 'gnd';
+    if (/gnd|^n$|^k$/.test(r.term) && part?.type !== 'led') return r.term === 'gnd' ? 'gnd' : 'sig';
+    return 'sig';
+  };
+  const ka = kind(a);
+  const kb = kind(b);
+  if (ka === 'gnd' || kb === 'gnd') return '#212121';
+  if (ka === 'pwr' || kb === 'pwr') return '#e53935';
+  return WIRE_COLORS[2 + (project.wires.length % 6)];
+}
+
+export function nextId(project: StudioProject, prefix: string): string {
+  let n = 1;
+  while (project.parts.some((p) => p.id === `${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+}
+
+interface Props {
+  project: StudioProject;
+  board: Board;
+  result: SolveResult;
+  pressed: Set<string>;
+  burnt: Set<string>;
+  angles: Record<string, number | undefined>;
+  /** Brightness of the board's own LED (null = board has none). */
+  builtin?: number | null;
+  /** What each OLED part shows while running. */
+  oleds?: Record<string, OledOp[] | null>;
+  running: boolean;
+  mode: 'edit' | 'use';
+  placing: string | null;
+  selection: StudioSelection;
+  view: View;
+  onView: (v: View) => void;
+  onSelect: (s: StudioSelection) => void;
+  onProject: (fn: (p: StudioProject) => StudioProject) => void;
+  onPlaced: () => void;
+  onPress: (id: string, down: boolean) => void;
+}
+
+export function Canvas(props: Props) {
+  const { project, board, result, pressed, burnt, angles, oleds, builtin, running, mode, placing, selection, view, onView, onSelect, onProject, onPlaced, onPress } = props;
+  const svg = useRef<SVGSVGElement>(null);
+  const [wireFrom, setWireFrom] = useState<TermRef | null>(null);
+  const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
+  const drag = useRef<{ kind: 'part'; id: string; dx: number; dy: number; moved: boolean } | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number; moved: boolean } | null>(null);
+
+  const toWorld = (clientX: number, clientY: number) => {
+    const r = svg.current!.getBoundingClientRect();
+    return { x: (clientX - r.left - view.x) / view.k, y: (clientY - r.top - view.y) / view.k };
+  };
+
+  // Wheel zoom around the cursor (the canvas does not scroll the page).
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const cx = e.clientX - r.left;
+      const cy = e.clientY - r.top;
+      const k = Math.min(3, Math.max(0.2, view.k * Math.exp(-e.deltaY * 0.0015)));
+      onView({ k, x: cx - ((cx - view.x) * k) / view.k, y: cy - ((cy - view.y) * k) / view.k });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [view, onView]);
+
+  // Keyboard: Delete removes, R rotates, Esc cancels.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape') {
+        setWireFrom(null);
+        onSelect(null);
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selection) {
+        e.preventDefault();
+        if (selection.kind === 'part') onProject((p) => removePart(p, selection.id));
+        else onProject((p) => ({ ...p, wires: p.wires.filter((w) => w.id !== selection.id) }));
+        onSelect(null);
+      }
+      if ((e.key === 'r' || e.key === 'R') && selection?.kind === 'part') onProject((p) => rotatePart(p, selection.id));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selection, onProject, onSelect]);
+
+  const clickTerminal = (r: TermRef) => {
+    if (!wireFrom) {
+      setWireFrom(r);
+      return;
+    }
+    if (sameRef(wireFrom, r)) {
+      setWireFrom(null);
+      return;
+    }
+    const a = wireFrom;
+    onProject((p) => {
+      if (p.wires.some((w) => (sameRef(w.a, a) && sameRef(w.b, r)) || (sameRef(w.a, r) && sameRef(w.b, a)))) return p;
+      const wire: StudioWire = { id: `w${Date.now().toString(36)}${p.wires.length}`, a, b: r, color: autoColor(p, board, a, r) };
+      return { ...p, wires: [...p.wires, wire] };
+    });
+    setWireFrom(null);
+  };
+
+  const onBgDown = (e: RPointerEvent) => {
+    capture(svg.current!, e.pointerId);
+    drag.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
+  };
+
+  const onMove = (e: RPointerEvent) => {
+    const w = toWorld(e.clientX, e.clientY);
+    setCursor(w);
+    const d = drag.current;
+    if (!d) return;
+    if (d.kind === 'pan') {
+      const dx = e.clientX - d.sx;
+      const dy = e.clientY - d.sy;
+      if (Math.abs(dx) + Math.abs(dy) > 3) d.moved = true;
+      if (d.moved) onView({ ...view, x: d.vx + dx, y: d.vy + dy });
+    } else {
+      d.moved = true;
+      const id = d.id;
+      const nx = snap(w.x - d.dx);
+      const ny = snap(w.y - d.dy);
+      onProject((p) => ({ ...p, parts: p.parts.map((x) => (x.id === id && (x.x !== nx || x.y !== ny) ? { ...x, x: nx, y: ny } : x)) }));
+    }
+  };
+
+  const onUp = (e: RPointerEvent) => {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.kind === 'pan' && !d.moved) {
+      if (placing) {
+        const w = toWorld(e.clientX, e.clientY);
+        const def = compDef(placing);
+        onProject((p) => {
+          const id = nextId(p, def.prefix);
+          return { ...p, parts: [...p.parts, { id, type: placing, x: snap(w.x), y: snap(w.y), rot: 0, props: defaultProps(placing) }] };
+        });
+        onPlaced();
+      } else {
+        setWireFrom(null);
+        onSelect(null);
+      }
+    }
+  };
+
+  const showTip = (e: RPointerEvent, text: string) => {
+    const r = svg.current!.getBoundingClientRect();
+    setTip({ x: e.clientX - r.left + 14, y: e.clientY - r.top + 14, text });
+  };
+
+  const volts = (r: TermRef) => {
+    const v = result.termV(r);
+    return `${v.toFixed(2)} V`;
+  };
+
+  const fromPos = wireFrom ? termPos(project, board, wireFrom) : null;
+  const body = bodyBox(board);
+
+  return (
+    <div className="studio-canvas">
+      <svg
+        ref={svg}
+        className={`${wireFrom ? 'wiring' : ''}${placing ? ' placing' : ''}`}
+        onPointerDown={onBgDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerLeave={() => setTip(null)}
+        role="application"
+        aria-label="Circuit canvas"
+      >
+        <defs>
+          <pattern id="grid" width={GRID * 2} height={GRID * 2} patternUnits="userSpaceOnUse">
+            <circle cx={1} cy={1} r={1} fill="#d6cdb9" />
+          </pattern>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="6" />
+          </filter>
+        </defs>
+        <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`}>
+          <rect x={-5000} y={-5000} width={10000} height={10000} fill="url(#grid)" />
+
+          {/* The board */}
+          <g className="sc-board">
+            <rect x={body.x - 4} y={body.y - 4} width={body.width + 8} height={body.height + 8} rx={8} fill={board.model3d.pcb.color} stroke="#00000033" />
+            <text x={body.x + body.width / 2} y={body.y - 12} textAnchor="middle" fontSize={12} fontWeight={700} fill="#3f3a30">
+              {board.name}
+            </text>
+            <text x={body.x + body.width / 2} y={body.y + body.height / 2} textAnchor="middle" fontSize={9} fill="#ffffff66" fontWeight={700}>
+              {board.mcu}
+            </text>
+            {builtin !== null && builtin !== undefined && (
+              <g transform={`translate(${body.x + body.width / 2 - 28} ${body.y + body.height / 2 + 14})`} pointerEvents="none">
+                {builtin > 0.02 && <circle r={10 + 8 * builtin} fill="#ffb300" opacity={0.35 + 0.4 * builtin} filter="url(#glow)" />}
+                <rect x={-6} y={-4} width={12} height={8} rx={1.5} fill={builtin > 0.02 ? '#ffd54f' : '#7a6a3a'} stroke="#00000055" />
+                <text x={9} y={3} fontSize={6} fill="#ffffffcc" fontWeight={700}>L (built-in LED)</text>
+              </g>
+            )}
+            {board.pins.map((pin) => {
+              const p = { ...pin, ...pinXY(board, pin) };
+              const ref: TermRef = { pin: p.id };
+              const kind = p.functions.includes('gnd') ? 'gnd' : p.functions.includes('power') ? 'pwr' : 'sig';
+              const pr = result.pins[p.id];
+              const high = pr && kind === 'sig' && pr.v > board.logicVoltage / 2;
+              const rot = p.side === 'top' ? 90 : p.side === 'bottom' ? -90 : 0;
+              const tx = p.side === 'left' ? p.x + 7 : p.side === 'right' ? p.x - 7 : p.x;
+              const ty = p.side === 'top' ? p.y + 7 : p.side === 'bottom' ? p.y - 7 : p.y;
+              const anchor = p.side === 'right' ? 'end' : 'start';
+              return (
+                <g key={p.id}>
+                  <text x={tx} y={ty} fontSize={5.5} fill="#fff" dominantBaseline="middle" textAnchor={anchor} transform={rot ? `rotate(${rot} ${tx} ${ty})` : undefined} pointerEvents="none">
+                    {p.id}
+                  </text>
+                  <circle
+                    className={`term pin ${kind}${wireFrom && sameRef(wireFrom, ref) ? ' from' : ''}${high ? ' high' : ''}`}
+                    cx={p.x}
+                    cy={p.y}
+                    r={4}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      clickTerminal(ref);
+                    }}
+                    onPointerMove={(e) => showTip(e, `${p.id} · ${p.label}${pr ? ` · ${pr.v.toFixed(2)} V` : ''}`)}
+                    onPointerLeave={() => setTip(null)}
+                  />
+                </g>
+              );
+            })}
+          </g>
+
+          {/* Wires */}
+          {project.wires.map((w) => {
+            const a = termPos(project, board, w.a);
+            const b = termPos(project, board, w.b);
+            if (!a || !b) return null;
+            const d = Math.hypot(b.x - a.x, b.y - a.y);
+            const sag = Math.min(60, d * 0.25);
+            const path = `M${a.x} ${a.y} C${a.x} ${a.y + sag} ${b.x} ${b.y + sag} ${b.x} ${b.y}`;
+            const i = result.wires[w.id] ?? 0;
+            const ai = Math.abs(i);
+            const sel = selection?.kind === 'wire' && selection.id === w.id;
+            return (
+              <g
+                key={w.id}
+                className="wire"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  onSelect({ kind: 'wire', id: w.id });
+                }}
+                onPointerMove={(e) => showTip(e, `${ai >= 0.0005 ? `${(ai * 1000).toFixed(ai < 0.01 ? 1 : 0)} mA` : 'no current'} · ${volts(w.a)}`)}
+                onPointerLeave={() => setTip(null)}
+              >
+                <path d={path} stroke="transparent" strokeWidth={12} fill="none" />
+                {sel && <path d={path} stroke="#2563eb" strokeWidth={9} fill="none" opacity={0.35} />}
+                <path d={path} stroke="#00000055" strokeWidth={5.5} fill="none" strokeLinecap="round" />
+                <path d={path} stroke={w.color} strokeWidth={3.6} fill="none" strokeLinecap="round" />
+                {ai > 0.0005 && (
+                  <path
+                    d={path}
+                    className="flow"
+                    stroke="#fffbe6"
+                    strokeWidth={2}
+                    fill="none"
+                    strokeDasharray="3 11"
+                    style={{ animationDuration: `${Math.max(0.15, Math.min(3, 0.02 / ai))}s`, animationDirection: i < 0 ? 'reverse' : 'normal' }}
+                  />
+                )}
+              </g>
+            );
+          })}
+
+          {/* Parts */}
+          {project.parts.map((part) => {
+            const def = compDef(part.type);
+            const sel = selection?.kind === 'part' && selection.id === part.id;
+            const res = result.parts[part.id];
+            const interactive = mode === 'use' && (part.type === 'button' || part.type === 'btnmod' || part.type === 'switch');
+            return (
+              <g key={part.id} transform={`translate(${part.x} ${part.y})`}>
+                <g transform={`rotate(${part.rot})`}>
+                  <g
+                    className={`sc-part${interactive ? ' use' : ''}`}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      onSelect({ kind: 'part', id: part.id });
+                      if (interactive) {
+                        if (part.type === 'button' || part.type === 'btnmod') {
+                          capture(e.target as Element, e.pointerId);
+                          onPress(part.id, true);
+                        } else onProject((p) => ({ ...p, parts: p.parts.map((x) => (x.id === part.id ? { ...x, props: { ...x.props, pos: x.props.pos === 'a' ? 'b' : 'a' } } : x)) }));
+                        return;
+                      }
+                      const w = toWorld(e.clientX, e.clientY);
+                      capture(svg.current!, e.pointerId);
+                      drag.current = { kind: 'part', id: part.id, dx: w.x - part.x, dy: w.y - part.y, moved: false };
+                    }}
+                    onPointerUp={() => interactive && part.type !== 'switch' && onPress(part.id, false)}
+                    onPointerMove={(e) => showTip(e, `${part.id} · ${def.name}${res?.i !== undefined && Math.abs(res.i) > 1e-5 ? ` · ${(Math.abs(res.i) * 1000).toFixed(1)} mA` : ''}`)}
+                    onPointerLeave={() => setTip(null)}
+                  >
+                    <rect x={-def.w / 2 - 6} y={-def.h / 2 - 6} width={def.w + 12} height={def.h + 12} fill="transparent" />
+                    <PartGraphic part={part} live={{ result: res, burnt: burnt.has(part.id), pressed: pressed.has(part.id), angle: angles[part.id], running, oled: oleds?.[part.id] }} />
+                    {sel && <rect x={-def.w / 2 - 8} y={-def.h / 2 - 8} width={def.w + 16} height={def.h + 16} rx={6} fill="none" stroke="#2563eb" strokeDasharray="5 4" strokeWidth={1.5} />}
+                  </g>
+                  {def.terminals.map((t) => {
+                    const ref: TermRef = { part: part.id, term: t.id };
+                    const used = project.wires.some((w) => sameRef(w.a, ref) || sameRef(w.b, ref));
+                    return (
+                      <circle
+                        key={t.id}
+                        className={`term${used ? ' used' : ''}${wireFrom && sameRef(wireFrom, ref) ? ' from' : ''}`}
+                        cx={t.x}
+                        cy={t.y}
+                        r={4.5}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          clickTerminal(ref);
+                        }}
+                        onPointerMove={(e) => showTip(e, `${part.id} · ${t.label} · ${volts(ref)}`)}
+                        onPointerLeave={() => setTip(null)}
+                      />
+                    );
+                  })}
+                </g>
+                <text x={0} y={compDef(part.type).terminals.some((t) => t.y < -compDef(part.type).h / 2) ? compDef(part.type).h / 2 + 12 : -compDef(part.type).h / 2 - 12} textAnchor="middle" fontSize={10} fill="#5b5446" pointerEvents="none">
+                  {part.id}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Wire being drawn */}
+          {fromPos && cursor && <line x1={fromPos.x} y1={fromPos.y} x2={cursor.x} y2={cursor.y} stroke="#2563eb" strokeWidth={2.5} strokeDasharray="6 5" pointerEvents="none" />}
+
+          {/* Part being placed */}
+          {placing && cursor && (
+            <g transform={`translate(${snap(cursor.x)} ${snap(cursor.y)})`} opacity={0.55} pointerEvents="none">
+              <PartGraphic part={{ id: '', type: placing, x: 0, y: 0, rot: 0, props: defaultProps(placing) }} live={{ burnt: false, pressed: false, running: false }} />
+            </g>
+          )}
+        </g>
+      </svg>
+      {tip && (
+        <div className="sc-tip" style={{ left: tip.x, top: tip.y }}>
+          {tip.text}
+        </div>
+      )}
+      {wireFrom && <div className="sc-hint">Now click the other end of the wire · Esc to cancel</div>}
+      {placing && <div className="sc-hint">Click on the canvas to place the {compDef(placing).name}</div>}
+      <div className="sc-zoom">
+        <button className="icon" onClick={() => onView({ ...view, k: Math.min(3, view.k * 1.2) })} aria-label="Zoom in">＋</button>
+        <button className="icon" onClick={() => onView({ ...view, k: Math.max(0.2, view.k / 1.2) })} aria-label="Zoom out">－</button>
+        <button className="icon" onClick={() => onView(fitView(project, board, svg.current))} aria-label="Fit everything">⤢</button>
+      </div>
+    </div>
+  );
+}
+
+export function removePart(p: StudioProject, id: string): StudioProject {
+  return { ...p, parts: p.parts.filter((x) => x.id !== id), wires: p.wires.filter((w) => !('part' in w.a && w.a.part === id) && !('part' in w.b && w.b.part === id)) };
+}
+
+export function rotatePart(p: StudioProject, id: string): StudioProject {
+  return { ...p, parts: p.parts.map((x) => (x.id === id ? { ...x, rot: (((x.rot + 90) % 360) as StudioPart['rot']) } : x)) };
+}
+
+/** A view that shows the board and every part. */
+export function fitView(project: StudioProject, board: Board, el: Element | null): View {
+  const w = el?.clientWidth ?? 800;
+  const h = el?.clientHeight ?? 560;
+  const body = bodyBox(board);
+  let x0 = body.x - 30;
+  let y0 = body.y - 40;
+  let x1 = body.x + body.width + 30;
+  let y1 = body.y + body.height + 30;
+  for (const p of project.parts) {
+    const d = compDef(p.type);
+    const r = Math.max(d.w, d.h) / 2 + 30;
+    x0 = Math.min(x0, p.x - r);
+    y0 = Math.min(y0, p.y - r);
+    x1 = Math.max(x1, p.x + r);
+    y1 = Math.max(y1, p.y + r);
+  }
+  const k = Math.min(2, Math.max(0.2, Math.min(w / (x1 - x0), h / (y1 - y0)) * 0.95));
+  return { k, x: (w - (x1 - x0) * k) / 2 - x0 * k, y: (h - (y1 - y0) * k) / 2 - y0 * k };
+}
+
+export const wireKey = refKey;

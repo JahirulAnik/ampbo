@@ -1,0 +1,993 @@
+{
+  "id": "stm32-blue-pill",
+  "name": "STM32 Blue Pill",
+  "mcu": "STM32F103C8T6",
+  "logicVoltage": 3.3,
+  "maxInputV": 3.6,
+  "sources": [
+    "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf",
+    "https://github.com/stm32duino/Arduino_Core_STM32/wiki"
+  ],
+  "verified": false,
+  "layoutNote": "Pin order of the common Blue Pill; check the silkscreen on your board.",
+  "arduino": {
+    "fqbn": "STMicroelectronics:stm32:GenF1:pnum=BLUEPILL_F103C8",
+    "servoHeader": "Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin();"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "specs": {
+    "processor": "STM32F103, 32-bit Arm Cortex-M3",
+    "clockMHz": 72,
+    "flashKB": 64,
+    "ramKB": 20,
+    "wireless": "None",
+    "usb": "Micro-USB",
+    "powerIn": "USB 5 V, or 5 V on the 5V pin",
+    "sizeMm": "53 × 22.8",
+    "bestFor": "A fast, cheap 32-bit board for learners who are ready for more than an Uno",
+    "source": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+  },
+  "otherPins": {
+    "VB": {
+      "label": "VBAT",
+      "kind": "power",
+      "description": "Backup supply for the real-time clock. A coin cell here keeps the clock running when the board is off.",
+      "tip": "Leave it unconnected if you do not use the clock."
+    },
+    "R": {
+      "label": "Reset",
+      "kind": "control",
+      "description": "Connect it to GND for a moment and the board restarts, like pressing the reset button. Your program is not erased.",
+      "tip": "Leave it unconnected in normal use."
+    },
+    "3V3": {
+      "label": "3.3 V (extra)",
+      "kind": "power",
+      "description": "Another 3.3 V pin, the same supply as the other 3V3 pin."
+    },
+    "GND": {
+      "label": "Ground",
+      "kind": "power",
+      "description": "One more ground (0 V) pin, the same as every other GND pin."
+    }
+  },
+  "guide": {
+    "overview": "A small, very cheap board with a 72 MHz 32-bit STM32 chip: much faster than an Uno, with more memory and many timers. It can be programmed in the Arduino IDE with the STM32 core, but uploading needs an ST-Link adapter or a USB bootloader.",
+    "strengths": [
+      "Fast 32-bit chip for very little money",
+      "10 analog inputs and many PWM pins",
+      "Fits a breadboard",
+      "Professional STM32 family: skills carry over to industry"
+    ],
+    "tradeoffs": [
+      "Uploading needs an ST-Link or a bootloader at first",
+      "Many boards sold today carry clone chips",
+      "3.3 V logic",
+      "Some boards have a wrong USB resistor (R10) that upsets USB"
+    ],
+    "safety": [
+      "3.3 V logic: only some pins tolerate 5 V, so treat every pin as 3.3 V",
+      "Pins give about 8 mA each; PC13 to PC15 only about 3 mA",
+      "PA11 and PA12 are the USB lines: keep them free when using USB"
+    ],
+    "projects": [
+      {
+        "title": "Fast blink and fade",
+        "text": "Fade several LEDs smoothly with the many PWM pins.",
+        "parts": [
+          "led",
+          "led",
+          "potentiometer"
+        ]
+      },
+      {
+        "title": "Servo tester",
+        "text": "Set a servo's position with a knob, and print the angle.",
+        "parts": [
+          "potentiometer",
+          "servo"
+        ]
+      },
+      {
+        "title": "Pressure logger",
+        "text": "Read a BME280 sensor over I2C and print the values.",
+        "parts": [
+          "bme280"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "STM32F103C8 datasheet",
+        "url": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+      },
+      {
+        "label": "STM32 Arduino core wiki",
+        "url": "https://github.com/stm32duino/Arduino_Core_STM32/wiki"
+      }
+    ]
+  },
+  "model3d": {
+    "note": "Modelled on the common Blue Pill; positions are approximate.",
+    "restOn": "pins",
+    "pcb": {
+      "width": 53,
+      "depth": 22.8,
+      "thickness": 1.6,
+      "color": "#1b4fa0",
+      "silk": "#f2f6fb",
+      "radius": 0.8,
+      "holes": [],
+      "title": {
+        "text": "STM32",
+        "x": 39.5,
+        "y": 15.2,
+        "size": 1.8
+      }
+    },
+    "components": [
+      {
+        "id": "mcu",
+        "name": "STM32F103C8T6 microcontroller",
+        "kind": "ic",
+        "x": 24,
+        "y": 7.9,
+        "w": 7,
+        "d": 7,
+        "h": 1.2,
+        "label": "STM32F103",
+        "description": "A 32-bit Arm Cortex-M3 chip at 72 MHz with 64 KB of program memory and 20 KB of RAM: about 4–5 times faster than an Uno.",
+        "tip": "If your board says \"CS32\" or \"CKS32\" on the chip, it is a clone. Most still work, but some tools complain."
+      },
+      {
+        "id": "usb",
+        "name": "Micro-USB port",
+        "kind": "usb-micro",
+        "x": -1.5,
+        "y": 7.6,
+        "w": 6,
+        "d": 7.6,
+        "h": 3,
+        "facing": "left",
+        "description": "Powers the board. It only uploads sketches after a USB bootloader has been installed with an ST-Link."
+      },
+      {
+        "id": "reset",
+        "name": "Reset button",
+        "kind": "button",
+        "x": 9.5,
+        "y": 8.4,
+        "w": 3.5,
+        "d": 6,
+        "h": 1.6,
+        "color": "#f2f2f2",
+        "description": "Restarts the chip and your sketch."
+      },
+      {
+        "id": "crystal",
+        "name": "8 MHz crystal",
+        "kind": "crystal",
+        "x": 15,
+        "y": 13.2,
+        "w": 7,
+        "d": 3,
+        "h": 1.6,
+        "description": "The main clock. The chip multiplies its 8 MHz up to 72 MHz."
+      },
+      {
+        "id": "boot0",
+        "name": "BOOT0 jumper",
+        "kind": "jumper",
+        "x": 33.5,
+        "y": 6.4,
+        "w": 7.62,
+        "d": 2.54,
+        "h": 7,
+        "cols": 3,
+        "rows": 1,
+        "color": "#f2c14e",
+        "description": "Chooses how the chip starts. In the normal position (0) it runs your sketch; in position 1 it starts the built-in serial bootloader for uploading through PA9/PA10."
+      },
+      {
+        "id": "boot1",
+        "name": "BOOT1 jumper",
+        "kind": "jumper",
+        "x": 33.5,
+        "y": 8.94,
+        "w": 7.62,
+        "d": 2.54,
+        "h": 7,
+        "cols": 3,
+        "rows": 1,
+        "color": "#f2c14e",
+        "description": "The second boot setting. Leave it in position 0."
+      },
+      {
+        "id": "led-pwr",
+        "name": "Power LED",
+        "kind": "led",
+        "x": 44.5,
+        "y": 9.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#e53935",
+        "description": "Lights up when the board has power."
+      },
+      {
+        "id": "led-pc13",
+        "name": "LED on PC13",
+        "kind": "led",
+        "x": 44.5,
+        "y": 12.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#43a047",
+        "description": "Connected to PC13. It lights when the pin is LOW: digitalWrite(PC13, LOW) turns it on."
+      },
+      {
+        "id": "swd",
+        "name": "SWD programming header",
+        "kind": "pins-male",
+        "x": 50.3,
+        "y": 6.3,
+        "w": 2.54,
+        "d": 10.16,
+        "h": 8.5,
+        "cols": 1,
+        "rows": 4,
+        "description": "Four pins (3.3 V, SWDIO, SWCLK, GND) for an ST-Link programmer: the most reliable way to upload and to debug."
+      },
+      {
+        "id": "hdr-top",
+        "name": "Pin header (PB12 side)",
+        "kind": "header-male",
+        "x": 2.37,
+        "y": 3.78,
+        "h": 2.5,
+        "slots": [
+          "PB12",
+          "PB13",
+          "PB14",
+          "PB15",
+          "PA8",
+          "PA9",
+          "PA10",
+          "PA11",
+          "PA12",
+          "PA15",
+          "PB3",
+          "PB4",
+          "PB5",
+          "PB6",
+          "PB7",
+          "PB8",
+          "PB9",
+          "5V",
+          "GND1",
+          "3V3"
+        ],
+        "description": "PB12–PB15, PA8–PA12, PA15, PB3–PB9 and power. PB6/PB7 are the I2C bus; PA9/PA10 are Serial1.",
+        "tip": "PA11 and PA12 carry USB: leave them free."
+      },
+      {
+        "id": "hdr-bot",
+        "name": "Pin header (PA0 side)",
+        "kind": "header-male",
+        "x": 2.37,
+        "y": 19.02,
+        "h": 2.5,
+        "slots": [
+          "~VB",
+          "PC13",
+          "PC14",
+          "PC15",
+          "PA0",
+          "PA1",
+          "PA2",
+          "PA3",
+          "PA4",
+          "PA5",
+          "PA6",
+          "PA7",
+          "PB0",
+          "PB1",
+          "PB10",
+          "PB11",
+          "~R",
+          "~3V3",
+          "GND2",
+          "~GND"
+        ],
+        "description": "PA0–PA7, PB0, PB1 (all analog inputs), PB10, PB11, PC13–PC15, reset and power."
+      }
+    ],
+    "smd": [
+      {
+        "x": 7.3,
+        "y": 10.7,
+        "type": "c",
+        "rot": true,
+        "ref": "C1"
+      },
+      {
+        "x": 19.1,
+        "y": 10.1,
+        "type": "c",
+        "ref": "C2"
+      },
+      {
+        "x": 47.5,
+        "y": 9.3,
+        "type": "r",
+        "rot": true,
+        "ref": "R1"
+      },
+      {
+        "x": 21.8,
+        "y": 8.7,
+        "type": "c",
+        "rot": true,
+        "ref": "C3"
+      },
+      {
+        "x": 15.1,
+        "y": 8.6,
+        "type": "c",
+        "ref": "C4"
+      },
+      {
+        "x": 6,
+        "y": 13.4,
+        "type": "c",
+        "ref": "C5"
+      },
+      {
+        "x": 47.4,
+        "y": 12.2,
+        "type": "r",
+        "rot": true,
+        "ref": "R2"
+      },
+      {
+        "x": 15.2,
+        "y": 10.8,
+        "type": "r",
+        "ref": "R3"
+      },
+      {
+        "x": 6.2,
+        "y": 8.7,
+        "type": "c",
+        "ref": "C6"
+      },
+      {
+        "x": 42.4,
+        "y": 9.7,
+        "type": "c",
+        "rot": true,
+        "ref": "C7"
+      }
+    ]
+  },
+  "image": {
+    "width": 736,
+    "height": 374,
+    "body": {
+      "x": 50,
+      "y": 50,
+      "width": 636,
+      "height": 274,
+      "color": "#1b4fa0"
+    }
+  },
+  "pins": [
+    {
+      "id": "PB12",
+      "label": "Port B pin 12",
+      "code": "PB12",
+      "x": 78,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB13",
+      "label": "Port B pin 13",
+      "code": "PB13",
+      "x": 109,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB14",
+      "label": "Port B pin 14",
+      "code": "PB14",
+      "x": 139,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB15",
+      "label": "Port B pin 15",
+      "code": "PB15",
+      "x": 170,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA8",
+      "label": "Port A pin 8",
+      "code": "PA8",
+      "x": 200,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA9",
+      "label": "Port A pin 9",
+      "code": "PA9",
+      "x": 231,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Serial1 TX: also used to upload through the built-in serial bootloader."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA10",
+      "label": "Port A pin 10",
+      "code": "PA10",
+      "x": 261,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Serial1 RX: also used to upload through the built-in serial bootloader."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA11",
+      "label": "Port A pin 11",
+      "code": "PA11",
+      "x": 292,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "boot": {
+        "severity": "warning",
+        "message": "USB data line (D−): used by the USB port. Leave it free if you use USB serial or a USB bootloader."
+      },
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA12",
+      "label": "Port A pin 12",
+      "code": "PA12",
+      "x": 322,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "boot": {
+        "severity": "warning",
+        "message": "USB data line (D+): used by the USB port. Leave it free if you use USB serial or a USB bootloader."
+      },
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA15",
+      "label": "Port A pin 15",
+      "code": "PA15",
+      "x": 353,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "A JTAG debug pin by default; it works as a normal pin once JTAG is off (the Arduino core leaves only SWD on)."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB3",
+      "label": "Port B pin 3",
+      "code": "PB3",
+      "x": 383,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "A JTAG debug pin by default; it works as a normal pin once JTAG is off (the Arduino core leaves only SWD on)."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB4",
+      "label": "Port B pin 4",
+      "code": "PB4",
+      "x": 414,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "A JTAG debug pin by default; it works as a normal pin once JTAG is off (the Arduino core leaves only SWD on)."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB5",
+      "label": "Port B pin 5",
+      "code": "PB5",
+      "x": 444,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB6",
+      "label": "Port B pin 6",
+      "code": "PB6",
+      "x": 475,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB7",
+      "label": "Port B pin 7",
+      "code": "PB7",
+      "x": 505,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB8",
+      "label": "Port B pin 8",
+      "code": "PB8",
+      "x": 536,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB9",
+      "label": "Port B pin 9",
+      "code": "PB9",
+      "x": 566,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "5V",
+      "label": "5 V",
+      "x": 597,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "5 V from USB. You can also power the board here with 5 V."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "x": 627,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 658,
+      "y": 95,
+      "side": "top",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "maxCurrentMa": 100,
+      "notes": [
+        "From the small on-board regulator; keep the load low."
+      ],
+      "unverified": true,
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PC13",
+      "label": "Port C pin 13",
+      "code": "PC13",
+      "x": 109,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 3,
+      "notes": [
+        "Drives the green on-board LED, which lights when the pin is LOW. Very weak pin: about 3 mA."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PC14",
+      "label": "Port C pin 14",
+      "code": "PC14",
+      "x": 139,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 3,
+      "notes": [
+        "Shared with the 32.768 kHz clock crystal. Very weak pin: about 3 mA, and slow."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PC15",
+      "label": "Port C pin 15",
+      "code": "PC15",
+      "x": 170,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 3,
+      "notes": [
+        "Shared with the 32.768 kHz clock crystal. Very weak pin: about 3 mA, and slow."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA0",
+      "label": "Port A pin 0",
+      "code": "PA0",
+      "x": 200,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA1",
+      "label": "Port A pin 1",
+      "code": "PA1",
+      "x": 231,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA2",
+      "label": "Port A pin 2",
+      "code": "PA2",
+      "x": 261,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA3",
+      "label": "Port A pin 3",
+      "code": "PA3",
+      "x": 292,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA4",
+      "label": "Port A pin 4",
+      "code": "PA4",
+      "x": 322,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt",
+        "adc",
+        "spi-ss"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA5",
+      "label": "Port A pin 5",
+      "code": "PA5",
+      "x": 353,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt",
+        "adc",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA6",
+      "label": "Port A pin 6",
+      "code": "PA6",
+      "x": 383,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PA7",
+      "label": "Port A pin 7",
+      "code": "PA7",
+      "x": 414,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB0",
+      "label": "Port B pin 0",
+      "code": "PB0",
+      "x": 444,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB1",
+      "label": "Port B pin 1",
+      "code": "PB1",
+      "x": 475,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB10",
+      "label": "Port B pin 10",
+      "code": "PB10",
+      "x": 505,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "PB11",
+      "label": "Port B pin 11",
+      "code": "PB11",
+      "x": 536,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "x": 627,
+      "y": 278,
+      "side": "bottom",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+    }
+  ]
+}

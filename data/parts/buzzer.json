@@ -1,0 +1,32 @@
+{
+  "id": "buzzer",
+  "name": "Active buzzer module",
+  "shortName": "Buzzer",
+  "icon": "🔊",
+  "prefix": "BUZ",
+  "description": "A 3-pin active buzzer module: it beeps when the signal pin is HIGH.",
+  "sources": [
+    "https://docs.arduino.cc/built-in-examples/digital/toneMelody/"
+  ],
+  "supply": {
+    "min": 3.3,
+    "max": 5.5
+  },
+  "pins": [
+    {
+      "id": "signal",
+      "label": "Signal (S / I/O)",
+      "role": "drive"
+    },
+    {
+      "id": "vcc",
+      "label": "VCC",
+      "role": "vcc"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "gnd"
+    }
+  ]
+}

@@ -1,0 +1,1208 @@
+{
+  "id": "raspberry-pi-4",
+  "name": "Raspberry Pi 4 Model B",
+  "mcu": "BCM2711",
+  "language": "python",
+  "logicVoltage": 3.3,
+  "maxInputV": 3.3,
+  "sources": [
+    "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+    "https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-datasheet.pdf"
+  ],
+  "verified": false,
+  "layoutNote": "The 40-pin header in the same order as on the board: odd pins on the inner row, even pins on the edge row.",
+  "specs": {
+    "processor": "Broadcom BCM2711, quad-core Arm Cortex-A72",
+    "clockMHz": 1500,
+    "flashKB": 0,
+    "ramKB": 4194304,
+    "wireless": "WiFi 2.4/5 GHz + Bluetooth 5.0",
+    "usb": "USB-C power, 2× USB 3.0, 2× USB 2.0",
+    "powerIn": "5 V 3 A on USB-C",
+    "sizeMm": "85 × 56",
+    "bestFor": "Projects that need a real computer: camera, AI, web servers, Python, a desktop",
+    "source": "https://www.raspberrypi.com/products/raspberry-pi-4-model-b/specifications/"
+  },
+  "otherPins": {
+    "3V3": {
+      "label": "3.3 V (extra)",
+      "kind": "power",
+      "description": "Pin 17: another 3.3 V pin, the same supply as pin 1."
+    },
+    "5V": {
+      "label": "5 V (extra)",
+      "kind": "power",
+      "description": "Pin 4: another 5 V pin, the same supply as pin 2."
+    },
+    "GND": {
+      "label": "Ground",
+      "kind": "power",
+      "description": "One more ground (0 V) pin, the same as every other GND pin."
+    },
+    "ID_SD": {
+      "label": "HAT ID EEPROM (data, GPIO 0)",
+      "kind": "bus",
+      "description": "GPIO 0 and 1 are reserved: add-on boards (HATs) use them to tell the Pi what they are.",
+      "tip": "Do not use them for your own parts."
+    },
+    "ID_SC": {
+      "label": "HAT ID EEPROM (clock, GPIO 1)",
+      "kind": "bus",
+      "description": "GPIO 0 and 1 are reserved: add-on boards (HATs) use them to tell the Pi what they are.",
+      "tip": "Do not use them for your own parts."
+    }
+  },
+  "guide": {
+    "overview": "Not a microcontroller but a complete computer: it runs Linux, has USB ports, Ethernet, WiFi and HDMI outputs, and its 40-pin header gives you GPIO pins like a microcontroller board. You program the pins in Python, usually with the gpiozero library.",
+    "strengths": [
+      "A full computer: desktop, browser, Python, camera, AI",
+      "WiFi, Bluetooth, Ethernet and USB built in",
+      "gpiozero makes LEDs, buttons and servos easy in Python",
+      "Huge community"
+    ],
+    "tradeoffs": [
+      "No analog inputs: knobs and analog sensors need an ADC chip (MCP3008)",
+      "Linux is not real-time: precise timing is harder than on a microcontroller",
+      "Needs a good 5 V 3 A supply and a microSD card",
+      "Must be shut down properly"
+    ],
+    "safety": [
+      "3.3 V logic and NOT 5 V tolerant: a 5 V signal can destroy the Pi",
+      "Pins give about 16 mA each, about 50 mA in total",
+      "Never connect 5V to a GPIO pin",
+      "Shut down before unplugging, or the microSD card can be damaged"
+    ],
+    "projects": [
+      {
+        "title": "Smart doorbell camera",
+        "text": "A button rings a buzzer; add the camera module to take a photo.",
+        "parts": [
+          "button",
+          "buzzer"
+        ]
+      },
+      {
+        "title": "Weather dashboard",
+        "text": "Read a BME280 over I2C and show a live chart on a web page served by the Pi.",
+        "parts": [
+          "bme280"
+        ]
+      },
+      {
+        "title": "Pan servo",
+        "text": "Move a servo from Python, the first step to a pan-tilt camera.",
+        "parts": [
+          "servo",
+          "led"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "Raspberry Pi documentation",
+        "url": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+      },
+      {
+        "label": "Raspberry Pi 4 datasheet",
+        "url": "https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-datasheet.pdf"
+      },
+      {
+        "label": "gpiozero documentation",
+        "url": "https://gpiozero.readthedocs.io/"
+      }
+    ]
+  },
+  "model3d": {
+    "note": "Hand-built model of the Raspberry Pi 4 Model B; positions are approximate.",
+    "restOn": "pcb",
+    "pcb": {
+      "width": 85,
+      "depth": 56,
+      "thickness": 1.4,
+      "color": "#2a7d46",
+      "silk": "#f2faf4",
+      "radius": 3,
+      "holes": [
+        {
+          "x": 3.5,
+          "y": 3.5,
+          "r": 1.375
+        },
+        {
+          "x": 61.5,
+          "y": 3.5,
+          "r": 1.375
+        },
+        {
+          "x": 3.5,
+          "y": 52.5,
+          "r": 1.375
+        },
+        {
+          "x": 61.5,
+          "y": 52.5,
+          "r": 1.375
+        }
+      ],
+      "title": {
+        "text": "Raspberry Pi 4 Model B",
+        "x": 30,
+        "y": 45.5,
+        "size": 2
+      }
+    },
+    "components": [
+      {
+        "id": "soc",
+        "name": "BCM2711 processor",
+        "kind": "soc",
+        "x": 22,
+        "y": 25,
+        "w": 15,
+        "d": 15,
+        "h": 2.4,
+        "label": "BROADCOM",
+        "description": "The Pi's brain: four Arm Cortex-A72 cores at 1.5 GHz, with graphics, under a metal heat spreader.",
+        "tip": "It gets warm under load: a small heatsink or fan helps."
+      },
+      {
+        "id": "ram",
+        "name": "LPDDR4 memory",
+        "kind": "ic",
+        "x": 40,
+        "y": 24,
+        "w": 14,
+        "d": 10,
+        "h": 1,
+        "label": "LPDDR4",
+        "description": "The working memory: 1, 2, 4 or 8 GB depending on the model."
+      },
+      {
+        "id": "wifi",
+        "name": "WiFi and Bluetooth module",
+        "kind": "module",
+        "x": 5,
+        "y": 9.5,
+        "w": 14,
+        "d": 11,
+        "h": 1.6,
+        "antenna": 3,
+        "label": "CYW43455",
+        "description": "Dual-band WiFi (2.4 and 5 GHz) and Bluetooth 5.0 under a metal shield, with a small antenna next to it."
+      },
+      {
+        "id": "ethernet",
+        "name": "Gigabit Ethernet port",
+        "kind": "rj45",
+        "x": 66,
+        "y": 2,
+        "w": 21,
+        "d": 16,
+        "h": 13.5,
+        "facing": "right",
+        "description": "Plug in a network cable for fast, reliable internet."
+      },
+      {
+        "id": "usb3",
+        "name": "USB 3.0 ports (blue)",
+        "kind": "usb-a-stack",
+        "x": 69,
+        "y": 21,
+        "w": 17.5,
+        "d": 14.5,
+        "h": 16,
+        "facing": "right",
+        "color": "#1f5fd6",
+        "description": "Two fast USB 3.0 ports for drives, cameras and other fast devices."
+      },
+      {
+        "id": "usb2",
+        "name": "USB 2.0 ports",
+        "kind": "usb-a-stack",
+        "x": 69,
+        "y": 39,
+        "w": 17.5,
+        "d": 14.5,
+        "h": 16,
+        "facing": "right",
+        "color": "#151515",
+        "description": "Two USB 2.0 ports for a keyboard, a mouse and similar devices."
+      },
+      {
+        "id": "usbc",
+        "name": "USB-C power input",
+        "kind": "usb-c",
+        "x": 6.7,
+        "y": 49.6,
+        "w": 9,
+        "d": 7.4,
+        "h": 3.2,
+        "facing": "front",
+        "description": "Where power goes in: use a 5 V 3 A USB-C supply.",
+        "tip": "A weak supply causes random crashes and a lightning-bolt warning on screen."
+      },
+      {
+        "id": "hdmi0",
+        "name": "Micro-HDMI 0",
+        "kind": "hdmi-micro",
+        "x": 22.7,
+        "y": 49.5,
+        "w": 6.6,
+        "d": 7.5,
+        "h": 3.5,
+        "facing": "front",
+        "description": "The main video output for a monitor or TV, up to 4K."
+      },
+      {
+        "id": "hdmi1",
+        "name": "Micro-HDMI 1",
+        "kind": "hdmi-micro",
+        "x": 36.2,
+        "y": 49.5,
+        "w": 6.6,
+        "d": 7.5,
+        "h": 3.5,
+        "facing": "front",
+        "description": "A second video output, for two screens at once."
+      },
+      {
+        "id": "audio",
+        "name": "Audio and video jack",
+        "kind": "audio-jack",
+        "x": 50,
+        "y": 44.5,
+        "w": 7,
+        "d": 12.5,
+        "h": 6,
+        "facing": "front",
+        "description": "A 3.5 mm jack for headphones or speakers. It also carries composite video."
+      },
+      {
+        "id": "csi",
+        "name": "Camera connector (CSI)",
+        "kind": "ffc",
+        "x": 45.5,
+        "y": 36,
+        "w": 3.5,
+        "d": 17,
+        "h": 5.5,
+        "description": "Lift the dark latch and slide in the camera module's ribbon cable, blue side toward the Ethernet port."
+      },
+      {
+        "id": "dsi",
+        "name": "Display connector (DSI)",
+        "kind": "ffc",
+        "x": 1.5,
+        "y": 21.5,
+        "w": 3.5,
+        "d": 17,
+        "h": 5.5,
+        "description": "For the official Raspberry Pi touch display's ribbon cable."
+      },
+      {
+        "id": "usbchip",
+        "name": "VL805 USB 3.0 controller",
+        "kind": "ic",
+        "x": 58,
+        "y": 37,
+        "w": 7,
+        "d": 7,
+        "h": 0.9,
+        "label": "VL805",
+        "description": "Drives the four USB ports."
+      },
+      {
+        "id": "phy",
+        "name": "Ethernet chip",
+        "kind": "ic",
+        "x": 56,
+        "y": 13,
+        "w": 6,
+        "d": 6,
+        "h": 0.9,
+        "label": "BCM54213",
+        "description": "Turns the processor's network data into Gigabit Ethernet signals."
+      },
+      {
+        "id": "pmic",
+        "name": "Power management chip",
+        "kind": "ic",
+        "x": 10,
+        "y": 31,
+        "w": 5,
+        "d": 5,
+        "h": 0.9,
+        "label": "MXL7704",
+        "description": "Makes all the voltages the Pi needs from the 5 V input."
+      },
+      {
+        "id": "poe",
+        "name": "PoE header",
+        "kind": "pins-male",
+        "x": 58.5,
+        "y": 6.5,
+        "w": 5.08,
+        "d": 5.08,
+        "h": 8.5,
+        "cols": 2,
+        "rows": 2,
+        "description": "Four pins for a Power-over-Ethernet HAT, which powers the Pi through the network cable."
+      },
+      {
+        "id": "led-pwr",
+        "name": "Power LED (red)",
+        "kind": "led",
+        "x": 1.6,
+        "y": 41,
+        "w": 0.8,
+        "d": 1.6,
+        "h": 0.6,
+        "color": "#e53935",
+        "description": "Lights when the Pi has power. If it flickers or goes off, the power supply is too weak."
+      },
+      {
+        "id": "led-act",
+        "name": "Activity LED (green)",
+        "kind": "led",
+        "x": 1.6,
+        "y": 44,
+        "w": 0.8,
+        "d": 1.6,
+        "h": 0.6,
+        "color": "#43a047",
+        "description": "Flickers when the Pi reads the microSD card."
+      },
+      {
+        "id": "sd",
+        "name": "microSD card slot",
+        "kind": "crystal",
+        "bottom": true,
+        "x": -2,
+        "y": 21,
+        "w": 15,
+        "d": 14,
+        "h": 1.6,
+        "description": "On the underside: the microSD card holds the operating system and all your files.",
+        "tip": "Shut down before removing the card."
+      },
+      {
+        "id": "gpio-odd",
+        "name": "GPIO header, odd pins 1–39",
+        "kind": "header-up",
+        "x": 8.37,
+        "y": 4.77,
+        "h": 8.5,
+        "slots": [
+          "3V3",
+          "GPIO2",
+          "GPIO3",
+          "GPIO4",
+          "GND2",
+          "GPIO17",
+          "GPIO27",
+          "GPIO22",
+          "~3V3",
+          "GPIO10",
+          "GPIO9",
+          "GPIO11",
+          "~GND",
+          "~ID_SD",
+          "GPIO5",
+          "GPIO6",
+          "GPIO13",
+          "GPIO19",
+          "GPIO26",
+          "~GND"
+        ],
+        "description": "The inner row of the 40-pin header: pin 1 (3.3 V) is at the end near the corner. Pins 3 and 5 are I2C.",
+        "tip": "Pin numbers (1–40) and GPIO numbers are different. gpiozero uses GPIO numbers."
+      },
+      {
+        "id": "gpio-even",
+        "name": "GPIO header, even pins 2–40",
+        "kind": "header-up",
+        "x": 8.37,
+        "y": 2.23,
+        "h": 8.5,
+        "labelSide": -1,
+        "slots": [
+          "5V",
+          "~5V",
+          "GND1",
+          "GPIO14",
+          "GPIO15",
+          "GPIO18",
+          "~GND",
+          "GPIO23",
+          "GPIO24",
+          "~GND",
+          "GPIO25",
+          "GPIO8",
+          "GPIO7",
+          "~ID_SC",
+          "~GND",
+          "GPIO12",
+          "~GND",
+          "GPIO16",
+          "GPIO20",
+          "GPIO21"
+        ],
+        "description": "The edge row: pin 2 and 4 are 5 V, then GND and the serial pins 8 and 10.",
+        "tip": "The 5 V pins are right next to the 3.3 V GPIOs: a slipped wire can destroy the Pi."
+      }
+    ],
+    "smd": [
+      {
+        "x": 41,
+        "y": 40.2,
+        "type": "c",
+        "ref": "C1"
+      },
+      {
+        "x": 63.2,
+        "y": 30.1,
+        "type": "r",
+        "rot": true,
+        "ref": "R1"
+      },
+      {
+        "x": 15.8,
+        "y": 24.6,
+        "type": "c",
+        "ref": "C2"
+      },
+      {
+        "x": 47.7,
+        "y": 21.6,
+        "type": "c",
+        "ref": "C3"
+      },
+      {
+        "x": 64.5,
+        "y": 24.8,
+        "type": "r",
+        "rot": true,
+        "ref": "R2"
+      },
+      {
+        "x": 9,
+        "y": 41.9,
+        "type": "r",
+        "ref": "R3"
+      },
+      {
+        "x": 43.8,
+        "y": 18.4,
+        "type": "c-big",
+        "rot": true,
+        "ref": "C4"
+      },
+      {
+        "x": 52.9,
+        "y": 15.4,
+        "type": "r",
+        "rot": true,
+        "ref": "R4"
+      },
+      {
+        "x": 58.4,
+        "y": 28.9,
+        "type": "r",
+        "ref": "R5"
+      },
+      {
+        "x": 57.4,
+        "y": 26.9,
+        "type": "r",
+        "ref": "R6"
+      },
+      {
+        "x": 51.9,
+        "y": 21.4,
+        "type": "r",
+        "ref": "R7"
+      },
+      {
+        "x": 56.1,
+        "y": 23.6,
+        "type": "c",
+        "rot": true,
+        "ref": "C5"
+      },
+      {
+        "x": 8.1,
+        "y": 37.7,
+        "type": "r",
+        "ref": "R8"
+      },
+      {
+        "x": 56,
+        "y": 33.9,
+        "type": "r",
+        "ref": "R9"
+      },
+      {
+        "x": 26.3,
+        "y": 21.8,
+        "type": "c",
+        "ref": "C6"
+      },
+      {
+        "x": 30.7,
+        "y": 21.2,
+        "type": "r",
+        "rot": true,
+        "ref": "R10"
+      },
+      {
+        "x": 17.7,
+        "y": 32.2,
+        "type": "c",
+        "ref": "C7"
+      },
+      {
+        "x": 50.7,
+        "y": 15.2,
+        "type": "c",
+        "rot": true,
+        "ref": "C8"
+      },
+      {
+        "x": 39.3,
+        "y": 36.9,
+        "type": "c",
+        "ref": "C9"
+      },
+      {
+        "x": 56.2,
+        "y": 31.6,
+        "type": "c",
+        "ref": "C10"
+      },
+      {
+        "x": 24.6,
+        "y": 10.9,
+        "type": "c-big",
+        "rot": true,
+        "ref": "C11"
+      },
+      {
+        "x": 13.6,
+        "y": 41.3,
+        "type": "r",
+        "rot": true,
+        "ref": "R11"
+      },
+      {
+        "x": 14.6,
+        "y": 27,
+        "type": "r",
+        "rot": true,
+        "ref": "R12"
+      },
+      {
+        "x": 44.2,
+        "y": 15,
+        "type": "c",
+        "ref": "C12"
+      },
+      {
+        "x": 36.6,
+        "y": 16,
+        "type": "c",
+        "ref": "C13"
+      },
+      {
+        "x": 65,
+        "y": 34.8,
+        "type": "c",
+        "ref": "C14"
+      },
+      {
+        "x": 28.1,
+        "y": 19.1,
+        "type": "c",
+        "rot": true,
+        "ref": "C15"
+      },
+      {
+        "x": 48.4,
+        "y": 16.5,
+        "type": "r",
+        "rot": true,
+        "ref": "R13"
+      },
+      {
+        "x": 64.2,
+        "y": 21.8,
+        "type": "c",
+        "ref": "C16"
+      },
+      {
+        "x": 49.8,
+        "y": 19.3,
+        "type": "c",
+        "ref": "C17"
+      },
+      {
+        "x": 36.7,
+        "y": 20,
+        "type": "c",
+        "ref": "C18"
+      },
+      {
+        "x": 18.5,
+        "y": 41.5,
+        "type": "c",
+        "rot": true,
+        "ref": "C19"
+      },
+      {
+        "x": 17.2,
+        "y": 38.9,
+        "type": "c",
+        "ref": "C20"
+      },
+      {
+        "x": 59,
+        "y": 33.1,
+        "type": "c",
+        "ref": "C21"
+      },
+      {
+        "x": 11.3,
+        "y": 38.9,
+        "type": "c",
+        "ref": "C22"
+      },
+      {
+        "x": 58,
+        "y": 20.3,
+        "type": "r",
+        "rot": true,
+        "ref": "R14"
+      },
+      {
+        "x": 41,
+        "y": 16.3,
+        "type": "r",
+        "rot": true,
+        "ref": "R15"
+      },
+      {
+        "x": 31.9,
+        "y": 14.5,
+        "type": "c",
+        "rot": true,
+        "ref": "C23"
+      },
+      {
+        "x": 6.3,
+        "y": 39.8,
+        "type": "c",
+        "ref": "C24"
+      },
+      {
+        "x": 40.8,
+        "y": 21,
+        "type": "c",
+        "ref": "C25"
+      }
+    ]
+  },
+  "image": {
+    "width": 920,
+    "height": 640,
+    "body": {
+      "x": 50,
+      "y": 50,
+      "width": 820,
+      "height": 540,
+      "color": "#2a7d46"
+    }
+  },
+  "pins": [
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 131,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "maxCurrentMa": 500,
+      "notes": [
+        "Shared with the Pi itself: keep the load small."
+      ],
+      "unverified": true,
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO2",
+      "label": "GPIO 2",
+      "code": "2",
+      "x": 155,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [
+        "I2C data (SDA1). Has a fixed 1.8 kΩ pull-up to 3.3 V on the board."
+      ],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO3",
+      "label": "GPIO 3",
+      "code": "3",
+      "x": 180,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [
+        "I2C clock (SCL1). Has a fixed 1.8 kΩ pull-up to 3.3 V on the board."
+      ],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO4",
+      "label": "GPIO 4",
+      "code": "4",
+      "x": 204,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "x": 229,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO17",
+      "label": "GPIO 17",
+      "code": "17",
+      "x": 253,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO27",
+      "label": "GPIO 27",
+      "code": "27",
+      "x": 278,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO22",
+      "label": "GPIO 22",
+      "code": "22",
+      "x": 302,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO10",
+      "label": "GPIO 10",
+      "code": "10",
+      "x": 351,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO9",
+      "label": "GPIO 9",
+      "code": "9",
+      "x": 376,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO11",
+      "label": "GPIO 11",
+      "code": "11",
+      "x": 400,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO5",
+      "label": "GPIO 5",
+      "code": "5",
+      "x": 474,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO6",
+      "label": "GPIO 6",
+      "code": "6",
+      "x": 498,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO13",
+      "label": "GPIO 13",
+      "code": "13",
+      "x": 523,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "pwm"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [
+        "Hardware PWM channel 1."
+      ],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO19",
+      "label": "GPIO 19",
+      "code": "19",
+      "x": 547,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "pwm"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [
+        "Hardware PWM channel 1."
+      ],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO26",
+      "label": "GPIO 26",
+      "code": "26",
+      "x": 572,
+      "y": 96,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "5V",
+      "label": "5 V output",
+      "x": 131,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "Straight from the USB-C power supply. What it can give depends on your supply and on what the Pi uses."
+      ],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "x": 180,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO14",
+      "label": "GPIO 14",
+      "code": "14",
+      "x": 204,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 16,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial TX: used by the serial console if it is turned on in raspi-config."
+      },
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO15",
+      "label": "GPIO 15",
+      "code": "15",
+      "x": 229,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 16,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial RX: used by the serial console if it is turned on in raspi-config."
+      },
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO18",
+      "label": "GPIO 18",
+      "code": "18",
+      "x": 253,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt",
+        "pwm"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [
+        "Hardware PWM channel 0."
+      ],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO23",
+      "label": "GPIO 23",
+      "code": "23",
+      "x": 302,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO24",
+      "label": "GPIO 24",
+      "code": "24",
+      "x": 327,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO25",
+      "label": "GPIO 25",
+      "code": "25",
+      "x": 376,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO8",
+      "label": "GPIO 8",
+      "code": "8",
+      "x": 400,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt",
+        "spi-ss"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO7",
+      "label": "GPIO 7",
+      "code": "7",
+      "x": 425,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO12",
+      "label": "GPIO 12",
+      "code": "12",
+      "x": 498,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt",
+        "pwm"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [
+        "Hardware PWM channel 0."
+      ],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO16",
+      "label": "GPIO 16",
+      "code": "16",
+      "x": 547,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO20",
+      "label": "GPIO 20",
+      "code": "20",
+      "x": 572,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    },
+    {
+      "id": "GPIO21",
+      "label": "GPIO 21",
+      "code": "21",
+      "x": 596,
+      "y": 72,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 16,
+      "notes": [],
+      "sourceUrl": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html"
+    }
+  ]
+}

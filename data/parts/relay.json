@@ -1,0 +1,33 @@
+{
+  "id": "relay",
+  "name": "Relay module (5 V, 1 channel)",
+  "shortName": "Relay",
+  "icon": "🔌",
+  "prefix": "RELAY",
+  "description": "A 1-channel 5 V relay module with an on-board transistor. Many are active-LOW: the relay clicks on when IN is LOW.",
+  "sources": [
+    "https://learn.sparkfun.com/tutorials/beefcake-relay-control-hookup-guide/all"
+  ],
+  "supply": {
+    "min": 4.5,
+    "max": 5.5,
+    "peakCurrentMa": 80
+  },
+  "pins": [
+    {
+      "id": "in",
+      "label": "IN (signal)",
+      "role": "drive"
+    },
+    {
+      "id": "vcc",
+      "label": "VCC",
+      "role": "vcc"
+    },
+    {
+      "id": "gnd",
+      "label": "GND",
+      "role": "gnd"
+    }
+  ]
+}

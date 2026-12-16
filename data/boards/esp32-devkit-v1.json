@@ -1,0 +1,998 @@
+{
+  "id": "esp32-devkit-v1",
+  "name": "ESP32 DevKit V1 (30-pin)",
+  "mcu": "ESP32-WROOM-32",
+  "logicVoltage": 3.3,
+  "maxInputV": 3.6,
+  "sources": [
+    "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+    "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf"
+  ],
+  "verified": false,
+  "layoutNote": "Pin order follows the common 30-pin DOIT DevKit V1. Check the silkscreen on your board: clones differ.",
+  "image": {
+    "width": 400,
+    "height": 520,
+    "body": {
+      "x": 100,
+      "y": 40,
+      "width": 200,
+      "height": 450,
+      "color": "#1f2933"
+    }
+  },
+  "arduino": {
+    "fqbn": "esp32:esp32:esp32",
+    "servoHeader": "ESP32Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin({sda}, {scl});"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "pins": [
+    {
+      "id": "GPIO36",
+      "label": "GPIO 36",
+      "code": "36",
+      "x": 118,
+      "y": 98,
+      "side": "left",
+      "functions": [
+        "input",
+        "interrupt",
+        "adc"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "Input only: cannot drive outputs and has no internal pull-up or pull-down."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "noPullup": true
+    },
+    {
+      "id": "GPIO39",
+      "label": "GPIO 39",
+      "code": "39",
+      "x": 118,
+      "y": 126,
+      "side": "left",
+      "functions": [
+        "input",
+        "interrupt",
+        "adc"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "Input only: cannot drive outputs and has no internal pull-up or pull-down."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "noPullup": true
+    },
+    {
+      "id": "GPIO34",
+      "label": "GPIO 34",
+      "code": "34",
+      "x": 118,
+      "y": 154,
+      "side": "left",
+      "functions": [
+        "input",
+        "interrupt",
+        "adc"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "Input only: cannot drive outputs and has no internal pull-up or pull-down."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "noPullup": true
+    },
+    {
+      "id": "GPIO35",
+      "label": "GPIO 35",
+      "code": "35",
+      "x": 118,
+      "y": 182,
+      "side": "left",
+      "functions": [
+        "input",
+        "interrupt",
+        "adc"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "Input only: cannot drive outputs and has no internal pull-up or pull-down."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "noPullup": true
+    },
+    {
+      "id": "GPIO32",
+      "label": "GPIO 32",
+      "code": "32",
+      "x": 118,
+      "y": 210,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "GPIO33",
+      "label": "GPIO 33",
+      "code": "33",
+      "x": 118,
+      "y": 238,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "GPIO25",
+      "label": "GPIO 25",
+      "code": "25",
+      "x": 118,
+      "y": 266,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "dac"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "ADC2 channel: analogRead() does not work while WiFi is on."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "adc2": true
+    },
+    {
+      "id": "GPIO26",
+      "label": "GPIO 26",
+      "code": "26",
+      "x": 118,
+      "y": 294,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "dac"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "ADC2 channel: analogRead() does not work while WiFi is on."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "adc2": true
+    },
+    {
+      "id": "GPIO27",
+      "label": "GPIO 27",
+      "code": "27",
+      "x": 118,
+      "y": 322,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "ADC2 channel: analogRead() does not work while WiFi is on."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "adc2": true
+    },
+    {
+      "id": "GPIO14",
+      "label": "GPIO 14",
+      "code": "14",
+      "x": 118,
+      "y": 350,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "ADC2 channel: analogRead() does not work while WiFi is on."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "adc2": true
+    },
+    {
+      "id": "GPIO12",
+      "label": "GPIO 12",
+      "code": "12",
+      "x": 118,
+      "y": 378,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "ADC2 channel: analogRead() does not work while WiFi is on."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin (MTDI): if pulled HIGH at boot it selects 1.8 V flash and the board fails to boot."
+      }
+    },
+    {
+      "id": "GPIO13",
+      "label": "GPIO 13",
+      "code": "13",
+      "x": 118,
+      "y": 406,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "ADC2 channel: analogRead() does not work while WiFi is on."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "adc2": true
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "x": 118,
+      "y": 434,
+      "side": "left",
+      "functions": [
+        "gnd"
+      ],
+      "notes": []
+    },
+    {
+      "id": "VIN",
+      "label": "VIN (5 V from USB)",
+      "x": 118,
+      "y": 462,
+      "side": "left",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "Carries 5 V only when the board is powered over USB."
+      ],
+      "unverified": true
+    },
+    {
+      "id": "GPIO23",
+      "label": "GPIO 23",
+      "code": "23",
+      "x": 282,
+      "y": 70,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-mosi"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "GPIO22",
+      "label": "GPIO 22",
+      "code": "22",
+      "x": 282,
+      "y": 98,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "GPIO1",
+      "label": "GPIO 1",
+      "code": "1",
+      "x": 282,
+      "y": 126,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "uart-tx"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "UART0 TX: used for uploads and Serial Monitor; prints boot messages."
+      }
+    },
+    {
+      "id": "GPIO3",
+      "label": "GPIO 3",
+      "code": "3",
+      "x": 282,
+      "y": 154,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "uart-rx"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "UART0 RX: used for uploads and Serial Monitor."
+      }
+    },
+    {
+      "id": "GPIO21",
+      "label": "GPIO 21",
+      "code": "21",
+      "x": 282,
+      "y": 182,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "GPIO19",
+      "label": "GPIO 19",
+      "code": "19",
+      "x": 282,
+      "y": 210,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-miso"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "GPIO18",
+      "label": "GPIO 18",
+      "code": "18",
+      "x": 282,
+      "y": 238,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-sck"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "GPIO5",
+      "label": "GPIO 5",
+      "code": "5",
+      "x": 282,
+      "y": 266,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-ss"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin: outputs a PWM signal at boot; a part here may twitch at power-on."
+      }
+    },
+    {
+      "id": "GPIO17",
+      "label": "GPIO 17",
+      "code": "17",
+      "x": 282,
+      "y": 294,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "GPIO16",
+      "label": "GPIO 16",
+      "code": "16",
+      "x": 282,
+      "y": 322,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxInputV": 3.6,
+      "notes": [],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20
+    },
+    {
+      "id": "GPIO4",
+      "label": "GPIO 4",
+      "code": "4",
+      "x": 282,
+      "y": 350,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "ADC2 channel: analogRead() does not work while WiFi is on."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "adc2": true
+    },
+    {
+      "id": "GPIO2",
+      "label": "GPIO 2",
+      "code": "2",
+      "x": 282,
+      "y": 378,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "ADC2 channel: analogRead() does not work while WiFi is on."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin: must be LOW or floating to enter flashing mode. Drives the on-board LED on most DevKit boards."
+      }
+    },
+    {
+      "id": "GPIO15",
+      "label": "GPIO 15",
+      "code": "15",
+      "x": 282,
+      "y": 406,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "touch"
+      ],
+      "maxInputV": 3.6,
+      "notes": [
+        "ADC2 channel: analogRead() does not work while WiFi is on."
+      ],
+      "sourceUrl": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html",
+      "maxCurrentMa": 20,
+      "adc2": true,
+      "boot": {
+        "severity": "warning",
+        "message": "Strapping pin (MTDO): outputs a PWM signal at boot; pulling it LOW at boot silences the boot log."
+      }
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "x": 282,
+      "y": 434,
+      "side": "right",
+      "functions": [
+        "gnd"
+      ],
+      "notes": []
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 282,
+      "y": 462,
+      "side": "right",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "notes": [
+        "From the on-board regulator."
+      ]
+    }
+  ],
+  "model3d": {
+    "note": "Simplified 3D model of the 30-pin DOIT DevKit V1. Clones differ in small details.",
+    "pcb": {
+      "width": 51.4,
+      "depth": 28.3,
+      "thickness": 1.6,
+      "color": "#1d2a36",
+      "silk": "#f2f5f8",
+      "radius": 1,
+      "holes": [],
+      "title": {
+        "text": "ESP32 DEVKIT V1",
+        "x": 29,
+        "y": 25,
+        "size": 1.6
+      }
+    },
+    "components": [
+      {
+        "id": "module",
+        "name": "ESP32-WROOM-32 module",
+        "kind": "module",
+        "x": 0.8,
+        "y": 5.2,
+        "w": 25.5,
+        "d": 18,
+        "h": 3.1,
+        "label": "ESP32-WROOM-32",
+        "antenna": 6,
+        "description": "The brain, with WiFi and Bluetooth built in: a dual-core processor at up to 240 MHz and 4 MB of flash for your program. The metal shield covers the chip.",
+        "tip": "The zigzag line at the end is the antenna. Keep metal and wires away from it for better range."
+      },
+      {
+        "id": "usb",
+        "name": "Micro-USB port",
+        "kind": "usb-micro",
+        "x": 46,
+        "y": 10.4,
+        "w": 6.4,
+        "d": 7.6,
+        "h": 3,
+        "facing": "right",
+        "description": "Powers the board with 5 V and carries uploads and Serial Monitor messages.",
+        "tip": "Some cables only charge. If the computer does not see the board, try another cable."
+      },
+      {
+        "id": "usbchip",
+        "name": "USB-to-serial chip (CP2102)",
+        "kind": "ic",
+        "x": 34,
+        "y": 9,
+        "w": 5,
+        "d": 5,
+        "h": 0.9,
+        "label": "CP2102",
+        "description": "Lets your computer talk to the ESP32 over USB. Windows and macOS may need the Silicon Labs CP210x driver.",
+        "tip": "Some clones use a CH340 chip instead, which needs a different driver."
+      },
+      {
+        "id": "regulator",
+        "name": "3.3 V regulator (AMS1117)",
+        "kind": "regulator",
+        "x": 28.5,
+        "y": 16.5,
+        "w": 6.5,
+        "d": 3.5,
+        "h": 1.6,
+        "description": "Turns the 5 V from USB into the 3.3 V the ESP32 runs on. It also feeds the 3V3 pin.",
+        "tip": "WiFi alone can draw a few hundred mA in bursts, so leave headroom before you power other parts from 3V3."
+      },
+      {
+        "id": "btn-en",
+        "name": "EN (reset) button",
+        "kind": "button",
+        "x": 43.5,
+        "y": 4.2,
+        "w": 4,
+        "d": 3.4,
+        "h": 1.8,
+        "color": "#212121",
+        "description": "Restarts the ESP32 and your sketch from the beginning."
+      },
+      {
+        "id": "btn-boot",
+        "name": "BOOT button",
+        "kind": "button",
+        "x": 43.5,
+        "y": 20.7,
+        "w": 4,
+        "d": 3.4,
+        "h": 1.8,
+        "color": "#212121",
+        "description": "Holds GPIO0 low. If an upload stops at \"Connecting…\", hold BOOT while the upload starts, then let go."
+      },
+      {
+        "id": "led-power",
+        "name": "Power LED",
+        "kind": "led",
+        "x": 40,
+        "y": 5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#e53935",
+        "description": "Lights up when the board has power."
+      },
+      {
+        "id": "led-blue",
+        "name": "Built-in LED (GPIO2)",
+        "kind": "led",
+        "x": 40,
+        "y": 22.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#1e88e5",
+        "description": "On most DevKit boards this blue LED is wired to GPIO2, which makes it handy for a first blink test."
+      },
+      {
+        "id": "hdr-a",
+        "name": "Pin header (EN side)",
+        "kind": "header-male",
+        "x": 7.9,
+        "y": 26.85,
+        "h": 2.5,
+        "slots": [
+          "~EN",
+          "GPIO36",
+          "GPIO39",
+          "GPIO34",
+          "GPIO35",
+          "GPIO32",
+          "GPIO33",
+          "GPIO25",
+          "GPIO26",
+          "GPIO27",
+          "GPIO14",
+          "GPIO12",
+          "GPIO13",
+          "GND1",
+          "VIN"
+        ],
+        "description": "15 pins. GPIO34 to GPIO39 can only read signals; the others can read and write. This side has VIN (5 V from USB) and GND.",
+        "tip": "The board is wide: on one breadboard it leaves only one free row per side."
+      },
+      {
+        "id": "hdr-b",
+        "name": "Pin header (3V3 side)",
+        "kind": "header-male",
+        "x": 7.9,
+        "y": 1.45,
+        "h": 2.5,
+        "slots": [
+          "GPIO23",
+          "GPIO22",
+          "GPIO1",
+          "GPIO3",
+          "GPIO21",
+          "GPIO19",
+          "GPIO18",
+          "GPIO5",
+          "GPIO17",
+          "GPIO16",
+          "GPIO4",
+          "GPIO2",
+          "GPIO15",
+          "GND2",
+          "3V3"
+        ],
+        "description": "15 pins, including I2C (GPIO21 SDA, GPIO22 SCL), SPI (GPIO18, 19, 23) and the USB serial pins (GPIO1, GPIO3).",
+        "tip": "All signal pins use 3.3 V. Never feed them 5 V."
+      }
+    ],
+    "restOn": "pins",
+    "smd": [
+      {
+        "x": 29.9,
+        "y": 8.3,
+        "type": "c-big",
+        "ref": "C1"
+      },
+      {
+        "x": 42.8,
+        "y": 14,
+        "type": "c",
+        "rot": true,
+        "ref": "C2"
+      },
+      {
+        "x": 42.5,
+        "y": 9.4,
+        "type": "c",
+        "rot": true,
+        "ref": "C3"
+      },
+      {
+        "x": 38.3,
+        "y": 15.8,
+        "type": "r",
+        "ref": "R1"
+      },
+      {
+        "x": 38.5,
+        "y": 18.3,
+        "type": "r",
+        "rot": true,
+        "ref": "R2"
+      },
+      {
+        "x": 29.2,
+        "y": 13.7,
+        "type": "r",
+        "ref": "R3"
+      },
+      {
+        "x": 31.5,
+        "y": 10.7,
+        "type": "c",
+        "rot": true,
+        "ref": "C4"
+      },
+      {
+        "x": 43.4,
+        "y": 17.1,
+        "type": "r",
+        "rot": true,
+        "ref": "R4"
+      },
+      {
+        "x": 40.6,
+        "y": 20.3,
+        "type": "r",
+        "ref": "R5"
+      },
+      {
+        "x": 40.5,
+        "y": 17.7,
+        "type": "c",
+        "ref": "C5"
+      },
+      {
+        "x": 35.2,
+        "y": 6.2,
+        "type": "c",
+        "ref": "C6"
+      },
+      {
+        "x": 36.3,
+        "y": 18.5,
+        "type": "c",
+        "rot": true,
+        "ref": "C7"
+      },
+      {
+        "x": 32.1,
+        "y": 6.3,
+        "type": "r",
+        "ref": "R6"
+      },
+      {
+        "x": 28.9,
+        "y": 6.4,
+        "type": "c",
+        "ref": "C8"
+      },
+      {
+        "x": 31,
+        "y": 21.3,
+        "type": "r",
+        "ref": "R7"
+      },
+      {
+        "x": 28.3,
+        "y": 11,
+        "type": "c",
+        "ref": "C9"
+      },
+      {
+        "x": 42.6,
+        "y": 12.1,
+        "type": "r",
+        "ref": "R8"
+      },
+      {
+        "x": 40.4,
+        "y": 12.2,
+        "type": "r",
+        "rot": true,
+        "ref": "R9"
+      },
+      {
+        "x": 34.5,
+        "y": 21.3,
+        "type": "c",
+        "ref": "C10"
+      },
+      {
+        "x": 36.4,
+        "y": 15.8,
+        "type": "r",
+        "rot": true,
+        "ref": "R10"
+      },
+      {
+        "x": 27.7,
+        "y": 21.5,
+        "type": "c",
+        "ref": "C11"
+      },
+      {
+        "x": 40.4,
+        "y": 7.8,
+        "type": "r",
+        "rot": true,
+        "ref": "R11"
+      }
+    ]
+  },
+  "specs": {
+    "processor": "ESP32, dual-core Xtensa LX6",
+    "clockMHz": 240,
+    "flashKB": 4096,
+    "ramKB": 520,
+    "wireless": "WiFi 2.4 GHz + Bluetooth 4.2 / BLE",
+    "usb": "Micro-USB",
+    "powerIn": "USB 5 V, or 5 V on VIN",
+    "sizeMm": "about 51 × 28 (varies by maker)",
+    "bestFor": "Connected projects: web dashboards, phone control, IoT",
+    "source": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf"
+  },
+  "otherPins": {
+    "EN": {
+      "label": "Enable (reset)",
+      "kind": "control",
+      "description": "Pull it to GND and the ESP32 stops; release it and the ESP32 restarts. The EN button on the board does exactly this.",
+      "tip": "Leave it unconnected in normal use."
+    }
+  },
+  "guide": {
+    "overview": "A fast dual-core board with WiFi and Bluetooth built in. It is the usual choice when a project should talk to a phone, a web page or the internet. Its pins work at 3.3 V.",
+    "strengths": [
+      "WiFi and Bluetooth on the chip",
+      "Fast (240 MHz, two cores) with lots of memory",
+      "Many analog inputs, touch pins and PWM on almost every pin",
+      "Cheap"
+    ],
+    "tradeoffs": [
+      "3.3 V logic: 5 V modules need care",
+      "Some pins are input-only, and some affect booting",
+      "ADC2 pins stop working as analog inputs while WiFi is on",
+      "Wide: leaves little room on one breadboard"
+    ],
+    "safety": [
+      "3.3 V logic: never put a 5 V signal on a pin",
+      "GPIO 34–39 are input-only and have no pull-up resistors",
+      "GPIO 0, 2, 5, 12 and 15 are read at power-on: parts on them can stop the board from starting",
+      "Use ADC1 pins (32–39) for analog readings when WiFi is on"
+    ],
+    "projects": [
+      {
+        "title": "WiFi weather station",
+        "text": "A BME280 sensor, with the readings shown on a web page served by the ESP32 itself.",
+        "parts": [
+          "bme280"
+        ]
+      },
+      {
+        "title": "Phone-controlled lamp",
+        "text": "Switch a relay from your phone over WiFi or Bluetooth.",
+        "parts": [
+          "relay"
+        ]
+      },
+      {
+        "title": "Smart doorbell",
+        "text": "A button that beeps a buzzer and could send a message to your phone.",
+        "parts": [
+          "button",
+          "buzzer"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "ESP32-DevKitC user guide (Espressif)",
+        "url": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html"
+      },
+      {
+        "label": "ESP32 datasheet",
+        "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf"
+      }
+    ]
+  }
+}

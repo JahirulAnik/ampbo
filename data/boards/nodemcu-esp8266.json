@@ -1,0 +1,722 @@
+{
+  "id": "nodemcu-esp8266",
+  "name": "NodeMCU (ESP8266)",
+  "mcu": "ESP8266 (ESP-12E)",
+  "logicVoltage": 3.3,
+  "maxInputV": 3.6,
+  "sources": [
+    "https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf",
+    "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+  ],
+  "verified": false,
+  "layoutNote": "Layout of the common Amica-style NodeMCU V2. The wider LoLin V3 has the same pin order.",
+  "arduino": {
+    "fqbn": "esp8266:esp8266:nodemcuv2",
+    "servoHeader": "Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin({sda}, {scl});"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "specs": {
+    "processor": "ESP8266, 32-bit Tensilica L106",
+    "clockMHz": 80,
+    "flashKB": 4096,
+    "ramKB": 80,
+    "wireless": "WiFi 2.4 GHz (no Bluetooth)",
+    "usb": "Micro-USB",
+    "powerIn": "USB 5 V, or 5 V on VIN",
+    "sizeMm": "48 × 26",
+    "bestFor": "Cheap WiFi sensors and switches that report to a web page or an app",
+    "source": "https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf"
+  },
+  "otherPins": {
+    "RSV": {
+      "label": "Reserved",
+      "kind": "other",
+      "description": "Not used on this board."
+    },
+    "SD3": {
+      "label": "Flash memory line (GPIO10)",
+      "kind": "other",
+      "description": "Connected to the flash memory chip inside the WiFi module. Using it crashes the board.",
+      "tip": "Leave it unconnected."
+    },
+    "SD2": {
+      "label": "Flash memory line (GPIO9)",
+      "kind": "other",
+      "description": "Connected to the flash memory chip inside the WiFi module. Using it crashes the board.",
+      "tip": "Leave it unconnected."
+    },
+    "SD1": {
+      "label": "Flash memory line (SDD1)",
+      "kind": "other",
+      "description": "Connected to the flash memory chip inside the WiFi module. Using it crashes the board.",
+      "tip": "Leave it unconnected."
+    },
+    "CMD": {
+      "label": "Flash memory line (SDCMD)",
+      "kind": "other",
+      "description": "Connected to the flash memory chip inside the WiFi module. Using it crashes the board.",
+      "tip": "Leave it unconnected."
+    },
+    "SD0": {
+      "label": "Flash memory line (SDD0)",
+      "kind": "other",
+      "description": "Connected to the flash memory chip inside the WiFi module. Using it crashes the board.",
+      "tip": "Leave it unconnected."
+    },
+    "CLK": {
+      "label": "Flash memory line (SDCLK)",
+      "kind": "other",
+      "description": "Connected to the flash memory chip inside the WiFi module. Using it crashes the board.",
+      "tip": "Leave it unconnected."
+    },
+    "EN": {
+      "label": "Enable",
+      "kind": "control",
+      "description": "Pull it to GND and the ESP8266 switches off; release it and it starts again.",
+      "tip": "Leave it unconnected in normal use."
+    },
+    "RST": {
+      "label": "Reset",
+      "kind": "control",
+      "description": "Connect it to GND for a moment and the board restarts, like pressing the RST button. Your program is not erased.",
+      "tip": "Leave it unconnected in normal use."
+    },
+    "3V3": {
+      "label": "3.3 V (extra)",
+      "kind": "power",
+      "description": "Another 3.3 V pin, the same supply as the other 3V3 pins."
+    },
+    "GND": {
+      "label": "Ground",
+      "kind": "power",
+      "description": "One more ground (0 V) pin, the same as every other GND pin."
+    }
+  },
+  "guide": {
+    "overview": "A cheap WiFi board built around the ESP8266 chip. It runs Arduino code and is popular for small connected sensors and switches. Its pins work at 3.3 V, and it has only one analog input.",
+    "strengths": [
+      "WiFi built in, very cheap",
+      "Fits a breadboard (Amica version)",
+      "Large community and many examples",
+      "Arduino names D0–D8 are printed on the board"
+    ],
+    "tradeoffs": [
+      "Only one analog input (A0)",
+      "Few pins are free of boot or serial jobs",
+      "No Bluetooth (the ESP32 has it)",
+      "3.3 V logic"
+    ],
+    "safety": [
+      "3.3 V logic: never put a 5 V signal on a pin",
+      "D3, D4 and D8 decide how the chip starts: parts on them can stop it booting",
+      "Pins give about 12 mA each",
+      "SD2, SD3 and the other SD/CMD/CLK pins belong to the flash memory: never use them"
+    ],
+    "projects": [
+      {
+        "title": "WiFi thermometer",
+        "text": "A DHT22 sensor whose readings you can open on your phone's browser.",
+        "parts": [
+          "dht22"
+        ]
+      },
+      {
+        "title": "WiFi light switch",
+        "text": "Switch a lamp through a relay from a web page.",
+        "parts": [
+          "relay"
+        ]
+      },
+      {
+        "title": "Notification light",
+        "text": "An LED that blinks when something happens online, with a button to dismiss it.",
+        "parts": [
+          "led",
+          "button"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "ESP8266 Arduino core reference",
+        "url": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+      },
+      {
+        "label": "ESP8266EX datasheet",
+        "url": "https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf"
+      }
+    ]
+  },
+  "model3d": {
+    "note": "Modelled on the common Amica-style NodeMCU V2; positions are approximate.",
+    "restOn": "pins",
+    "pcb": {
+      "width": 48,
+      "depth": 26,
+      "thickness": 1.6,
+      "color": "#202326",
+      "silk": "#f2f5f8",
+      "radius": 1,
+      "holes": [
+        {
+          "x": 2,
+          "y": 2.2,
+          "r": 1.5
+        },
+        {
+          "x": 46,
+          "y": 2.2,
+          "r": 1.5
+        },
+        {
+          "x": 2,
+          "y": 23.8,
+          "r": 1.5
+        },
+        {
+          "x": 46,
+          "y": 23.8,
+          "r": 1.5
+        }
+      ],
+      "title": {
+        "text": "NODEMCU V2",
+        "x": 32,
+        "y": 18.3,
+        "size": 1.6
+      }
+    },
+    "components": [
+      {
+        "id": "module",
+        "name": "ESP-12E WiFi module",
+        "kind": "module",
+        "x": 0.8,
+        "y": 4.5,
+        "w": 24,
+        "d": 16,
+        "h": 3,
+        "antenna": 7.5,
+        "label": "ESP8266MOD",
+        "description": "The ESP8266 chip with its flash memory under a metal shield, plus a zig-zag WiFi antenna printed at the end.",
+        "tip": "Keep metal and wires away from the antenna end for the best WiFi range."
+      },
+      {
+        "id": "usb",
+        "name": "Micro-USB port",
+        "kind": "usb-micro",
+        "x": 43.5,
+        "y": 9.2,
+        "w": 6,
+        "d": 7.6,
+        "h": 3,
+        "facing": "right",
+        "description": "Powers the board and uploads your sketches."
+      },
+      {
+        "id": "usbchip",
+        "name": "CP2102 USB-to-serial chip",
+        "kind": "ic",
+        "x": 33,
+        "y": 8.5,
+        "w": 5,
+        "d": 5,
+        "h": 0.9,
+        "label": "CP2102",
+        "description": "Converts USB into the serial signals the ESP8266 understands. Some versions use a CH340 instead."
+      },
+      {
+        "id": "regulator",
+        "name": "3.3 V regulator",
+        "kind": "regulator",
+        "x": 25.5,
+        "y": 9,
+        "w": 6.5,
+        "d": 3.5,
+        "h": 1.6,
+        "description": "Turns the 5 V from USB into the 3.3 V the ESP8266 needs. It also feeds the 3V3 pins."
+      },
+      {
+        "id": "btn-rst",
+        "name": "RST button",
+        "kind": "button",
+        "x": 43.5,
+        "y": 3.3,
+        "w": 4,
+        "d": 3,
+        "h": 1.8,
+        "color": "#212121",
+        "description": "Restarts the board and your sketch."
+      },
+      {
+        "id": "btn-flash",
+        "name": "FLASH button",
+        "kind": "button",
+        "x": 43.5,
+        "y": 19.7,
+        "w": 4,
+        "d": 3,
+        "h": 1.8,
+        "color": "#212121",
+        "description": "Connected to GPIO0 (D3). Holding it while the board starts puts it in upload mode. Uploads usually handle this by themselves.",
+        "tip": "In your own sketch, you can read it as a button on D3."
+      },
+      {
+        "id": "led-d4",
+        "name": "Blue LED (D4)",
+        "kind": "led",
+        "x": 21,
+        "y": 6,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#1e88e5",
+        "description": "On the WiFi module, connected to D4 (GPIO2). It lights when D4 is LOW, so digitalWrite(D4, LOW) turns it on."
+      },
+      {
+        "id": "hdr-a",
+        "name": "Pin header (A0 side)",
+        "kind": "header-male",
+        "x": 6.2,
+        "y": 24.43,
+        "h": 2.5,
+        "slots": [
+          "A0",
+          "~RSV",
+          "~RSV",
+          "~SD3",
+          "~SD2",
+          "~SD1",
+          "~CMD",
+          "~SD0",
+          "~CLK",
+          "GND1",
+          "3V3",
+          "~EN",
+          "~RST",
+          "GND2",
+          "VIN"
+        ],
+        "description": "A0, power (3V3, VIN, GND) and reset pins. The SD/CMD/CLK pins belong to the flash memory: never use them."
+      },
+      {
+        "id": "hdr-d",
+        "name": "Pin header (D0–D8 side)",
+        "kind": "header-male",
+        "x": 6.2,
+        "y": 1.57,
+        "h": 2.5,
+        "slots": [
+          "D0",
+          "D1",
+          "D2",
+          "D3",
+          "D4",
+          "~3V3",
+          "~GND",
+          "D5",
+          "D6",
+          "D7",
+          "D8",
+          "RX",
+          "TX",
+          "~GND",
+          "~3V3"
+        ],
+        "description": "The general-purpose pins D0 to D8 and the serial pins. D1 and D2 are the I2C bus; D5 to D8 are SPI.",
+        "tip": "D1, D2, D5, D6 and D7 are the safest choices for your parts."
+      }
+    ],
+    "smd": [
+      {
+        "x": 36.2,
+        "y": 6.4,
+        "type": "c",
+        "ref": "C1"
+      },
+      {
+        "x": 41.1,
+        "y": 12.5,
+        "type": "r",
+        "rot": true,
+        "ref": "R1"
+      },
+      {
+        "x": 34.5,
+        "y": 15.9,
+        "type": "c",
+        "ref": "C2"
+      },
+      {
+        "x": 29.6,
+        "y": 14.1,
+        "type": "c-big",
+        "rot": true,
+        "ref": "C3"
+      },
+      {
+        "x": 38.7,
+        "y": 15.1,
+        "type": "r",
+        "rot": true,
+        "ref": "R2"
+      },
+      {
+        "x": 28.8,
+        "y": 6.7,
+        "type": "r",
+        "ref": "R3"
+      },
+      {
+        "x": 40.6,
+        "y": 10.4,
+        "type": "c",
+        "ref": "C4"
+      },
+      {
+        "x": 41.3,
+        "y": 6.8,
+        "type": "c",
+        "rot": true,
+        "ref": "C5"
+      },
+      {
+        "x": 39.4,
+        "y": 6.5,
+        "type": "r",
+        "rot": true,
+        "ref": "R4"
+      },
+      {
+        "x": 27,
+        "y": 13.8,
+        "type": "r",
+        "rot": true,
+        "ref": "R5"
+      },
+      {
+        "x": 33.4,
+        "y": 6.4,
+        "type": "c",
+        "ref": "C6"
+      },
+      {
+        "x": 26.1,
+        "y": 6.5,
+        "type": "r",
+        "ref": "R6"
+      },
+      {
+        "x": 39.3,
+        "y": 12.4,
+        "type": "r",
+        "rot": true,
+        "ref": "R7"
+      },
+      {
+        "x": 40.6,
+        "y": 15.2,
+        "type": "c",
+        "ref": "C7"
+      }
+    ]
+  },
+  "image": {
+    "width": 676,
+    "height": 412,
+    "body": {
+      "x": 50,
+      "y": 50,
+      "width": 576,
+      "height": 312,
+      "color": "#202326"
+    }
+  },
+  "pins": [
+    {
+      "id": "A0",
+      "label": "Analog input",
+      "code": "A0",
+      "x": 124,
+      "y": 343,
+      "side": "bottom",
+      "functions": [
+        "input",
+        "adc"
+      ],
+      "noPullup": true,
+      "notes": [
+        "The only analog input. A divider on the NodeMCU board lets it read 0 to 3.3 V (the chip itself reads 0 to 1 V)."
+      ],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "x": 399,
+      "y": 343,
+      "side": "bottom",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf"
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 429,
+      "y": 343,
+      "side": "bottom",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "notes": [
+        "From the on-board regulator, shared with the WiFi chip."
+      ],
+      "sourceUrl": "https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf"
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "x": 521,
+      "y": 343,
+      "side": "bottom",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf"
+    },
+    {
+      "id": "VIN",
+      "label": "VIN (5 V from USB)",
+      "x": 551,
+      "y": 343,
+      "side": "bottom",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "Carries about 5 V when powered over USB. You can also power the board here with 5 V."
+      ],
+      "unverified": true,
+      "sourceUrl": "https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf"
+    },
+    {
+      "id": "D0",
+      "label": "D0 (GPIO16)",
+      "code": "D0",
+      "x": 124,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 12,
+      "noPullup": true,
+      "notes": [
+        "GPIO16: no interrupts and no internal pull-up. Also used to wake the chip from deep sleep."
+      ],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D1",
+      "label": "D1 (GPIO5)",
+      "code": "D1",
+      "x": 155,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 12,
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D2",
+      "label": "D2 (GPIO4)",
+      "code": "D2",
+      "x": 185,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 12,
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D3",
+      "label": "D3 (GPIO0)",
+      "code": "D3",
+      "x": 216,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 12,
+      "boot": {
+        "severity": "warning",
+        "message": "Boot pin (GPIO0, the FLASH button): it must be HIGH at power-on, or the board starts in upload mode. Avoid parts that pull it LOW."
+      },
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D4",
+      "label": "D4 (GPIO2)",
+      "code": "D4",
+      "x": 246,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 12,
+      "boot": {
+        "severity": "warning",
+        "message": "Boot pin (GPIO2): it must be HIGH at power-on. It also drives the blue LED on the module (on when LOW)."
+      },
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D5",
+      "label": "D5 (GPIO14)",
+      "code": "D5",
+      "x": 338,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 12,
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D6",
+      "label": "D6 (GPIO12)",
+      "code": "D6",
+      "x": 368,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 12,
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D7",
+      "label": "D7 (GPIO13)",
+      "code": "D7",
+      "x": 399,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 12,
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "D8",
+      "label": "D8 (GPIO15)",
+      "code": "D8",
+      "x": 429,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-ss"
+      ],
+      "maxCurrentMa": 12,
+      "boot": {
+        "severity": "warning",
+        "message": "Boot pin (GPIO15): it must be LOW at power-on (the board has a pull-down). Parts that pull it HIGH stop the board from starting."
+      },
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "RX",
+      "label": "RX (GPIO3)",
+      "code": "3",
+      "x": 460,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 12,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial RX: shared with the USB serial port. Parts here can block uploads and Serial Monitor."
+      },
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    },
+    {
+      "id": "TX",
+      "label": "TX (GPIO1)",
+      "code": "1",
+      "x": 490,
+      "y": 69,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 12,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial TX: shared with the USB serial port, and it sends boot messages at power-on."
+      },
+      "notes": [],
+      "sourceUrl": "https://arduino-esp8266.readthedocs.io/en/latest/reference.html"
+    }
+  ]
+}

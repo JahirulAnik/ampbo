@@ -1,0 +1,1929 @@
+{
+  "id": "arduino-mega-2560",
+  "name": "Arduino Mega 2560 R3",
+  "mcu": "ATmega2560",
+  "logicVoltage": 5,
+  "maxInputV": 5.5,
+  "sources": [
+    "https://docs.arduino.cc/hardware/mega-2560/",
+    "https://ww1.microchip.com/downloads/en/devicedoc/atmel-2549-8-bit-avr-microcontroller-atmega640-1280-1281-2560-2561_datasheet.pdf"
+  ],
+  "verified": false,
+  "layoutNote": "The 2D layout follows the 3D board; spacing is scaled.",
+  "arduino": {
+    "fqbn": "arduino:avr:mega",
+    "servoHeader": "Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin();"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "specs": {
+    "processor": "ATmega2560, 8-bit AVR",
+    "clockMHz": 16,
+    "flashKB": 256,
+    "ramKB": 8,
+    "wireless": "None",
+    "usb": "USB-B",
+    "powerIn": "USB 5 V, or 7–12 V on the DC jack",
+    "sizeMm": "101.6 × 53.3",
+    "bestFor": "Big projects: robots and machines with many sensors, motors and serial devices",
+    "source": "https://docs.arduino.cc/hardware/mega-2560/"
+  },
+  "otherPins": {
+    "SCL": {
+      "label": "I2C clock (copy of D21)",
+      "kind": "bus",
+      "description": "A second hole for the I2C clock line, wired to D21 inside the board.",
+      "tip": "Use this hole or D21, not both for different things."
+    },
+    "SDA": {
+      "label": "I2C data (copy of D20)",
+      "kind": "bus",
+      "description": "A second hole for the I2C data line, wired to D20 inside the board.",
+      "tip": "Use this hole or D20, not both for different things."
+    },
+    "AREF": {
+      "label": "Analog reference",
+      "kind": "control",
+      "description": "Sets the top of the range for analogRead(). Normally unused: the board uses 5 V as the reference.",
+      "tip": "Only connect a voltage here after calling analogReference(EXTERNAL), and never more than 5 V."
+    },
+    "GND": {
+      "label": "Ground",
+      "kind": "power",
+      "description": "One more ground (0 V) pin, the same as every other GND pin."
+    },
+    "NC": {
+      "label": "Not connected",
+      "kind": "other",
+      "description": "This hole is not connected to anything. It is reserved for future boards."
+    },
+    "IOREF": {
+      "label": "I/O reference",
+      "kind": "control",
+      "description": "Tells plug-on shields which signal voltage the board uses: 5 V on the Mega.",
+      "tip": "It is a signal for shields, not a power supply for your parts."
+    },
+    "RESET": {
+      "label": "Reset",
+      "kind": "control",
+      "description": "Connect it to GND for a moment and the board restarts, like pressing the reset button. Your program is not erased.",
+      "tip": "Leave it unconnected in normal use."
+    },
+    "VIN": {
+      "label": "Voltage in",
+      "kind": "power",
+      "description": "The supply from the DC jack (7–12 V) before the regulator. You can also power the board by feeding 7–12 V into this pin.",
+      "tip": "It has no voltage when the board runs from USB only. Never connect it to 5V, 3V3 or a signal pin."
+    },
+    "5V": {
+      "label": "5 V (extra)",
+      "kind": "power",
+      "description": "Two more 5 V pins at the end of the double header, the same supply as the 5V pin. Handy for powering sensors wired to pins 22 to 53."
+    }
+  },
+  "guide": {
+    "overview": "The big brother of the Uno: the same 5 V logic and the same code style, with 54 digital pins, 16 analog inputs, four serial ports and 8 times the memory. Most Uno shields fit on it.",
+    "strengths": [
+      "54 digital pins and 16 analog inputs",
+      "Four hardware serial ports: GPS, Bluetooth and a PC at the same time",
+      "256 KB of program memory for large sketches",
+      "Works with most Uno shields and tutorials"
+    ],
+    "tradeoffs": [
+      "Large board: needs space in a project box",
+      "Same 16 MHz speed as the Uno",
+      "No WiFi or Bluetooth",
+      "Pins 22–53 are on a double header that is easy to miscount"
+    ],
+    "safety": [
+      "5 V logic: 3.3 V-only sensors need a level shifter for their inputs",
+      "Each pin gives at most 20 mA: use a transistor or driver for motors and relays",
+      "I2C is on pins 20 and 21 here, not A4 and A5 as on the Uno",
+      "D0 and D1 carry the USB upload: use Serial1 to Serial3 for other devices"
+    ],
+    "projects": [
+      {
+        "title": "Robot with many sensors",
+        "text": "Read several distance and light sensors while driving servos, with pins to spare.",
+        "parts": [
+          "servo",
+          "servo",
+          "potentiometer",
+          "button"
+        ]
+      },
+      {
+        "title": "LED bar meter",
+        "text": "A row of LEDs that fills up as you turn a knob, using the Mega's many pins.",
+        "parts": [
+          "potentiometer",
+          "led",
+          "led",
+          "led",
+          "led"
+        ]
+      },
+      {
+        "title": "Data logger",
+        "text": "Log temperature, humidity and pressure from two sensors and print them every second.",
+        "parts": [
+          "dht22",
+          "bme280"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "Arduino Mega 2560 Rev3 documentation",
+        "url": "https://docs.arduino.cc/hardware/mega-2560/"
+      },
+      {
+        "label": "ATmega2560 datasheet",
+        "url": "https://ww1.microchip.com/downloads/en/devicedoc/atmel-2549-8-bit-avr-microcontroller-atmega640-1280-1281-2560-2561_datasheet.pdf"
+      }
+    ]
+  },
+  "model3d": {
+    "note": "Modelled on the Mega 2560 R3 layout; positions are approximate.",
+    "restOn": "pcb",
+    "pcb": {
+      "width": 101.6,
+      "depth": 53.3,
+      "thickness": 1.6,
+      "color": "#00838f",
+      "silk": "#e8f6f7",
+      "radius": 1.5,
+      "holes": [
+        {
+          "x": 15.24,
+          "y": 2.54,
+          "r": 1.6
+        },
+        {
+          "x": 13.97,
+          "y": 50.8,
+          "r": 1.6
+        },
+        {
+          "x": 66.04,
+          "y": 17.78,
+          "r": 1.6
+        },
+        {
+          "x": 66.04,
+          "y": 45.72,
+          "r": 1.6
+        },
+        {
+          "x": 96.52,
+          "y": 51.4,
+          "r": 1.6
+        }
+      ],
+      "title": {
+        "text": "MEGA 2560",
+        "x": 71,
+        "y": 40.5,
+        "size": 4.2
+      }
+    },
+    "components": [
+      {
+        "id": "mcu",
+        "name": "ATmega2560 microcontroller",
+        "kind": "ic",
+        "x": 45,
+        "y": 19.5,
+        "w": 14,
+        "d": 14,
+        "h": 1.2,
+        "label": "ATMEGA2560",
+        "description": "The main chip: 256 KB of program memory, 8 KB of RAM, 16 MHz, and 86 input/output lines, of which 70 reach the headers.",
+        "tip": "It is soldered to the board (no socket), so take care not to damage it."
+      },
+      {
+        "id": "usb",
+        "name": "USB-B port",
+        "kind": "usb-b",
+        "x": -6.3,
+        "y": 9.5,
+        "w": 16,
+        "d": 12,
+        "h": 11,
+        "facing": "left",
+        "description": "Powers the board and uploads your sketches. It is the same large square port as on the Uno."
+      },
+      {
+        "id": "jack",
+        "name": "DC power jack",
+        "kind": "dc-jack",
+        "x": -1.8,
+        "y": 40,
+        "w": 14,
+        "d": 9,
+        "h": 11,
+        "facing": "left",
+        "description": "Plug in a 7–12 V adapter or battery pack to run the board without a computer.",
+        "tip": "Centre pin positive."
+      },
+      {
+        "id": "usbchip",
+        "name": "ATmega16U2 USB-to-serial chip",
+        "kind": "ic",
+        "x": 17,
+        "y": 12,
+        "w": 5,
+        "d": 5,
+        "h": 0.9,
+        "label": "16U2",
+        "description": "Converts USB into the serial signals the main chip understands. It makes uploads and the Serial Monitor work."
+      },
+      {
+        "id": "crystal",
+        "name": "16 MHz crystal",
+        "kind": "crystal",
+        "x": 36,
+        "y": 22,
+        "w": 5,
+        "d": 3.2,
+        "h": 1.1,
+        "description": "The clock that keeps the ATmega2560 running at 16 million steps per second."
+      },
+      {
+        "id": "reset",
+        "name": "Reset button",
+        "kind": "button",
+        "x": 2,
+        "y": 1.5,
+        "w": 6,
+        "d": 6,
+        "h": 3.5,
+        "color": "#c62828",
+        "description": "Restarts your sketch from the beginning. It does not erase it."
+      },
+      {
+        "id": "regulator",
+        "name": "5 V voltage regulator",
+        "kind": "regulator",
+        "x": 14,
+        "y": 43,
+        "w": 6.5,
+        "d": 6.5,
+        "h": 2.3,
+        "description": "Turns the 7–12 V from the DC jack into a steady 5 V for the board."
+      },
+      {
+        "id": "cap1",
+        "name": "Filter capacitor",
+        "kind": "cap",
+        "x": 14.6,
+        "y": 33.6,
+        "w": 6.3,
+        "d": 6.3,
+        "h": 7.7,
+        "description": "Smooths the supply voltage, so the board keeps running steadily."
+      },
+      {
+        "id": "cap2",
+        "name": "Filter capacitor",
+        "kind": "cap",
+        "x": 21.6,
+        "y": 33.6,
+        "w": 6.3,
+        "d": 6.3,
+        "h": 7.7,
+        "description": "A second smoothing capacitor, on the 5 V side of the regulator."
+      },
+      {
+        "id": "led-l",
+        "name": "Built-in LED \"L\"",
+        "kind": "led",
+        "x": 30,
+        "y": 7.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#ffb300",
+        "description": "Connected to pin 13. digitalWrite(13, HIGH) turns it on."
+      },
+      {
+        "id": "led-txrx",
+        "name": "TX and RX LEDs",
+        "kind": "led",
+        "x": 24,
+        "y": 9.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#ffb300",
+        "rows": 2,
+        "description": "Flicker when data travels over USB: TX when the board sends, RX when it receives.",
+        "callout": [
+          -2,
+          2.5
+        ]
+      },
+      {
+        "id": "led-on",
+        "name": "Power LED \"ON\"",
+        "kind": "led",
+        "x": 74,
+        "y": 25.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#43a047",
+        "description": "Lights up when the board has power."
+      },
+      {
+        "id": "icsp",
+        "name": "ICSP header",
+        "kind": "pins-male",
+        "x": 85.5,
+        "y": 22.5,
+        "w": 5.08,
+        "d": 7.62,
+        "h": 8.5,
+        "cols": 2,
+        "rows": 3,
+        "description": "Six pins for programming the chip directly, for example to restore the bootloader. They carry the SPI signals of pins 50 to 52."
+      },
+      {
+        "id": "hdr-d1",
+        "name": "Digital pins D8–D13",
+        "kind": "header-female",
+        "x": 18.5,
+        "y": 2.54,
+        "h": 8.5,
+        "slots": [
+          "~SCL",
+          "~SDA",
+          "~AREF",
+          "~GND",
+          "D13",
+          "D12",
+          "D11",
+          "D10",
+          "D9",
+          "D8"
+        ],
+        "description": "The same pins as on the Uno: D8 to D13, plus GND, AREF and copies of the I2C pins. All of D8 to D13 can make PWM signals on the Mega."
+      },
+      {
+        "id": "hdr-d2",
+        "name": "Digital pins D0–D7",
+        "kind": "header-female",
+        "x": 45.42,
+        "y": 2.54,
+        "h": 8.5,
+        "slots": [
+          "D7",
+          "D6",
+          "D5",
+          "D4",
+          "D3",
+          "D2",
+          "D1",
+          "D0"
+        ],
+        "description": "D0 to D7. D2 to D7 can make PWM signals; D0 and D1 are the USB serial port."
+      },
+      {
+        "id": "hdr-comm",
+        "name": "Communication pins D14–D21",
+        "kind": "header-female",
+        "x": 67.31,
+        "y": 2.54,
+        "h": 8.5,
+        "slots": [
+          "D14",
+          "D15",
+          "D16",
+          "D17",
+          "D18",
+          "D19",
+          "D20",
+          "D21"
+        ],
+        "description": "Three extra serial ports (TX3/RX3, TX2/RX2, TX1/RX1) and the I2C bus: SDA on 20, SCL on 21.",
+        "tip": "For GPS, Bluetooth or another Arduino, use Serial1, Serial2 or Serial3 here and keep D0/D1 free for uploads."
+      },
+      {
+        "id": "hdr-power",
+        "name": "Power pins",
+        "kind": "header-female",
+        "x": 27.9,
+        "y": 50.76,
+        "h": 8.5,
+        "slots": [
+          "~NC",
+          "~IOREF",
+          "~RESET",
+          "3V3",
+          "5V",
+          "GND1",
+          "GND2",
+          "~VIN"
+        ],
+        "description": "Power for your parts: 5 V, 3.3 V and ground, plus VIN and RESET."
+      },
+      {
+        "id": "hdr-a1",
+        "name": "Analog inputs A0–A7",
+        "kind": "header-female",
+        "x": 50.8,
+        "y": 50.76,
+        "h": 8.5,
+        "slots": [
+          "A0",
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "A6",
+          "A7"
+        ],
+        "description": "Read voltages between 0 and 5 V as numbers from 0 to 1023. They also work as normal digital pins."
+      },
+      {
+        "id": "hdr-a2",
+        "name": "Analog inputs A8–A15",
+        "kind": "header-female",
+        "x": 71.12,
+        "y": 50.76,
+        "h": 8.5,
+        "slots": [
+          "A8",
+          "A9",
+          "A10",
+          "A11",
+          "A12",
+          "A13",
+          "A14",
+          "A15"
+        ],
+        "description": "Eight more analog inputs, which the Uno does not have."
+      },
+      {
+        "id": "hdr-x1",
+        "name": "Double header, even pins 22–52",
+        "kind": "header-female",
+        "vertical": true,
+        "labelSide": -1,
+        "x": 93.98,
+        "y": 4.4,
+        "h": 8.5,
+        "slots": [
+          "~5V",
+          "D22",
+          "D24",
+          "D26",
+          "D28",
+          "D30",
+          "D32",
+          "D34",
+          "D36",
+          "D38",
+          "D40",
+          "D42",
+          "D44",
+          "D46",
+          "D48",
+          "D50",
+          "D52",
+          "~GND"
+        ],
+        "description": "The inner row of the big double header: the even pins 22 to 52, with 5 V at the top and GND at the bottom. Pins 50 to 52 are SPI.",
+        "callout": [
+          -3,
+          -12
+        ]
+      },
+      {
+        "id": "hdr-x2",
+        "name": "Double header, odd pins 23–53",
+        "kind": "header-female",
+        "vertical": true,
+        "labelSide": 1,
+        "x": 96.52,
+        "y": 4.4,
+        "h": 8.5,
+        "slots": [
+          "~5V",
+          "D23",
+          "D25",
+          "D27",
+          "D29",
+          "D31",
+          "D33",
+          "D35",
+          "D37",
+          "D39",
+          "D41",
+          "D43",
+          "D45",
+          "D47",
+          "D49",
+          "D51",
+          "D53",
+          "~GND"
+        ],
+        "description": "The outer row: the odd pins 23 to 53. Pins 51 and 53 are SPI MOSI and SS.",
+        "tip": "Count carefully: the even and odd pins sit side by side.",
+        "callout": [
+          3,
+          12
+        ]
+      }
+    ],
+    "smd": [
+      {
+        "x": 34.8,
+        "y": 12.6,
+        "type": "c",
+        "rot": true,
+        "ref": "C1"
+      },
+      {
+        "x": 73.3,
+        "y": 43.8,
+        "type": "r",
+        "rot": true,
+        "ref": "R1"
+      },
+      {
+        "x": 36.5,
+        "y": 7.6,
+        "type": "c",
+        "ref": "C2"
+      },
+      {
+        "x": 77.6,
+        "y": 18.2,
+        "type": "c",
+        "ref": "C3"
+      },
+      {
+        "x": 21,
+        "y": 18.4,
+        "type": "r",
+        "ref": "R2"
+      },
+      {
+        "x": 88.4,
+        "y": 8.6,
+        "type": "r",
+        "rot": true,
+        "ref": "R3"
+      },
+      {
+        "x": 60.5,
+        "y": 44.3,
+        "type": "c",
+        "ref": "C4"
+      },
+      {
+        "x": 45.2,
+        "y": 43.6,
+        "type": "r",
+        "ref": "R4"
+      },
+      {
+        "x": 39.7,
+        "y": 27.2,
+        "type": "r",
+        "rot": true,
+        "ref": "R5"
+      },
+      {
+        "x": 38.7,
+        "y": 42.8,
+        "type": "r",
+        "ref": "R6"
+      },
+      {
+        "x": 86.9,
+        "y": 18,
+        "type": "r",
+        "ref": "R7"
+      },
+      {
+        "x": 30.6,
+        "y": 41.3,
+        "type": "c",
+        "rot": true,
+        "ref": "C5"
+      },
+      {
+        "x": 67.1,
+        "y": 12.2,
+        "type": "c",
+        "ref": "C6"
+      },
+      {
+        "x": 29.9,
+        "y": 22.6,
+        "type": "c-big",
+        "rot": true,
+        "ref": "C7"
+      },
+      {
+        "x": 42,
+        "y": 43.7,
+        "type": "c-big",
+        "ref": "C8"
+      },
+      {
+        "x": 40.8,
+        "y": 12.4,
+        "type": "c",
+        "ref": "C9"
+      },
+      {
+        "x": 32.7,
+        "y": 12.5,
+        "type": "r",
+        "rot": true,
+        "ref": "R8"
+      },
+      {
+        "x": 83.4,
+        "y": 8.3,
+        "type": "c",
+        "rot": true,
+        "ref": "C10"
+      },
+      {
+        "x": 77.9,
+        "y": 34.6,
+        "type": "r",
+        "rot": true,
+        "ref": "R9"
+      },
+      {
+        "x": 31.5,
+        "y": 44.7,
+        "type": "c",
+        "ref": "C11"
+      },
+      {
+        "x": 63.1,
+        "y": 26.8,
+        "type": "c-big",
+        "rot": true,
+        "ref": "C12"
+      },
+      {
+        "x": 30.9,
+        "y": 17.7,
+        "type": "r",
+        "rot": true,
+        "ref": "R10"
+      },
+      {
+        "x": 33.1,
+        "y": 9,
+        "type": "r",
+        "rot": true,
+        "ref": "R11"
+      },
+      {
+        "x": 83.5,
+        "y": 12.4,
+        "type": "c",
+        "ref": "C13"
+      },
+      {
+        "x": 69.6,
+        "y": 8,
+        "type": "c",
+        "ref": "C14"
+      },
+      {
+        "x": 81.6,
+        "y": 35,
+        "type": "c",
+        "ref": "C15"
+      },
+      {
+        "x": 71.1,
+        "y": 31.5,
+        "type": "c",
+        "ref": "C16"
+      },
+      {
+        "x": 82.2,
+        "y": 17.9,
+        "type": "c",
+        "ref": "C17"
+      },
+      {
+        "x": 65.5,
+        "y": 34.3,
+        "type": "c",
+        "rot": true,
+        "ref": "C18"
+      },
+      {
+        "x": 78.4,
+        "y": 10.4,
+        "type": "r",
+        "rot": true,
+        "ref": "R12"
+      },
+      {
+        "x": 32.8,
+        "y": 19.2,
+        "type": "c",
+        "rot": true,
+        "ref": "C19"
+      },
+      {
+        "x": 12.5,
+        "y": 16.7,
+        "type": "r",
+        "ref": "R13"
+      },
+      {
+        "x": 82.3,
+        "y": 14.7,
+        "type": "c",
+        "ref": "C20"
+      },
+      {
+        "x": 36.3,
+        "y": 27.3,
+        "type": "r",
+        "ref": "R14"
+      },
+      {
+        "x": 32.7,
+        "y": 27.1,
+        "type": "c",
+        "ref": "C21"
+      },
+      {
+        "x": 71.2,
+        "y": 35.2,
+        "type": "c",
+        "ref": "C22"
+      },
+      {
+        "x": 41.6,
+        "y": 17.8,
+        "type": "c",
+        "rot": true,
+        "ref": "C23"
+      },
+      {
+        "x": 75,
+        "y": 10.4,
+        "type": "r",
+        "rot": true,
+        "ref": "R15"
+      },
+      {
+        "x": 53.4,
+        "y": 43.8,
+        "type": "c",
+        "ref": "C24"
+      },
+      {
+        "x": 63.7,
+        "y": 8.7,
+        "type": "r",
+        "ref": "R16"
+      }
+    ]
+  },
+  "image": {
+    "width": 920,
+    "height": 530,
+    "body": {
+      "x": 50,
+      "y": 50,
+      "width": 820,
+      "height": 430,
+      "color": "#00838f"
+    }
+  },
+  "pins": [
+    {
+      "id": "D13",
+      "label": "Digital 13",
+      "code": "13",
+      "x": 281,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Also drives the on-board L LED."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D12",
+      "label": "Digital 12",
+      "code": "12",
+      "x": 302,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D11",
+      "label": "Digital 11",
+      "code": "11",
+      "x": 322,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D10",
+      "label": "Digital 10",
+      "code": "10",
+      "x": 343,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D9",
+      "label": "Digital 9",
+      "code": "9",
+      "x": 363,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D8",
+      "label": "Digital 8",
+      "code": "8",
+      "x": 384,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D7",
+      "label": "Digital 7",
+      "code": "7",
+      "x": 417,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D6",
+      "label": "Digital 6",
+      "code": "6",
+      "x": 437,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D5",
+      "label": "Digital 5",
+      "code": "5",
+      "x": 458,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D4",
+      "label": "Digital 4",
+      "code": "4",
+      "x": 478,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D3",
+      "label": "Digital 3",
+      "code": "3",
+      "x": 499,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D2",
+      "label": "Digital 2",
+      "code": "2",
+      "x": 519,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D1",
+      "label": "Digital 1",
+      "code": "1",
+      "x": 540,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial TX: shared with the USB serial port. Parts here can block uploads and Serial Monitor. The Mega has three more serial ports (pins 14 to 19)."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D0",
+      "label": "Digital 0",
+      "code": "0",
+      "x": 560,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial RX: shared with the USB serial port. Parts here can block uploads and Serial Monitor. The Mega has three more serial ports (pins 14 to 19)."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D14",
+      "label": "Digital 14",
+      "code": "14",
+      "x": 593,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Serial3 TX: a spare hardware serial port, free to use."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D15",
+      "label": "Digital 15",
+      "code": "15",
+      "x": 614,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Serial3 RX: a spare hardware serial port, free to use."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D16",
+      "label": "Digital 16",
+      "code": "16",
+      "x": 634,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Serial2 TX: a spare hardware serial port, free to use."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D17",
+      "label": "Digital 17",
+      "code": "17",
+      "x": 655,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Serial2 RX: a spare hardware serial port, free to use."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D18",
+      "label": "Digital 18",
+      "code": "18",
+      "x": 675,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Serial1 TX: a spare hardware serial port, free to use."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D19",
+      "label": "Digital 19",
+      "code": "19",
+      "x": 696,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Serial1 RX: a spare hardware serial port, free to use."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D20",
+      "label": "Digital 20",
+      "code": "20",
+      "x": 716,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D21",
+      "label": "Digital 21",
+      "code": "21",
+      "x": 737,
+      "y": 71,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 337,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "maxCurrentMa": 50,
+      "notes": [
+        "From the on-board regulator; about 50 mA available."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "5V",
+      "label": "5 V output",
+      "x": 357,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "From USB or the on-board regulator."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "x": 378,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "x": 398,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A0",
+      "label": "Analog 0",
+      "code": "A0",
+      "x": 460,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A1",
+      "label": "Analog 1",
+      "code": "A1",
+      "x": 480,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A2",
+      "label": "Analog 2",
+      "code": "A2",
+      "x": 501,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A3",
+      "label": "Analog 3",
+      "code": "A3",
+      "x": 522,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A4",
+      "label": "Analog 4",
+      "code": "A4",
+      "x": 542,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A5",
+      "label": "Analog 5",
+      "code": "A5",
+      "x": 563,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A6",
+      "label": "Analog 6",
+      "code": "A6",
+      "x": 583,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A7",
+      "label": "Analog 7",
+      "code": "A7",
+      "x": 604,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A8",
+      "label": "Analog 8",
+      "code": "A8",
+      "x": 624,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A9",
+      "label": "Analog 9",
+      "code": "A9",
+      "x": 645,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A10",
+      "label": "Analog 10",
+      "code": "A10",
+      "x": 665,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A11",
+      "label": "Analog 11",
+      "code": "A11",
+      "x": 686,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A12",
+      "label": "Analog 12",
+      "code": "A12",
+      "x": 706,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A13",
+      "label": "Analog 13",
+      "code": "A13",
+      "x": 727,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A14",
+      "label": "Analog 14",
+      "code": "A14",
+      "x": 747,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "A15",
+      "label": "Analog 15",
+      "code": "A15",
+      "x": 768,
+      "y": 460,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D22",
+      "label": "Digital 22",
+      "code": "22",
+      "x": 809,
+      "y": 106,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D24",
+      "label": "Digital 24",
+      "code": "24",
+      "x": 809,
+      "y": 127,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D26",
+      "label": "Digital 26",
+      "code": "26",
+      "x": 809,
+      "y": 147,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D28",
+      "label": "Digital 28",
+      "code": "28",
+      "x": 809,
+      "y": 168,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D30",
+      "label": "Digital 30",
+      "code": "30",
+      "x": 809,
+      "y": 188,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D32",
+      "label": "Digital 32",
+      "code": "32",
+      "x": 809,
+      "y": 209,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D34",
+      "label": "Digital 34",
+      "code": "34",
+      "x": 809,
+      "y": 229,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D36",
+      "label": "Digital 36",
+      "code": "36",
+      "x": 809,
+      "y": 250,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D38",
+      "label": "Digital 38",
+      "code": "38",
+      "x": 809,
+      "y": 270,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D40",
+      "label": "Digital 40",
+      "code": "40",
+      "x": 809,
+      "y": 291,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D42",
+      "label": "Digital 42",
+      "code": "42",
+      "x": 809,
+      "y": 311,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D44",
+      "label": "Digital 44",
+      "code": "44",
+      "x": 809,
+      "y": 332,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D46",
+      "label": "Digital 46",
+      "code": "46",
+      "x": 809,
+      "y": 352,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D48",
+      "label": "Digital 48",
+      "code": "48",
+      "x": 809,
+      "y": 373,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D50",
+      "label": "Digital 50",
+      "code": "50",
+      "x": 809,
+      "y": 393,
+      "side": "right",
+      "functions": [
+        "digital",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D52",
+      "label": "Digital 52",
+      "code": "52",
+      "x": 809,
+      "y": 414,
+      "side": "right",
+      "functions": [
+        "digital",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D23",
+      "label": "Digital 23",
+      "code": "23",
+      "x": 829,
+      "y": 106,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D25",
+      "label": "Digital 25",
+      "code": "25",
+      "x": 829,
+      "y": 127,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D27",
+      "label": "Digital 27",
+      "code": "27",
+      "x": 829,
+      "y": 147,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D29",
+      "label": "Digital 29",
+      "code": "29",
+      "x": 829,
+      "y": 168,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D31",
+      "label": "Digital 31",
+      "code": "31",
+      "x": 829,
+      "y": 188,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D33",
+      "label": "Digital 33",
+      "code": "33",
+      "x": 829,
+      "y": 209,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D35",
+      "label": "Digital 35",
+      "code": "35",
+      "x": 829,
+      "y": 229,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D37",
+      "label": "Digital 37",
+      "code": "37",
+      "x": 829,
+      "y": 250,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D39",
+      "label": "Digital 39",
+      "code": "39",
+      "x": 829,
+      "y": 270,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D41",
+      "label": "Digital 41",
+      "code": "41",
+      "x": 829,
+      "y": 291,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D43",
+      "label": "Digital 43",
+      "code": "43",
+      "x": 829,
+      "y": 311,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D45",
+      "label": "Digital 45",
+      "code": "45",
+      "x": 829,
+      "y": 332,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D47",
+      "label": "Digital 47",
+      "code": "47",
+      "x": 829,
+      "y": 352,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D49",
+      "label": "Digital 49",
+      "code": "49",
+      "x": 829,
+      "y": 373,
+      "side": "left",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D51",
+      "label": "Digital 51",
+      "code": "51",
+      "x": 829,
+      "y": 393,
+      "side": "left",
+      "functions": [
+        "digital",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    },
+    {
+      "id": "D53",
+      "label": "Digital 53",
+      "code": "53",
+      "x": 829,
+      "y": 414,
+      "side": "left",
+      "functions": [
+        "digital",
+        "spi-ss"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/mega-2560/"
+    }
+  ]
+}

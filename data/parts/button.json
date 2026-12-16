@@ -1,0 +1,25 @@
+{
+  "id": "button",
+  "name": "Push button",
+  "shortName": "Button",
+  "icon": "🔘",
+  "prefix": "BTN",
+  "description": "A momentary push button wired between a pin and ground, read with the internal pull-up.",
+  "sources": [
+    "https://docs.arduino.cc/tutorials/generic/digital-input-pullup/"
+  ],
+  "supply": null,
+  "pins": [
+    {
+      "id": "signal",
+      "label": "Leg 1 (to pin)",
+      "role": "sense",
+      "needsPullup": true
+    },
+    {
+      "id": "gnd",
+      "label": "Leg 2 (to ground)",
+      "role": "gnd"
+    }
+  ]
+}

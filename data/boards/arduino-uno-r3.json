@@ -1,0 +1,1017 @@
+{
+  "id": "arduino-uno-r3",
+  "name": "Arduino Uno R3",
+  "mcu": "ATmega328P",
+  "logicVoltage": 5,
+  "maxInputV": 5.5,
+  "sources": [
+    "https://docs.arduino.cc/hardware/uno-rev3/",
+    "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf"
+  ],
+  "verified": false,
+  "layoutNote": "Simplified 2D layout; header order matches the board, spacing does not.",
+  "image": {
+    "width": 560,
+    "height": 400,
+    "body": {
+      "x": 30,
+      "y": 40,
+      "width": 500,
+      "height": 320,
+      "color": "#0f6e8c"
+    }
+  },
+  "arduino": {
+    "fqbn": "arduino:avr:uno",
+    "servoHeader": "Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin();"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "pins": [
+    {
+      "id": "D13",
+      "label": "Digital 13",
+      "code": "13",
+      "x": 90,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Shared with the on-board LED \"L\"; it blinks during boot."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D12",
+      "label": "Digital 12",
+      "code": "12",
+      "x": 118,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D11",
+      "label": "Digital 11",
+      "code": "11",
+      "x": 146,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D10",
+      "label": "Digital 10",
+      "code": "10",
+      "x": 174,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "spi-ss"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D9",
+      "label": "Digital 9",
+      "code": "9",
+      "x": 202,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D8",
+      "label": "Digital 8",
+      "code": "8",
+      "x": 230,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D7",
+      "label": "Digital 7",
+      "code": "7",
+      "x": 290,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D6",
+      "label": "Digital 6",
+      "code": "6",
+      "x": 318,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D5",
+      "label": "Digital 5",
+      "code": "5",
+      "x": 346,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D4",
+      "label": "Digital 4",
+      "code": "4",
+      "x": 374,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D3",
+      "label": "Digital 3",
+      "code": "3",
+      "x": 402,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D2",
+      "label": "Digital 2",
+      "code": "2",
+      "x": 430,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "D1",
+      "label": "Digital 1",
+      "code": "1",
+      "x": 458,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/",
+      "boot": {
+        "severity": "warning",
+        "message": "Serial TX: shared with the USB serial port. Parts here can block uploads and Serial Monitor."
+      }
+    },
+    {
+      "id": "D0",
+      "label": "Digital 0",
+      "code": "0",
+      "x": 486,
+      "y": 66,
+      "side": "top",
+      "functions": [
+        "digital",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/",
+      "boot": {
+        "severity": "warning",
+        "message": "Serial RX: shared with the USB serial port. Parts here can block uploads and Serial Monitor."
+      }
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "voltage": 3.3,
+      "maxCurrentMa": 50,
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "notes": [
+        "From the on-board regulator; about 50 mA available."
+      ],
+      "x": 150,
+      "y": 334,
+      "side": "bottom",
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "5V",
+      "label": "5 V output",
+      "voltage": 5,
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "notes": [
+        "From USB or the on-board regulator."
+      ],
+      "x": 178,
+      "y": 334,
+      "side": "bottom",
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "x": 206,
+      "y": 334,
+      "side": "bottom",
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "x": 234,
+      "y": 334,
+      "side": "bottom",
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "A0",
+      "label": "Analog 0",
+      "code": "A0",
+      "x": 330,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "A1",
+      "label": "Analog 1",
+      "code": "A1",
+      "x": 358,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "A2",
+      "label": "Analog 2",
+      "code": "A2",
+      "x": 386,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "A3",
+      "label": "Analog 3",
+      "code": "A3",
+      "x": 414,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "A4",
+      "label": "Analog 4",
+      "code": "A4",
+      "x": 442,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    },
+    {
+      "id": "A5",
+      "label": "Analog 5",
+      "code": "A5",
+      "x": 470,
+      "y": 334,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/uno-rev3/"
+    }
+  ],
+  "model3d": {
+    "note": "Simplified 3D model. Parts are placed close to the real board but not to the millimetre.",
+    "pcb": {
+      "width": 68.6,
+      "depth": 53.3,
+      "thickness": 1.6,
+      "color": "#00818a",
+      "silk": "#e8f6f7",
+      "radius": 1.5,
+      "holes": [
+        {
+          "x": 15.24,
+          "y": 2.54,
+          "r": 1.6
+        },
+        {
+          "x": 13.97,
+          "y": 50.8,
+          "r": 1.6
+        },
+        {
+          "x": 66.04,
+          "y": 17.78,
+          "r": 1.6
+        },
+        {
+          "x": 66.04,
+          "y": 45.72,
+          "r": 1.6
+        }
+      ],
+      "title": {
+        "text": "UNO R3",
+        "x": 47,
+        "y": 13.5,
+        "size": 5.2
+      }
+    },
+    "components": [
+      {
+        "id": "mcu",
+        "name": "ATmega328P microcontroller",
+        "kind": "ic-dip",
+        "x": 30,
+        "y": 29.5,
+        "w": 35.6,
+        "d": 9.5,
+        "h": 4.5,
+        "label": "ATMEGA328P",
+        "description": "The main chip that runs your sketch. It holds 32 KB of program memory and 2 KB of RAM and runs at 16 MHz. Every pin on the headers ends up here.",
+        "tip": "It sits in a socket, so a damaged chip can be pulled out and replaced."
+      },
+      {
+        "id": "usb",
+        "name": "USB-B port",
+        "kind": "usb-b",
+        "x": -6.3,
+        "y": 9.5,
+        "w": 16,
+        "d": 12,
+        "h": 11,
+        "facing": "left",
+        "description": "Connects the board to your computer. It powers the Uno with 5 V and carries uploads and Serial Monitor messages.",
+        "tip": "A computer USB port gives about 500 mA in total. Motors and big servos need their own supply."
+      },
+      {
+        "id": "jack",
+        "name": "DC power jack",
+        "kind": "dc-jack",
+        "x": -1.8,
+        "y": 40,
+        "w": 14,
+        "d": 9,
+        "h": 11,
+        "facing": "left",
+        "description": "Powers the board from a wall adapter or battery pack when USB is not connected. The regulator turns its voltage into 5 V.",
+        "tip": "Use 7 to 12 V with the center pin positive. Higher voltages make the regulator hot."
+      },
+      {
+        "id": "usbchip",
+        "name": "ATmega16U2 USB-to-serial chip",
+        "kind": "ic",
+        "x": 17,
+        "y": 12,
+        "w": 5,
+        "d": 5,
+        "h": 0.9,
+        "label": "16U2",
+        "description": "Translates between USB and the serial pins of the main chip. This is how uploads and Serial.print() reach your computer.",
+        "tip": "It shares pins D0 and D1. A part on those pins can block uploads."
+      },
+      {
+        "id": "crystal",
+        "name": "16 MHz crystal",
+        "kind": "crystal",
+        "x": 25,
+        "y": 21,
+        "w": 11,
+        "d": 4.6,
+        "h": 3.5,
+        "description": "The clock. It ticks 16 million times a second and sets the speed of the board. delay() and millis() depend on it."
+      },
+      {
+        "id": "reset",
+        "name": "Reset button",
+        "kind": "button",
+        "x": 2,
+        "y": 1.5,
+        "w": 6,
+        "d": 6,
+        "h": 3.5,
+        "color": "#c62828",
+        "description": "Restarts your sketch from the beginning, like unplugging and plugging the board back in.",
+        "tip": "It does not erase your program."
+      },
+      {
+        "id": "regulator",
+        "name": "5 V voltage regulator",
+        "kind": "regulator",
+        "x": 14,
+        "y": 43,
+        "w": 6.5,
+        "d": 6.5,
+        "h": 2.3,
+        "description": "Turns the 7 to 12 V from the DC jack into a steady 5 V for the board and the 5V pin.",
+        "tip": "It gets warm when the input voltage is high or the load is heavy."
+      },
+      {
+        "id": "cap1",
+        "name": "Filter capacitor",
+        "kind": "cap",
+        "x": 14.6,
+        "y": 33.6,
+        "w": 6.3,
+        "d": 6.3,
+        "h": 7.7,
+        "description": "Stores a little energy and smooths the supply, so the voltage stays steady when the load changes."
+      },
+      {
+        "id": "cap2",
+        "name": "Filter capacitor",
+        "kind": "cap",
+        "x": 21.6,
+        "y": 33.6,
+        "w": 6.3,
+        "d": 6.3,
+        "h": 7.7,
+        "description": "Stores a little energy and smooths the supply, so the voltage stays steady when the load changes."
+      },
+      {
+        "id": "led-l",
+        "name": "Built-in LED \"L\"",
+        "kind": "led",
+        "x": 30,
+        "y": 7.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#ffb300",
+        "description": "Connected to pin D13. The Blink example flashes it, so you can test the board without any extra parts."
+      },
+      {
+        "id": "led-txrx",
+        "name": "TX and RX LEDs",
+        "kind": "led",
+        "x": 24,
+        "y": 9.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#ffb300",
+        "description": "Flicker when data travels over USB: TX when the board sends (for example Serial.print()), RX when it receives (for example during an upload).",
+        "rows": 2
+      },
+      {
+        "id": "led-on",
+        "name": "Power LED \"ON\"",
+        "kind": "led",
+        "x": 57,
+        "y": 23.5,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#43a047",
+        "description": "Lights up whenever the board has power."
+      },
+      {
+        "id": "icsp",
+        "name": "ICSP header",
+        "kind": "pins-male",
+        "x": 61.4,
+        "y": 22.5,
+        "w": 5.08,
+        "d": 7.62,
+        "h": 8.5,
+        "cols": 2,
+        "rows": 3,
+        "description": "Six pins for programming the chip directly with an external programmer, for example to restore the bootloader. They carry the same SPI signals as D11, D12 and D13."
+      },
+      {
+        "id": "hdr-d1",
+        "name": "Digital pins D8–D13",
+        "kind": "header-female",
+        "x": 18.5,
+        "y": 2.54,
+        "h": 8.5,
+        "slots": [
+          "~SCL",
+          "~SDA",
+          "~AREF",
+          "~GND",
+          "D13",
+          "D12",
+          "D11",
+          "D10",
+          "D9",
+          "D8"
+        ],
+        "description": "On/off pins for LEDs, buttons, servos and more. Pins marked ~ can also make PWM signals for dimming and speed control.",
+        "tip": "Tap a single hole to see what that pin can do."
+      },
+      {
+        "id": "hdr-d2",
+        "name": "Digital pins D0–D7",
+        "kind": "header-female",
+        "x": 45.42,
+        "y": 2.54,
+        "h": 8.5,
+        "slots": [
+          "D7",
+          "D6",
+          "D5",
+          "D4",
+          "D3",
+          "D2",
+          "D1",
+          "D0"
+        ],
+        "description": "More on/off pins. D0 and D1 are also the serial (USB) line, so leave them free while you upload.",
+        "tip": "Tap a single hole to see what that pin can do."
+      },
+      {
+        "id": "hdr-power",
+        "name": "Power header",
+        "kind": "header-female",
+        "x": 27.9,
+        "y": 50.76,
+        "h": 8.5,
+        "slots": [
+          "~NC",
+          "~IOREF",
+          "~RESET",
+          "3V3",
+          "5V",
+          "GND1",
+          "GND2",
+          "~VIN"
+        ],
+        "description": "Supplies power to your parts: 5 V, 3.3 V and ground (GND). Every part needs a GND connection back to the board.",
+        "tip": "Never connect 5V directly to GND: that is a short circuit."
+      },
+      {
+        "id": "hdr-analog",
+        "name": "Analog inputs A0–A5",
+        "kind": "header-female",
+        "x": 50.8,
+        "y": 50.76,
+        "h": 8.5,
+        "slots": [
+          "A0",
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5"
+        ],
+        "description": "These pins measure voltages between 0 and 5 V, for knobs and analog sensors. They also work as normal digital pins. A4 and A5 are the I2C pins."
+      }
+    ],
+    "restOn": "pcb",
+    "smd": [
+      {
+        "x": 56.2,
+        "y": 43.8,
+        "type": "r",
+        "rot": true,
+        "ref": "R1"
+      },
+      {
+        "x": 23.1,
+        "y": 47.5,
+        "type": "c",
+        "ref": "C1"
+      },
+      {
+        "x": 60.2,
+        "y": 14.8,
+        "type": "r",
+        "rot": true,
+        "ref": "R2"
+      },
+      {
+        "x": 16.8,
+        "y": 19.3,
+        "type": "r",
+        "ref": "R3"
+      },
+      {
+        "x": 41.6,
+        "y": 22.4,
+        "type": "c",
+        "rot": true,
+        "ref": "C2"
+      },
+      {
+        "x": 57.7,
+        "y": 18.3,
+        "type": "c",
+        "ref": "C3"
+      },
+      {
+        "x": 54.8,
+        "y": 26.6,
+        "type": "r",
+        "rot": true,
+        "ref": "R4"
+      },
+      {
+        "x": 14.5,
+        "y": 7.1,
+        "type": "c",
+        "ref": "C4"
+      },
+      {
+        "x": 55,
+        "y": 20.4,
+        "type": "r",
+        "ref": "R5"
+      },
+      {
+        "x": 27.5,
+        "y": 12.8,
+        "type": "c",
+        "ref": "C5"
+      },
+      {
+        "x": 37.4,
+        "y": 22.9,
+        "type": "r",
+        "rot": true,
+        "ref": "R6"
+      },
+      {
+        "x": 22.4,
+        "y": 18.7,
+        "type": "r",
+        "rot": true,
+        "ref": "R7"
+      },
+      {
+        "x": 53.8,
+        "y": 23.9,
+        "type": "c",
+        "ref": "C6"
+      },
+      {
+        "x": 44.4,
+        "y": 21,
+        "type": "c",
+        "ref": "C7"
+      },
+      {
+        "x": 59.8,
+        "y": 45,
+        "type": "c",
+        "ref": "C8"
+      },
+      {
+        "x": 22.7,
+        "y": 44.1,
+        "type": "c",
+        "ref": "C9"
+      },
+      {
+        "x": 48.1,
+        "y": 44.3,
+        "type": "c",
+        "rot": true,
+        "ref": "C10"
+      },
+      {
+        "x": 43.5,
+        "y": 25.9,
+        "type": "c",
+        "ref": "C11"
+      },
+      {
+        "x": 50.5,
+        "y": 22.5,
+        "type": "r",
+        "rot": true,
+        "ref": "R8"
+      },
+      {
+        "x": 28.2,
+        "y": 17.7,
+        "type": "r",
+        "rot": true,
+        "ref": "R9"
+      },
+      {
+        "x": 50.4,
+        "y": 43.8,
+        "type": "c",
+        "ref": "C12"
+      },
+      {
+        "x": 41.2,
+        "y": 25.4,
+        "type": "c",
+        "rot": true,
+        "ref": "C13"
+      },
+      {
+        "x": 13.6,
+        "y": 17.9,
+        "type": "c",
+        "ref": "C14"
+      },
+      {
+        "x": 59,
+        "y": 20.2,
+        "type": "c",
+        "ref": "C15"
+      },
+      {
+        "x": 15.6,
+        "y": 9.9,
+        "type": "r",
+        "ref": "R10"
+      },
+      {
+        "x": 45.2,
+        "y": 41.1,
+        "type": "c",
+        "ref": "C16"
+      },
+      {
+        "x": 24.6,
+        "y": 15.6,
+        "type": "r",
+        "ref": "R11"
+      },
+      {
+        "x": 25.4,
+        "y": 45.1,
+        "type": "r",
+        "ref": "R12"
+      },
+      {
+        "x": 60.2,
+        "y": 42.8,
+        "type": "r",
+        "ref": "R13"
+      },
+      {
+        "x": 48.1,
+        "y": 24.3,
+        "type": "c",
+        "rot": true,
+        "ref": "C17"
+      },
+      {
+        "x": 13.5,
+        "y": 11.9,
+        "type": "c",
+        "ref": "C18"
+      },
+      {
+        "x": 25.1,
+        "y": 17.7,
+        "type": "r",
+        "ref": "R14"
+      }
+    ]
+  },
+  "specs": {
+    "processor": "ATmega328P, 8-bit AVR",
+    "clockMHz": 16,
+    "flashKB": 32,
+    "ramKB": 2,
+    "wireless": "None",
+    "usb": "USB-B",
+    "powerIn": "USB 5 V, or 7–12 V on the DC jack",
+    "sizeMm": "68.6 × 53.4",
+    "bestFor": "First projects: huge community, 5 V parts, sturdy",
+    "source": "https://docs.arduino.cc/hardware/uno-rev3/"
+  },
+  "otherPins": {
+    "SCL": {
+      "label": "I2C clock (copy of A5)",
+      "kind": "bus",
+      "description": "A second hole for the I2C clock line. Inside the board it is wired to A5, so it is the same signal.",
+      "tip": "Use this hole or A5, never both for different things."
+    },
+    "SDA": {
+      "label": "I2C data (copy of A4)",
+      "kind": "bus",
+      "description": "A second hole for the I2C data line. Inside the board it is wired to A4, so it is the same signal.",
+      "tip": "Use this hole or A4, never both for different things."
+    },
+    "AREF": {
+      "label": "Analog reference",
+      "kind": "control",
+      "description": "Sets the top of the range for analogRead(). Normally unused: the board uses 5 V as the reference.",
+      "tip": "Only connect a voltage here after calling analogReference(EXTERNAL), and never more than 5 V."
+    },
+    "GND": {
+      "label": "Ground",
+      "kind": "power",
+      "description": "One more ground (0 V) hole, the same as every other GND pin."
+    },
+    "NC": {
+      "label": "Not connected",
+      "kind": "other",
+      "description": "This hole is not connected to anything. It is reserved for future boards."
+    },
+    "IOREF": {
+      "label": "I/O reference",
+      "kind": "control",
+      "description": "Tells plug-on shields which signal voltage the board uses: 5 V on the Uno.",
+      "tip": "It is a signal for shields, not a power supply for your parts."
+    },
+    "RESET": {
+      "label": "Reset",
+      "kind": "control",
+      "description": "Connect it to GND for a moment and the board restarts, exactly like pressing the reset button. Your sketch is not erased.",
+      "tip": "Leave it unconnected in normal use."
+    },
+    "VIN": {
+      "label": "Voltage in",
+      "kind": "power",
+      "description": "The supply from the DC jack (7–12 V) before the regulator. You can also power the board by feeding 7–12 V into this pin.",
+      "tip": "It has no voltage when the board runs from USB only. Never connect it to 5V, 3V3 or a signal pin."
+    }
+  },
+  "guide": {
+    "overview": "The classic beginner board. It runs at 5 V, so most hobby sensors and modules connect without extra parts, and its pins are hard to damage. Almost every Arduino tutorial is written for it.",
+    "strengths": [
+      "Huge number of tutorials, books and shields",
+      "Female headers: jumper wires plug straight in",
+      "5 V logic works with most hobby modules",
+      "The chip sits in a socket and can be replaced"
+    ],
+    "tradeoffs": [
+      "Slow and small memory compared with newer boards (16 MHz, 2 KB RAM)",
+      "No WiFi or Bluetooth",
+      "Too big for a breadboard"
+    ],
+    "safety": [
+      "5 V logic: 3.3 V-only sensors need a level shifter for their inputs",
+      "Each pin gives at most 20 mA: use a transistor or driver for motors and relays",
+      "D0 and D1 carry the USB upload: keep them free"
+    ],
+    "projects": [
+      {
+        "title": "Knob-controlled servo",
+        "text": "Turn a potentiometer and a servo follows it: the first step to a robot arm.",
+        "parts": [
+          "potentiometer",
+          "servo"
+        ]
+      },
+      {
+        "title": "Doorbell",
+        "text": "A button that plays a tone on a buzzer, with an LED that lights while it rings.",
+        "parts": [
+          "button",
+          "buzzer",
+          "led"
+        ]
+      },
+      {
+        "title": "Indoor weather station",
+        "text": "Read temperature, humidity and pressure from a BME280 and print them to the Serial Monitor.",
+        "parts": [
+          "bme280"
+        ]
+      },
+      {
+        "title": "Traffic light",
+        "text": "Three LEDs that change from green to yellow to red with timed delays.",
+        "parts": [
+          "led",
+          "led",
+          "led"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "Arduino Uno Rev3 documentation",
+        "url": "https://docs.arduino.cc/hardware/uno-rev3/"
+      },
+      {
+        "label": "ATmega328P datasheet",
+        "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf"
+      }
+    ]
+  }
+}

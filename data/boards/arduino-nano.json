@@ -1,0 +1,770 @@
+{
+  "id": "arduino-nano",
+  "name": "Arduino Nano",
+  "mcu": "ATmega328P",
+  "logicVoltage": 5,
+  "maxInputV": 5.5,
+  "sources": [
+    "https://docs.arduino.cc/hardware/nano/",
+    "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf"
+  ],
+  "verified": false,
+  "layoutNote": "Simplified 2D layout; header order matches the board, spacing does not.",
+  "image": {
+    "width": 400,
+    "height": 520,
+    "body": {
+      "x": 100,
+      "y": 40,
+      "width": 200,
+      "height": 450,
+      "color": "#0f6e8c"
+    }
+  },
+  "arduino": {
+    "fqbn": "arduino:avr:nano",
+    "servoHeader": "Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin();"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "specs": {
+    "processor": "ATmega328P, 8-bit AVR",
+    "clockMHz": 16,
+    "flashKB": 32,
+    "ramKB": 2,
+    "wireless": "None",
+    "usb": "Mini-USB (USB-C or Micro on some clones)",
+    "powerIn": "USB 5 V, or 7–12 V on VIN",
+    "sizeMm": "45 × 18",
+    "bestFor": "The Uno in breadboard size: same code, two extra analog inputs",
+    "source": "https://docs.arduino.cc/hardware/nano/"
+  },
+  "pins": [
+    {
+      "id": "D13",
+      "label": "Digital 13",
+      "code": "13",
+      "x": 118,
+      "y": 82,
+      "side": "left",
+      "functions": [
+        "digital",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [
+        "Also drives the on-board L LED."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 118,
+      "y": 109,
+      "side": "left",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "maxCurrentMa": 50,
+      "notes": [
+        "On the original Nano this comes from the USB chip and only works when USB is connected. Clones differ. Too weak for WiFi modules."
+      ],
+      "unverified": true,
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "A0",
+      "label": "Analog 0",
+      "code": "A0",
+      "x": 118,
+      "y": 163,
+      "side": "left",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "A1",
+      "label": "Analog 1",
+      "code": "A1",
+      "x": 118,
+      "y": 190,
+      "side": "left",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "A2",
+      "label": "Analog 2",
+      "code": "A2",
+      "x": 118,
+      "y": 217,
+      "side": "left",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "A3",
+      "label": "Analog 3",
+      "code": "A3",
+      "x": 118,
+      "y": 244,
+      "side": "left",
+      "functions": [
+        "digital",
+        "adc"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "A4",
+      "label": "Analog 4",
+      "code": "A4",
+      "x": 118,
+      "y": 271,
+      "side": "left",
+      "functions": [
+        "digital",
+        "adc",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "A5",
+      "label": "Analog 5",
+      "code": "A5",
+      "x": 118,
+      "y": 298,
+      "side": "left",
+      "functions": [
+        "digital",
+        "adc",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "A6",
+      "label": "Analog 6",
+      "code": "A6",
+      "x": 118,
+      "y": 325,
+      "side": "left",
+      "functions": [
+        "input",
+        "adc"
+      ],
+      "noPullup": true,
+      "notes": [
+        "Analog input only: it cannot be a digital output and has no internal pull-up. Read it with analogRead()."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "A7",
+      "label": "Analog 7",
+      "code": "A7",
+      "x": 118,
+      "y": 352,
+      "side": "left",
+      "functions": [
+        "input",
+        "adc"
+      ],
+      "noPullup": true,
+      "notes": [
+        "Analog input only: it cannot be a digital output and has no internal pull-up. Read it with analogRead()."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "5V",
+      "label": "5 V output",
+      "x": 118,
+      "y": 379,
+      "side": "left",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "From USB, or from the on-board regulator when powered through VIN."
+      ],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "x": 118,
+      "y": 433,
+      "side": "left",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D12",
+      "label": "Digital 12",
+      "code": "12",
+      "x": 282,
+      "y": 82,
+      "side": "right",
+      "functions": [
+        "digital",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D11",
+      "label": "Digital 11",
+      "code": "11",
+      "x": 282,
+      "y": 109,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D10",
+      "label": "Digital 10",
+      "code": "10",
+      "x": 282,
+      "y": 136,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "spi-ss"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D9",
+      "label": "Digital 9",
+      "code": "9",
+      "x": 282,
+      "y": 163,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D8",
+      "label": "Digital 8",
+      "code": "8",
+      "x": 282,
+      "y": 190,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D7",
+      "label": "Digital 7",
+      "code": "7",
+      "x": 282,
+      "y": 217,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D6",
+      "label": "Digital 6",
+      "code": "6",
+      "x": 282,
+      "y": 244,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D5",
+      "label": "Digital 5",
+      "code": "5",
+      "x": 282,
+      "y": 271,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D4",
+      "label": "Digital 4",
+      "code": "4",
+      "x": 282,
+      "y": 298,
+      "side": "right",
+      "functions": [
+        "digital"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D3",
+      "label": "Digital 3",
+      "code": "3",
+      "x": 282,
+      "y": 325,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D2",
+      "label": "Digital 2",
+      "code": "2",
+      "x": 282,
+      "y": 352,
+      "side": "right",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 20,
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "x": 282,
+      "y": 379,
+      "side": "right",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D0",
+      "label": "Digital 0",
+      "code": "0",
+      "x": 282,
+      "y": 433,
+      "side": "right",
+      "functions": [
+        "digital",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial RX: shared with the USB serial port. Parts here can block uploads and Serial Monitor."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    },
+    {
+      "id": "D1",
+      "label": "Digital 1",
+      "code": "1",
+      "x": 282,
+      "y": 460,
+      "side": "right",
+      "functions": [
+        "digital",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 20,
+      "boot": {
+        "severity": "warning",
+        "message": "Serial TX: shared with the USB serial port. Parts here can block uploads and Serial Monitor."
+      },
+      "notes": [],
+      "sourceUrl": "https://docs.arduino.cc/hardware/nano/"
+    }
+  ],
+  "model3d": {
+    "note": "Modelled on common Nano 3.x boards; positions are approximate. Flip the board to see the USB chip and regulator underneath.",
+    "restOn": "pins",
+    "pcb": {
+      "width": 45,
+      "depth": 18,
+      "thickness": 1.6,
+      "color": "#0e6f86",
+      "silk": "#eef8fa",
+      "radius": 0.8,
+      "holes": [],
+      "title": {
+        "text": "NANO",
+        "x": 31.5,
+        "y": 12.4,
+        "size": 2.6
+      }
+    },
+    "components": [
+      {
+        "id": "mcu",
+        "name": "ATmega328P microcontroller",
+        "kind": "ic",
+        "x": 15.5,
+        "y": 5.4,
+        "w": 7,
+        "d": 7,
+        "h": 1.1,
+        "label": "ATMEGA328P",
+        "description": "The same chip as on the Uno, in a tiny surface-mount package: 32 KB of program memory, 2 KB of RAM, 16 MHz. Sketches for the Uno run on the Nano unchanged.",
+        "tip": "This chip has two more analog inputs than the Uno can reach: A6 and A7."
+      },
+      {
+        "id": "usb",
+        "name": "Mini-USB port",
+        "kind": "usb-micro",
+        "x": -1.6,
+        "y": 5.1,
+        "w": 9.2,
+        "d": 7.8,
+        "h": 4,
+        "facing": "left",
+        "description": "Powers the board and uploads your sketches. Older Nanos use Mini-USB; newer clones use Micro-USB or USB-C.",
+        "tip": "Many clones use a CH340 USB chip, which may need a driver on older computers."
+      },
+      {
+        "id": "crystal",
+        "name": "16 MHz crystal",
+        "kind": "crystal",
+        "x": 10.2,
+        "y": 7.3,
+        "w": 3.2,
+        "d": 2.5,
+        "h": 0.8,
+        "description": "The clock that keeps the chip running at exactly 16 million steps per second. Timing functions such as delay() and millis() depend on it."
+      },
+      {
+        "id": "reset",
+        "name": "Reset button",
+        "kind": "button",
+        "x": 25.3,
+        "y": 6.4,
+        "w": 3.6,
+        "d": 5.2,
+        "h": 1.6,
+        "color": "#f2f2f2",
+        "description": "Restarts your sketch from the beginning. It does not erase it."
+      },
+      {
+        "id": "led-l",
+        "name": "L LED (pin D13)",
+        "kind": "led",
+        "x": 31,
+        "y": 4.8,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#ffb300",
+        "description": "Connected to D13. digitalWrite(13, HIGH) turns it on: the classic first Blink sketch."
+      },
+      {
+        "id": "led-power",
+        "name": "Power LED",
+        "kind": "led",
+        "x": 33.6,
+        "y": 4.8,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#43a047",
+        "description": "Lights up when the board has power."
+      },
+      {
+        "id": "led-txrx",
+        "name": "TX and RX LEDs",
+        "kind": "led",
+        "x": 36.2,
+        "y": 4.8,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#ffb300",
+        "rows": 2,
+        "description": "Flicker when data travels over USB: TX when the board sends, RX when it receives, for example during an upload."
+      },
+      {
+        "id": "icsp",
+        "name": "ICSP header",
+        "kind": "pins-male",
+        "x": 39.6,
+        "y": 5.19,
+        "w": 5.08,
+        "d": 7.62,
+        "h": 8.5,
+        "cols": 2,
+        "rows": 3,
+        "description": "Six pins for programming the chip directly with an external programmer, for example to restore the bootloader. Many Nanos ship without these pins soldered."
+      },
+      {
+        "id": "hdr-d",
+        "name": "Digital pins D0–D12",
+        "kind": "header-male",
+        "x": 3.3,
+        "y": 1.38,
+        "h": 2.5,
+        "slots": [
+          "D12",
+          "D11",
+          "D10",
+          "D9",
+          "D8",
+          "D7",
+          "D6",
+          "D5",
+          "D4",
+          "D3",
+          "D2",
+          "GND1",
+          "~RST",
+          "D0",
+          "D1"
+        ],
+        "description": "15 pins along this edge: D0 to D12, a GND and RESET. D3, D5, D6, D9, D10 and D11 can make PWM signals.",
+        "tip": "The Nano fits across the centre gap of a breadboard, leaving three free holes per pin on each side."
+      },
+      {
+        "id": "hdr-a",
+        "name": "Analog and power pins",
+        "kind": "header-male",
+        "x": 3.3,
+        "y": 16.62,
+        "h": 2.5,
+        "slots": [
+          "D13",
+          "3V3",
+          "~AREF",
+          "A0",
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5",
+          "A6",
+          "A7",
+          "5V",
+          "~RST",
+          "GND2",
+          "~VIN"
+        ],
+        "description": "15 pins along this edge: D13, the analog inputs A0 to A7, 5V, 3V3, GND, VIN and AREF.",
+        "tip": "A6 and A7 can only read analog values: they cannot be used as digital pins."
+      },
+      {
+        "id": "usbchip",
+        "name": "USB-to-serial chip",
+        "kind": "ic",
+        "bottom": true,
+        "x": 16,
+        "y": 7,
+        "w": 10,
+        "d": 4,
+        "h": 1.5,
+        "legs": true,
+        "label": "CH340G",
+        "description": "Converts USB into the serial signals the ATmega328P understands. It is what makes uploads and the Serial Monitor work. Original Nanos use an FT232RL; most clones use a CH340.",
+        "tip": "If your computer does not see the board, it may need the CH340 driver."
+      },
+      {
+        "id": "regulator",
+        "name": "5 V voltage regulator",
+        "kind": "regulator",
+        "bottom": true,
+        "x": 30,
+        "y": 6,
+        "w": 6.5,
+        "d": 6.5,
+        "h": 1.8,
+        "description": "Turns the 7–12 V on VIN into the steady 5 V the board needs. When you power the board from USB, it is not used.",
+        "tip": "It gets warm when it drops a high VIN voltage while powering many parts."
+      }
+    ],
+    "smd": [
+      {
+        "x": 33.4,
+        "y": 7.9,
+        "type": "r",
+        "rot": true,
+        "ref": "R1"
+      },
+      {
+        "x": 30.9,
+        "y": 7.4,
+        "type": "c-big",
+        "rot": true,
+        "ref": "C1"
+      },
+      {
+        "x": 35.3,
+        "y": 9,
+        "type": "c",
+        "ref": "C2"
+      },
+      {
+        "x": 36.4,
+        "y": 11,
+        "type": "r",
+        "ref": "R2"
+      },
+      {
+        "x": 9.8,
+        "y": 11.2,
+        "type": "r",
+        "ref": "R3"
+      },
+      {
+        "x": 12.7,
+        "y": 11.1,
+        "type": "r",
+        "ref": "R4"
+      }
+    ]
+  },
+  "otherPins": {
+    "RST": {
+      "label": "Reset",
+      "kind": "control",
+      "description": "Connect it to GND for a moment and the board restarts, exactly like pressing the reset button. Your sketch is not erased.",
+      "tip": "Leave it unconnected in normal use."
+    },
+    "AREF": {
+      "label": "Analog reference",
+      "kind": "control",
+      "description": "Sets the top of the range for analogRead(). Normally unused: the board uses 5 V as the reference.",
+      "tip": "Only connect a voltage here after calling analogReference(EXTERNAL), and never more than 5 V."
+    },
+    "VIN": {
+      "label": "Voltage in",
+      "kind": "power",
+      "description": "Feed 7–12 V here to run the Nano without USB, for example from a battery pack. It goes through the on-board 5 V regulator.",
+      "tip": "Never connect VIN to the 5V pin or to a signal pin."
+    }
+  },
+  "guide": {
+    "overview": "The Uno in breadboard size: the same chip, the same code and the same 5 V logic, on a board that plugs straight into a breadboard. It also brings out two extra analog inputs, A6 and A7.",
+    "strengths": [
+      "Fits a breadboard and small enclosures",
+      "Runs every Uno sketch unchanged",
+      "Cheap, and widely available as clones",
+      "Two extra analog inputs (A6, A7)"
+    ],
+    "tradeoffs": [
+      "Same speed and memory limits as the Uno",
+      "No WiFi or Bluetooth",
+      "Clones often use a CH340 USB chip that may need a driver"
+    ],
+    "safety": [
+      "5 V logic: 3.3 V-only sensors need a level shifter for their inputs",
+      "A6 and A7 are analog inputs only: they cannot drive LEDs",
+      "The 3V3 pin is very weak on many Nanos: do not power WiFi modules from it"
+    ],
+    "projects": [
+      {
+        "title": "Night light",
+        "text": "An LED that gets brighter when you turn a knob, all on one breadboard.",
+        "parts": [
+          "potentiometer",
+          "led"
+        ]
+      },
+      {
+        "title": "Plant thermometer",
+        "text": "A DHT22 measures temperature and humidity next to your plants.",
+        "parts": [
+          "dht22"
+        ]
+      },
+      {
+        "title": "Reaction timer",
+        "text": "An LED lights at a random moment; press the button as fast as you can and see your time.",
+        "parts": [
+          "led",
+          "button"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "Arduino Nano documentation",
+        "url": "https://docs.arduino.cc/hardware/nano/"
+      },
+      {
+        "label": "ATmega328P datasheet",
+        "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf"
+      }
+    ]
+  }
+}

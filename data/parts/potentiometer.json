@@ -1,0 +1,35 @@
+{
+  "id": "potentiometer",
+  "name": "Potentiometer",
+  "shortName": "Knob",
+  "icon": "🎛️",
+  "prefix": "POT",
+  "description": "A 10 kOhm knob. The middle leg (wiper) gives a voltage between ground and the supply.",
+  "sources": [
+    "https://docs.arduino.cc/built-in-examples/analog/AnalogInput/"
+  ],
+  "supply": {
+    "min": 0,
+    "max": 5.5
+  },
+  "pins": [
+    {
+      "id": "wiper",
+      "label": "Wiper (middle leg)",
+      "role": "sense",
+      "requires": [
+        "adc"
+      ]
+    },
+    {
+      "id": "vcc",
+      "label": "Outer leg to supply",
+      "role": "vcc"
+    },
+    {
+      "id": "gnd",
+      "label": "Outer leg to ground",
+      "role": "gnd"
+    }
+  ]
+}

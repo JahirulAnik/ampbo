@@ -1,0 +1,33 @@
+{
+  "id": "servo",
+  "name": "Hobby servo (SG90)",
+  "shortName": "Servo",
+  "icon": "⚙️",
+  "prefix": "SERVO",
+  "description": "A small 3-wire hobby servo. Orange = signal, red = power, brown = ground.",
+  "sources": [
+    "https://docs.arduino.cc/learn/electronics/servo-motors/"
+  ],
+  "supply": {
+    "min": 4.8,
+    "max": 6,
+    "peakCurrentMa": 650
+  },
+  "pins": [
+    {
+      "id": "signal",
+      "label": "Signal (orange)",
+      "role": "drive"
+    },
+    {
+      "id": "vcc",
+      "label": "Power (red)",
+      "role": "vcc"
+    },
+    {
+      "id": "gnd",
+      "label": "Ground (brown)",
+      "role": "gnd"
+    }
+  ]
+}

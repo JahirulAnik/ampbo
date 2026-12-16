@@ -1,0 +1,747 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { boards } from '../../data';
+import { CATEGORIES, LIBRARY, compDef, defaultProps } from '../../circuit/library';
+import { checkCircuit } from '../../circuit/checks';
+import { StudioEngine } from '../../circuit/engine';
+import { decodeProject, encodeProject, isProject, loadProjects, saveProjects, type StudioProject } from '../../circuit/project';
+import { TEMPLATES } from '../../circuit/templates';
+import { switchBoard } from '../../circuit/switchBoard';
+import { compileSketch } from '../../sim/compile';
+import { simProfile, SimError } from '../../sim';
+import { CodeEditor } from '../bench/CodeEditor';
+import { SerialMonitor } from '../bench/SerialMonitor';
+import { Sound } from '../bench/sound';
+import { SeverityIcon } from '../CheckPanel';
+import { Canvas, fitView, nextId, removePart, rotatePart, type StudioSelection, type View } from '../studio/Canvas';
+import { Inspector } from '../studio/Inspector';
+import { Stage } from '../Stage';
+import { simProfile as profileOf } from '../../sim';
+import { PartGraphic } from '../studio/PartGraphics';
+import { MissionPanel, hasWire } from '../studio/MissionPanel';
+import { LEVELS, MISSIONS, Observer, missionById, type Mission } from '../../circuit/missions';
+import { newProject } from '../../circuit/project';
+
+const CURRENT_KEY = 'board-explorer:project-current';
+
+/** The two starter projects: a blinking LED, and a button that lights an LED (Arduino Uno). */
+export function beginnerProjects(): StudioProject[] {
+  const uno = boards.find((b) => b.id === 'arduino-uno-r3')!;
+  const led = TEMPLATES.find((t) => t.id === 'led')!.build(uno);
+  const button = TEMPLATES.find((t) => t.id === 'button')!.build(uno);
+  return [led, { ...button, id: `${button.id}b`, created: led.created + 1 }];
+}
+type Tab = 'steps' | 'part' | 'code' | 'checks' | 'project';
+const DONE_KEY = 'board-explorer:missions-done';
+
+export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId: string; sub?: string; onConsumedSub: () => void }) {
+  const shared = sub && !sub.startsWith('m-') ? sub : undefined;
+  const onConsumedShare = onConsumedSub;
+  const [projects, setProjects] = useState<StudioProject[]>(() => {
+    const list = loadProjects();
+    if (list.length) return list;
+    // First visit: two beginner projects on the Uno.
+    void defaultBoardId;
+    return beginnerProjects();
+  });
+  const [currentId, setCurrentId] = useState<string>(() => localStorage.getItem(CURRENT_KEY) ?? '');
+  const project = projects.find((p) => p.id === currentId) ?? projects[0];
+  const board = boards.find((b) => b.id === project.boardId) ?? boards[0];
+
+  const [selection, setSelection] = useState<StudioSelection>(null);
+  const [placing, setPlacing] = useState<string | null>(null);
+  const [mode, setMode] = useState<'edit' | 'use'>('edit');
+  const [view3d, setView3d] = useState(() => localStorage.getItem('board-explorer:bench-3d') === '1');
+  useEffect(() => localStorage.setItem('board-explorer:bench-3d', view3d ? '1' : '0'), [view3d]);
+  const [tab, setTab] = useState<Tab>(() => (project.mission ? 'steps' : 'part'));
+  const [doneMissions, setDoneMissions] = useState<string[]>(() => JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]'));
+  const observer = useRef(new Observer());
+  const [view, setView] = useState<View>({ x: 40, y: 40, k: 0.8 });
+  const [running, setRunning] = useState(false);
+  const [, setTick] = useState(0);
+  const [runError, setRunError] = useState<{ line: number; message: string } | null>(null);
+  const [compileErr, setCompileErr] = useState<{ line: number; message: string } | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const [muted, setMuted] = useState(false);
+  const [menu, setMenu] = useState<'projects' | 'new' | 'missions' | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [serialFrom, setSerialFrom] = useState(0);
+  const canvasWrap = useRef<HTMLDivElement>(null);
+  const sound = useRef(new Sound());
+  const raf = useRef(0);
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
+
+  // Save projects (debounced) and remember the open one.
+  const latest = useRef(projects);
+  latest.current = projects;
+  useEffect(() => {
+    const t = setTimeout(() => saveProjects(projects), 300);
+    return () => clearTimeout(t);
+  }, [projects]);
+  // and once more when leaving the page, so the last change is never lost
+  useEffect(() => () => saveProjects(latest.current), []);
+  useEffect(() => localStorage.setItem(CURRENT_KEY, project.id), [project.id]);
+
+  // Open a shared project from a link.
+  useEffect(() => {
+    if (!shared) return;
+    void decodeProject(shared).then((p) => {
+      if (p) {
+        p.name = `${p.name} (shared)`;
+        setProjects((list) => [p, ...list]);
+        setCurrentId(p.id);
+        setToast('Opened the shared project. It is saved in your projects.');
+      } else setToast('That link does not contain a valid project.');
+      onConsumedShare();
+    });
+  }, [shared, onConsumedShare]);
+
+  // The engine runs the code and the circuit.
+  const engine = useRef<StudioEngine | null>(null);
+  if (!engine.current || engine.current.board !== board) {
+    engine.current?.stop();
+    engine.current = new StudioEngine(project, board);
+  }
+  const eng = engine.current;
+  eng.project = project;
+
+  // Undo / redo history per project. Quick successive changes (dragging a part) count as one step.
+  const history = useRef(new Map<string, { past: StudioProject[]; future: StudioProject[]; last: number }>());
+  const hist = (id: string) => {
+    let h = history.current.get(id);
+    if (!h) history.current.set(id, (h = { past: [], future: [], last: 0 }));
+    return h;
+  };
+  const update = useCallback(
+    (fn: (p: StudioProject) => StudioProject) => {
+      setProjects((list) =>
+        list.map((p) => {
+          if (p.id !== project.id) return p;
+          const next = fn(p);
+          if (next === p) return p;
+          const h = hist(p.id);
+          const now = Date.now();
+          if (now - h.last > 500) {
+            h.past.push(p);
+            if (h.past.length > 100) h.past.shift();
+          }
+          h.last = now;
+          h.future = [];
+          return { ...next, updated: now };
+        }),
+      );
+    },
+    [project.id],
+  );
+  const undo = useCallback(() => {
+    const h = hist(project.id);
+    const prev = h.past.pop();
+    if (!prev) return;
+    h.future.push(project);
+    h.last = 0;
+    setProjects((list) => list.map((p) => (p.id === project.id ? prev : p)));
+  }, [project]);
+  const redo = useCallback(() => {
+    const h = hist(project.id);
+    const next = h.future.pop();
+    if (!next) return;
+    h.past.push(project);
+    h.last = 0;
+    setProjects((list) => list.map((p) => (p.id === project.id ? next : p)));
+  }, [project]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return; // text fields have their own undo
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undo, redo]);
+
+  // Re-solve when the circuit changes (when not running; the run loop solves every frame).
+  useEffect(() => {
+    if (!running) {
+      eng.result = eng.solve();
+      setTick((t) => t + 1);
+    }
+  }, [project, eng, running]);
+
+  // Live compile check of the code.
+  useEffect(() => {
+    if (board.language === 'python') return;
+    const t = setTimeout(() => {
+      try {
+        compileSketch(project.code, simProfile(board));
+        setCompileErr(null);
+      } catch (e) {
+        setCompileErr(e instanceof SimError ? { line: e.line, message: e.message } : { line: 0, message: String(e) });
+      }
+    }, 350);
+    return () => clearTimeout(t);
+  }, [project.code, board]);
+
+  const stop = useCallback(() => {
+    cancelAnimationFrame(raf.current);
+    sound.current.stopAll();
+    eng.stop();
+    setRunning(false);
+    setTick((t) => t + 1);
+  }, [eng]);
+
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => {
+    stop();
+    setSelection(null);
+    setSerialFrom(0);
+    // show the whole board and every part when a project opens
+    const t = setTimeout(() => setView(fitView(project, board, canvasWrap.current?.querySelector('svg') ?? null)), 80);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project.id]);
+
+  useEffect(() => {
+    sound.current.muted = muted;
+    if (muted) sound.current.stopAll();
+  }, [muted]);
+
+  const run = () => {
+    setRunError(null);
+    const err = eng.start(project.code);
+    if (err) {
+      setRunError(err);
+      setTab('code');
+      return;
+    }
+    setRunning(true);
+    setMode('use');
+    setSerialFrom(0);
+    observer.current.reset();
+    let last = performance.now();
+    let lastPaint = 0;
+    const frame = (t: number) => {
+      const dt = Math.min(100, t - last);
+      last = t;
+      eng.step(dt * speedRef.current);
+      {
+        const ang: Record<string, number | undefined> = {};
+        let oledText = '';
+        for (const part of eng.project.parts) {
+          if (part.type === 'servo') ang[part.id] = eng.servoAngle(part.id);
+          if (part.type === 'oled') oledText = (eng.oledScreen(part.id) ?? []).map((o) => (o.k === 'text' ? o.text : '')).join(' ');
+        }
+        observer.current.frame(eng.project, eng.result, { builtin: eng.builtinLevel(), serial: eng.sim?.rt.serialOut ?? '', angles: ang, pressed: eng.pressed, oledText });
+      }
+      for (const part of eng.project.parts) {
+        if (part.type !== 'buzzer' && part.type !== 'buzzmod') continue;
+        const on = eng.result.parts[part.id]?.on;
+        sound.current.set(part.id, on ? eng.buzzerTone(part.id) || 2300 : 0);
+      }
+      if (t - lastPaint > 45) {
+        lastPaint = t;
+        setTick((x) => x + 1);
+      }
+      if (eng.sim?.status === 'running') raf.current = requestAnimationFrame(frame);
+      else {
+        setTick((x) => x + 1);
+        if (eng.sim?.error) setRunError(eng.sim.error);
+        sound.current.stopAll();
+      }
+    };
+    raf.current = requestAnimationFrame(frame);
+  };
+
+  const press = (id: string, down: boolean) => {
+    if (down) eng.pressed.add(id);
+    else eng.pressed.delete(id);
+    if (!running) {
+      eng.result = eng.solve();
+      setTick((t) => t + 1);
+    }
+  };
+  // Release buttons when the pointer is lifted anywhere.
+  useEffect(() => {
+    const up = () => {
+      if (eng.pressed.size) {
+        eng.pressed.clear();
+        if (!running) eng.result = eng.solve();
+        setTick((t) => t + 1);
+      }
+    };
+    window.addEventListener('pointerup', up);
+    return () => window.removeEventListener('pointerup', up);
+  }, [eng, running]);
+
+  const findings = useMemo(() => checkCircuit(project, board, eng.result, eng.burnt, running), [project, board, eng.result, eng.burnt, running]);
+  const problems = findings.filter((f) => f.severity !== 'info').length;
+  const angles: Record<string, number | undefined> = {};
+  const oleds: Record<string, ReturnType<typeof eng.oledScreen>> = {};
+  for (const p of project.parts) {
+    if (p.type === 'servo') angles[p.id] = eng.servoAngle(p.id);
+    if (p.type === 'oled') oleds[p.id] = eng.oledScreen(p.id);
+  }
+
+  /** Pin levels and the built-in LED for the 3D board while running. */
+  const live3d = () => {
+    const pins: Record<string, number> = {};
+    for (const [id, r] of Object.entries(eng.result.pins)) {
+      const pin = board.pins.find((p) => p.id === id);
+      if (pin && !pin.functions.includes('power') && r.v > board.logicVoltage / 2) pins[id] = 1;
+    }
+    const b = profileOf(board).builtin;
+    return { pins, leds: b ? { [b.component]: eng.builtinLevel() ?? 0 } : {} };
+  };
+
+  // ---------- missions ----------
+  const mission = missionById(project.mission);
+  const reference = useMemo(() => (mission ? mission.build(board) : null), [mission, board]);
+  const achieved = Boolean(mission && eng.sim && mission.done(observer.current.o, project));
+  useEffect(() => {
+    if (mission && achieved && !doneMissions.includes(mission.id)) {
+      const next = [...doneMissions, mission.id];
+      setDoneMissions(next);
+      localStorage.setItem(DONE_KEY, JSON.stringify(next));
+    }
+  }, [achieved, mission, doneMissions]);
+
+  /** Opens the mission's project, creating it (empty bench, starter code) the first time. */
+  const startMission = useCallback(
+    (m: Mission) => {
+      setMenu(null);
+      const existing = latest.current.find((p) => p.mission === m.id);
+      const b = existing ? boards.find((x) => x.id === existing.boardId)! : boards.find((x) => x.id === (board.language === 'python' ? 'arduino-uno-r3' : board.id))!;
+      if (existing) {
+        setCurrentId(existing.id);
+      } else {
+        const ref = m.build(b);
+        const p: StudioProject = { ...newProject(b.id, m.title), mission: m.id, description: m.summary, code: ref.code };
+        setProjects((list) => [p, ...list]);
+        setCurrentId(p.id);
+      }
+      setTab('steps');
+      setTimeout(() => setView(fitView(m.build(b), b, canvasWrap.current?.querySelector('svg') ?? null)), 60);
+    },
+    [board],
+  );
+  // A link like #/workbench/m-blink-builtin opens that mission.
+  useEffect(() => {
+    if (!sub?.startsWith('m-')) return;
+    const m = missionById(sub.slice(2));
+    if (m) startMission(m);
+    onConsumedSub();
+  }, [sub, startMission, onConsumedSub]);
+
+  // ---------- project actions ----------
+  const addProject = (p: StudioProject) => {
+    stop();
+    setProjects((list) => [p, ...list]);
+    setCurrentId(p.id);
+    setMenu(null);
+    setTimeout(() => setView(fitView(p, boards.find((b) => b.id === p.boardId)!, canvasWrap.current?.querySelector('svg') ?? null)), 50);
+  };
+  const changeBoard = (id: string) => {
+    const nb = boards.find((b) => b.id === id)!;
+    const r = switchBoard(project, board, nb);
+    stop();
+    update(() => r.project);
+    setTimeout(() => setView(fitView(r.project, nb, canvasWrap.current?.querySelector('svg') ?? null)), 60);
+    const parts = [
+      `Moved to the ${nb.name}.`,
+      r.moved.length ? `Wires moved to matching pins: ${r.moved.join(', ')} (the code was updated too).` : 'Every wire kept its pin.',
+      r.dropped.length ? `No matching pin for ${r.dropped.join(', ')}: those wires were removed.` : '',
+      'Press Ctrl+Z to undo.',
+    ];
+    setToast(parts.filter(Boolean).join(' '));
+  };
+  const exportFile = () => {
+    const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${project.name.replace(/[^\w-]+/g, '-').toLowerCase() || 'project'}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const importFile = (file: File) => {
+    void file.text().then((text) => {
+      try {
+        const data = JSON.parse(text);
+        const p = { ...data, id: `p${Date.now().toString(36)}`, updated: Date.now() };
+        if (!isProject(p) || !boards.some((b) => b.id === p.boardId)) throw new Error('bad');
+        addProject(p);
+        setToast(`Imported "${p.name}".`);
+      } catch {
+        setToast('That file is not a CircuitNest project.');
+      }
+    });
+  };
+  const share = async () => {
+    const code = await encodeProject(project);
+    const url = `${location.origin}${location.pathname}#/studio/${code}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setToast('Share link copied. Anyone who opens it gets their own copy of this project.');
+    } catch {
+      window.prompt('Copy this link:', url);
+    }
+  };
+
+  const selPart = selection?.kind === 'part' ? project.parts.find((p) => p.id === selection.id) : undefined;
+  const lib = LIBRARY.filter((d) => !search || `${d.name} ${d.category} ${d.description}`.toLowerCase().includes(search.toLowerCase()));
+  const editorError = runError ?? compileErr;
+  const notes = eng.sim?.rt.notes ?? [];
+
+  return (
+    <div className="studio">
+      <div className="studio-bar">
+        <input className="proj-name" value={project.name} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} aria-label="Project name" />
+        <div className="menu-wrap">
+          <button className="mission-btn" onClick={() => setMenu(menu === 'missions' ? null : 'missions')} aria-expanded={menu === 'missions'}>
+            🎯 Missions ({doneMissions.filter((d) => MISSIONS.some((m) => m.id === d)).length}/{MISSIONS.length})
+          </button>
+          {menu === 'missions' && (
+            <div className="menu wide" role="menu">
+              {LEVELS.map((lvl) => (
+                <div key={lvl} className="mgroup">
+                  <p className="eyebrow">{lvl}</p>
+                  {MISSIONS.filter((m) => m.level === lvl).map((m) => (
+                    <button key={m.id} className={`tmpl${project.mission === m.id ? ' on' : ''}`} onClick={() => startMission(m)}>
+                      <strong>
+                        {doneMissions.includes(m.id) ? '✅ ' : ''}
+                        {m.title}
+                      </strong>
+                      <span className="muted small">
+                        {m.summary} · {m.minutes} min
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="menu-wrap">
+          <button onClick={() => setMenu(menu === 'projects' ? null : 'projects')} aria-expanded={menu === 'projects'}>
+            📁 My projects ({projects.length})
+          </button>
+          {menu === 'projects' && (
+            <div className="menu" role="menu">
+              {projects.map((p) => (
+                <div key={p.id} className={`menu-item${p.id === project.id ? ' on' : ''}`}>
+                  <button className="link-like" onClick={() => { setCurrentId(p.id); setMenu(null); }}>
+                    <strong>{p.name}</strong>
+                    <span className="muted small"> · {boards.find((b) => b.id === p.boardId)?.name} · {p.parts.length} parts</span>
+                  </button>
+                  {projects.length > 1 && (
+                    <button
+                      className="icon small"
+                      aria-label={`Delete ${p.name}`}
+                      onClick={() => {
+                        if (!window.confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
+                        setProjects((list) => list.filter((x) => x.id !== p.id));
+                      }}
+                    >
+                      🗑
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="menu-wrap">
+          <button className="primary" onClick={() => setMenu(menu === 'new' ? null : 'new')} aria-expanded={menu === 'new'}>
+            ＋ New
+          </button>
+          {menu === 'new' && (
+            <div className="menu wide" role="menu">
+              <a className="tmpl gallery-link" href="#/projects">
+                <strong>📚 Browse 17 example projects →</strong>
+                <span className="muted small">See how each one works, then make your own copy.</span>
+              </a>
+              <p className="muted small">Or start from a template, for the {board.name}:</p>
+              {TEMPLATES.map((t) => (
+                <button key={t.id} className="tmpl" onClick={() => addProject(t.build(board))}>
+                  <strong>{t.name}</strong>
+                  <span className="muted small">{t.summary}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <button className="icon" onClick={undo} disabled={!hist(project.id).past.length} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+        <button className="icon" onClick={redo} disabled={!hist(project.id).future.length} title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+        <select value={board.id} onChange={(e) => changeBoard(e.target.value)} aria-label="Board">
+          {boards.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+        <span className="spacer" />
+        <div className="seg" role="group" aria-label="Mouse mode">
+          <button className={mode === 'edit' ? 'on' : ''} onClick={() => setMode('edit')} title="Move parts and draw wires">✋ Edit</button>
+          <button className={mode === 'use' ? 'on' : ''} onClick={() => setMode('use')} title="Press buttons and flip switches">👆 Use</button>
+        </div>
+        {running ? (
+          <button className="stop" onClick={stop}>■ Stop</button>
+        ) : (
+          <button className="run" onClick={run} disabled={Boolean(compileErr) || board.language === 'python'} title={board.language === 'python' ? 'The simulator runs Arduino code' : compileErr ? 'Fix the code error first' : 'Power the board and run the code'}>
+            ▶ Run
+          </button>
+        )}
+        <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} aria-label="Speed">
+          <option value={0.25}>¼×</option>
+          <option value={1}>1×</option>
+          <option value={4}>4×</option>
+        </select>
+        <button className="icon" onClick={() => setMuted(!muted)} aria-label={muted ? 'Sound off' : 'Sound on'}>{muted ? '🔇' : '🔊'}</button>
+      </div>
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+          <button className="icon" onClick={() => setToast(null)} aria-label="Close">✕</button>
+        </div>
+      )}
+
+      <div className="studio-grid">
+        <aside className="palette" aria-label="Parts">
+          <input className="pal-search" placeholder="Search parts…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search parts" />
+          {CATEGORIES.map((cat) => {
+            const items = lib.filter((d) => d.category === cat);
+            if (!items.length) return null;
+            return (
+              <div key={cat} className="pal-group">
+                <h4>{cat}</h4>
+                <div className="pal-items">
+                  {items.map((d) => (
+                    <button key={d.type} className={`pal-item${placing === d.type ? ' on' : ''}`} onClick={() => setPlacing(placing === d.type ? null : d.type)} title={d.description}>
+                      <svg viewBox="-45 -55 90 100" width="44" height="44" aria-hidden>
+                        <PartGraphic part={{ id: '', type: d.type, x: 0, y: 0, rot: 0, props: defaultProps(d.type) }} live={{ burnt: false, pressed: false, running: false }} />
+                      </svg>
+                      <span>{d.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </aside>
+
+        <div className="canvas-wrap" ref={canvasWrap}>
+          <div className="seg view-toggle" role="group" aria-label="View">
+            <button className={!view3d ? 'on' : ''} onClick={() => setView3d(false)} title="Flat view: place parts and draw wires">✏️ 2D</button>
+            <button className={view3d ? 'on' : ''} onClick={() => setView3d(true)} title="See your project on a 3D desk">🧊 3D</button>
+          </div>
+          {view3d ? (
+            <div className="bench3d">
+              <Stage
+                board={board}
+                selection={null}
+                pinStatus={{}}
+                highlightPins={new Set()}
+                onSelect={() => undefined}
+                compact
+                bench={{ project, result: eng.result, pressed: eng.pressed, angles, oleds, onPress: press }}
+                live={running ? live3d() : null}
+              />
+              <p className="bench3d-hint">Edit parts and wires in 2D · press buttons here with a click · drag to turn</p>
+            </div>
+          ) : (
+          <Canvas
+            project={project}
+            board={board}
+            result={eng.result}
+            pressed={eng.pressed}
+            burnt={eng.burnt}
+            angles={angles}
+            oleds={oleds}
+            builtin={eng.builtinLevel()}
+            running={running}
+            mode={mode}
+            placing={placing}
+            selection={selection}
+            view={view}
+            onView={setView}
+            onSelect={(s) => {
+              setSelection(s);
+              if (s) setTab('part');
+            }}
+            onProject={update}
+            onPlaced={() => setPlacing(null)}
+            onPress={press}
+          />
+          )}
+          <div className="canvas-status">
+            <span className={`dot ${running ? 'on' : ''}`} /> {running ? `Board powered · ${((eng.sim?.rt.now ?? 0) / 1000).toFixed(1)} s` : 'Board off (batteries still work)'}
+            {problems > 0 && (
+              <button className="link small" onClick={() => setTab('checks')}>
+                ⚠ {problems} problem{problems > 1 ? 's' : ''}
+              </button>
+            )}
+            {eng.burnt.size > 0 && (
+              <button className="small-btn" onClick={() => { eng.resetDamage(); setTick((t) => t + 1); }}>
+                Repair burnt parts
+              </button>
+            )}
+          </div>
+        </div>
+
+        <aside className="side-panel">
+          <div className="tabs-row" role="tablist">
+            {(
+              [
+                ...(mission ? ([['steps', '🎯 Steps']] as const) : []),
+                ['part', 'Part'],
+                ['code', 'Code'],
+                ['checks', `Checks${problems ? ` (${problems})` : ''}`],
+                ['project', 'Project'],
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="side-body">
+            {tab === 'steps' && mission && reference && (
+              <MissionPanel
+                mission={mission}
+                project={project}
+                board={board}
+                reference={reference}
+                codeOk={!compileErr}
+                achieved={achieved}
+                running={running}
+                next={MISSIONS[MISSIONS.indexOf(mission) + 1]}
+                onAddPart={(id) =>
+                  update((p) => {
+                    const rp = reference.parts.find((x) => x.id === id)!;
+                    const taken = p.parts.some((x) => x.id === id);
+                    return { ...p, parts: [...p.parts, { ...rp, id: taken ? nextId(p, compDef(rp.type).prefix) : id }] };
+                  })
+                }
+                onWireAll={() =>
+                  update((p) => ({
+                    ...p,
+                    wires: [...p.wires, ...reference.wires.filter((w) => !hasWire(p, board, w) && [w.a, w.b].every((r) => 'pin' in r || p.parts.some((x) => x.id === r.part)))],
+                  }))
+                }
+                onSetupAll={() => {
+                  stop();
+                  update((p) => ({ ...p, parts: reference.parts, wires: reference.wires, code: reference.code }));
+                  setTimeout(() => setView(fitView(reference, board, canvasWrap.current?.querySelector('svg') ?? null)), 60);
+                }}
+                onResetCode={() => update((p) => ({ ...p, code: reference.code }))}
+                onRun={run}
+                onNext={() => {
+                  stop();
+                  startMission(MISSIONS[MISSIONS.indexOf(mission) + 1]);
+                }}
+              />
+            )}
+            {tab === 'part' && (
+              <Inspector
+                project={project}
+                board={board}
+                result={eng.result}
+                selection={selection}
+                burnt={eng.burnt}
+                angle={selPart ? angles[selPart.id] : undefined}
+                onProp={(id, key, value) => update((p) => ({ ...p, parts: p.parts.map((x) => (x.id === id ? { ...x, props: { ...x.props, [key]: value } } : x)) }))}
+                onRotate={(id) => update((p) => rotatePart(p, id))}
+                onDelete={() => {
+                  if (selection?.kind === 'part') update((p) => removePart(p, selection.id));
+                  else if (selection?.kind === 'wire') update((p) => ({ ...p, wires: p.wires.filter((w) => w.id !== selection.id) }));
+                  setSelection(null);
+                }}
+                onDuplicate={(id) =>
+                  update((p) => {
+                    const src = p.parts.find((x) => x.id === id)!;
+                    return { ...p, parts: [...p.parts, { ...src, id: nextId(p, compDef(src.type).prefix), x: src.x + 40, y: src.y + 40 }] };
+                  })
+                }
+                onWireColor={(id, color) => update((p) => ({ ...p, wires: p.wires.map((w) => (w.id === id ? { ...w, color } : w)) }))}
+              />
+            )}
+            {tab === 'code' && (
+              <div className="studio-code">
+                {board.language === 'python' && <p className="note warning">The {board.name} runs Python, which the simulator cannot run yet. The circuit still works with batteries.</p>}
+                <CodeEditor value={project.code} onChange={(code) => update((p) => ({ ...p, code }))} errorLine={editorError?.line || null} activeLine={running ? (eng.sim?.rt.line ?? null) : null} label="Project code" />
+                {editorError && (
+                  <p className="note error small">
+                    <SeverityIcon severity="error" /> {editorError.line ? `Line ${editorError.line}: ` : ''}
+                    {editorError.message}
+                  </p>
+                )}
+                {notes.map((n, i) => (
+                  <p key={i} className="note warning small">
+                    <SeverityIcon severity="warning" /> Line {n.line}: {n.message}
+                  </p>
+                ))}
+                <SerialMonitor text={(eng.sim?.rt.serialOut ?? '').slice(serialFrom)} baud={eng.sim?.rt.baud ?? 0} running={running} onSend={(t) => eng.sim && [...t, '\n'].forEach((c) => eng.sim!.rt.serialIn.push(c.charCodeAt(0)))} onClear={() => setSerialFrom(eng.sim?.rt.serialOut.length ?? 0)} />
+              </div>
+            )}
+            {tab === 'checks' && (
+              <div className="insp">
+                <p className="eyebrow">Safety checks</p>
+                {!findings.length && <p className="status ok">✓ No problems found{running ? '' : '. Press Run to check the circuit with the board powered'}.</p>}
+                <ul className="findings">
+                  {findings.map((f, i) => (
+                    <li key={i} className={f.severity}>
+                      <SeverityIcon severity={f.severity} />
+                      <div>
+                        <p>{f.message}</p>
+                        {f.part && (
+                          <button className="link small" onClick={() => { setSelection({ kind: 'part', id: f.part! }); setTab('part'); }}>
+                            Show {f.part}
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {eng.unconnected().length > 0 && (
+                  <p className="muted small">Not connected yet: {eng.unconnected().map((u) => `${u.part} ${u.label}`).join(', ')}.</p>
+                )}
+              </div>
+            )}
+            {tab === 'project' && (
+              <div className="insp">
+                <p className="eyebrow">Project</p>
+                <label className="prop-row">
+                  <span>Name</span>
+                  <input value={project.name} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} />
+                </label>
+                <label className="prop-row col">
+                  <span>Notes: what it does, how to use it</span>
+                  <textarea rows={5} value={project.description} onChange={(e) => update((p) => ({ ...p, description: e.target.value }))} />
+                </label>
+                <p className="muted small">
+                  {project.parts.length} parts · {project.wires.length} wires · {board.name} · saved in this browser
+                </p>
+                <div className="row-gap">
+                  <button className="small-btn" onClick={() => void share()}>🔗 Copy share link</button>
+                  <button className="small-btn" onClick={exportFile}>⬇ Export file</button>
+                  <label className="small-btn file-btn">
+                    ⬆ Import file
+                    <input type="file" accept="application/json,.json" onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} hidden />
+                  </label>
+                  <button className="small-btn" onClick={() => addProject({ ...project, id: `p${Date.now().toString(36)}`, name: `${project.name} (copy)`, created: Date.now() })}>
+                    Duplicate project
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

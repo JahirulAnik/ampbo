@@ -1,0 +1,730 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "board.schema.json",
+  "title": "Board",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "mcu",
+    "logicVoltage",
+    "maxInputV",
+    "sources",
+    "verified",
+    "image",
+    "pins",
+    "model3d",
+    "specs",
+    "otherPins",
+    "guide"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mcu": {
+      "type": "string",
+      "minLength": 1
+    },
+    "logicVoltage": {
+      "type": "number",
+      "enum": [
+        3.3,
+        5
+      ]
+    },
+    "maxInputV": {
+      "type": "number",
+      "description": "Highest voltage a GPIO may see, from the datasheet"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/url"
+      }
+    },
+    "verified": {
+      "type": "boolean",
+      "description": "true only after two reviewers checked every value against the sources"
+    },
+    "layoutNote": {
+      "type": "string"
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "body"
+      ],
+      "properties": {
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "body": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            },
+            "color": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "arduino": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fqbn",
+        "servoHeader",
+        "i2cInit"
+      ],
+      "properties": {
+        "fqbn": {
+          "type": "string"
+        },
+        "servoHeader": {
+          "type": "string"
+        },
+        "i2cInit": {
+          "type": "object",
+          "description": "Per I2C bus number: the setup() line. {sda} and {scl} are replaced by pin numbers.",
+          "patternProperties": {
+            "^[0-9]$": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "wireObjects": {
+          "type": "object",
+          "patternProperties": {
+            "^[0-9]$": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "pins": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/pin"
+      }
+    },
+    "model3d": {
+      "$ref": "#/definitions/model3d"
+    },
+    "specs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "processor",
+        "clockMHz",
+        "flashKB",
+        "ramKB",
+        "wireless",
+        "usb",
+        "powerIn",
+        "sizeMm",
+        "bestFor",
+        "source"
+      ],
+      "properties": {
+        "processor": {
+          "type": "string"
+        },
+        "clockMHz": {
+          "type": "number"
+        },
+        "flashKB": {
+          "type": "number"
+        },
+        "ramKB": {
+          "type": "number"
+        },
+        "wireless": {
+          "type": "string"
+        },
+        "usb": {
+          "type": "string"
+        },
+        "powerIn": {
+          "type": "string"
+        },
+        "sizeMm": {
+          "type": "string"
+        },
+        "bestFor": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "otherPins": {
+      "type": "object",
+      "description": "Descriptions of header holes that are not in the pin list (slots written as ~LABEL)",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "kind",
+          "description"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "power",
+              "control",
+              "bus",
+              "other"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "tip": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "overview",
+        "strengths",
+        "tradeoffs",
+        "safety",
+        "projects",
+        "links"
+      ],
+      "properties": {
+        "overview": {
+          "type": "string"
+        },
+        "strengths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tradeoffs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "safety": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "text",
+              "parts"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "url"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://"
+              }
+            }
+          }
+        }
+      }
+    },
+    "language": {
+      "enum": [
+        "arduino",
+        "python"
+      ]
+    }
+  },
+  "definitions": {
+    "url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "x",
+        "y",
+        "side",
+        "functions",
+        "notes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]+$"
+        },
+        "label": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string",
+          "description": "How the pin is named in Arduino code, e.g. 3, A0"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "side": {
+          "enum": [
+            "top",
+            "bottom",
+            "left",
+            "right"
+          ]
+        },
+        "functions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^(digital|input|pwm|adc|dac|interrupt|touch|power|power-5v|power-3v3|gnd|i2c-sda|i2c-scl|i2c[0-9]-sda|i2c[0-9]-scl|spi-sck|spi-mosi|spi-miso|spi-ss|uart-tx|uart-rx)$"
+          }
+        },
+        "voltage": {
+          "type": "number",
+          "description": "Power pins only"
+        },
+        "maxCurrentMa": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maxInputV": {
+          "type": "number"
+        },
+        "adc2": {
+          "type": "boolean",
+          "description": "ESP32 ADC2 channel: unusable while WiFi is on"
+        },
+        "noPullup": {
+          "type": "boolean",
+          "description": "No internal pull-up resistor"
+        },
+        "boot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "severity",
+            "message"
+          ],
+          "properties": {
+            "severity": {
+              "enum": [
+                "error",
+                "warning"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceUrl": {
+          "$ref": "#/definitions/url"
+        },
+        "unverified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "model3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pcb",
+        "components"
+      ],
+      "description": "Simplified 3D model. Units are millimetres; x runs right, y runs down from the top-left corner of the PCB.",
+      "properties": {
+        "note": {
+          "type": "string"
+        },
+        "pcb": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "width",
+            "depth",
+            "thickness",
+            "color",
+            "silk"
+          ],
+          "properties": {
+            "width": {
+              "type": "number"
+            },
+            "depth": {
+              "type": "number"
+            },
+            "thickness": {
+              "type": "number"
+            },
+            "color": {
+              "type": "string"
+            },
+            "silk": {
+              "type": "string"
+            },
+            "radius": {
+              "type": "number"
+            },
+            "holes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y",
+                  "r"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "r": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "title": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "x",
+                "y",
+                "size"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "size": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        "components": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/component"
+          }
+        },
+        "glb": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "pcbNode",
+            "credit",
+            "creditUrl"
+          ],
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+\\.glb$"
+            },
+            "pcbNode": {
+              "type": "string"
+            },
+            "credit": {
+              "type": "string"
+            },
+            "creditUrl": {
+              "type": "string",
+              "pattern": "^https://"
+            }
+          }
+        },
+        "restOn": {
+          "enum": [
+            "pcb",
+            "pins"
+          ],
+          "description": "What touches the desk: the PCB itself or the header pins below it"
+        },
+        "smd": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "type"
+            ],
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "type": {
+                "enum": [
+                  "r",
+                  "c",
+                  "c-big"
+                ]
+              },
+              "rot": {
+                "type": "boolean"
+              },
+              "ref": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "x",
+        "y",
+        "h",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "header-female",
+            "header-male",
+            "header-castellated",
+            "ic",
+            "ic-dip",
+            "module",
+            "usb-b",
+            "usb-micro",
+            "dc-jack",
+            "button",
+            "led",
+            "crystal",
+            "regulator",
+            "cap",
+            "inductor",
+            "pins-male",
+            "pads",
+            "cap-smd",
+            "header-up",
+            "soc",
+            "usb-a-stack",
+            "rj45",
+            "usb-c",
+            "hdmi-micro",
+            "audio-jack",
+            "ffc",
+            "jumper"
+          ]
+        },
+        "x": {
+          "type": "number",
+          "description": "Headers: centre of the first pin. Others: left edge."
+        },
+        "y": {
+          "type": "number",
+          "description": "Headers: centre of the first pin. Others: top edge."
+        },
+        "w": {
+          "type": "number"
+        },
+        "d": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "color": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "facing": {
+          "enum": [
+            "left",
+            "right",
+            "front",
+            "back"
+          ]
+        },
+        "antenna": {
+          "type": "number",
+          "description": "module: length of the antenna end in mm"
+        },
+        "legs": {
+          "type": "boolean"
+        },
+        "cols": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "integer"
+        },
+        "slots": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "description": "A pin id, or ~LABEL for a hole that is not in the pin list"
+          }
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tip": {
+          "type": "string"
+        },
+        "meshes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "GLB node names that draw this part"
+        },
+        "callout": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Offset of the number marker in mm [x, y]"
+        },
+        "bottom": {
+          "type": "boolean",
+          "description": "The part sits on the underside of the board"
+        },
+        "vertical": {
+          "type": "boolean"
+        },
+        "labelSide": {
+          "enum": [
+            1,
+            -1
+          ]
+        }
+      }
+    }
+  }
+}
