@@ -691,7 +691,8 @@ export function solve(input: SolveInput): SolveResult {
         const i = burnt.has(id) ? 0 : (diodeI.get(id) ?? 0);
         res.i = i;
         res.v = tv('a') - tv('k');
-        res.brightness = Math.max(0, Math.min(1, i / 0.015));
+        // eyes see light on a curve: 5 mA already looks clearly lit, 15 mA is full brightness
+        res.brightness = Math.max(0, Math.min(1, Math.sqrt(Math.max(0, i) / 0.015)));
         res.overcurrent = i > 0.04;
         break;
       }

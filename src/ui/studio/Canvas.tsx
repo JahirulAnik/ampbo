@@ -6,8 +6,8 @@ import type { SolveResult } from '../../circuit/solver';
 import { PartGraphic } from './PartGraphics';
 import type { OledOp } from '../../sim/runtime';
 import { bodyBox, pinXY } from '../../circuit/layout';
-import { magnet, partsOn, plugs, withBreadboards } from '../../circuit/breadboard';
-import { stripOf } from '../../circuit/breadboardLayout';
+import { magnet, partsOn, plugs, withBreadboards, seatPart } from '../../circuit/breadboard';
+import { BB_H, BB_W, stripOf } from '../../circuit/breadboardLayout';
 
 export type StudioSelection = { kind: 'part'; id: string } | { kind: 'wire'; id: string } | null;
 export interface View {
@@ -27,6 +27,7 @@ const capture = (el: Element, id: number) => {
   }
 };
 export const snap = (v: number) => Math.round(v / GRID) * GRID;
+
 
 /** World position of a part terminal after rotation. */
 export function termOffset(part: StudioPart, term: string): { x: number; y: number } {
@@ -95,10 +96,12 @@ interface Props {
   /** Called after a click placed a part (with its id), or when placing is cancelled. */
   onPlaced: (id?: string) => void;
   onPress: (id: string, down: boolean) => void;
+  /** A part was clicked (pressed and let go without dragging): show its card. */
+  onOpenPart?: (id: string) => void;
 }
 
 export function Canvas(props: Props) {
-  const { project, board, result, pressed, burnt, angles, oleds, lcds, pixels, builtin, running, mode, placing, selection, view, onView, onSelect, onProject, onPlaced, onPress } = props;
+  const { project, board, result, pressed, burnt, angles, oleds, lcds, pixels, builtin, running, mode, placing, selection, view, onView, onSelect, onProject, onPlaced, onPress, onOpenPart } = props;
   const svg = useRef<SVGSVGElement>(null);
   const [wireFrom, setWireFrom] = useState<TermRef | null>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
@@ -153,6 +156,7 @@ export function Canvas(props: Props) {
   const addPart = (type: string, wx: number, wy: number): string => {
     const def = compDef(type);
     const id = nextId(project, def.prefix);
+    [wx, wy] = clearOfBoard(board, type, wx, wy);
     let x = snap(wx);
     let y = snap(wy);
     const m = magnet(project, { type, x, y, rot: 0 });
@@ -225,6 +229,7 @@ export function Canvas(props: Props) {
   const onUp = (e: RPointerEvent) => {
     const d = drag.current;
     drag.current = null;
+    if (d?.kind === 'part' && !d.moved) onOpenPart?.(d.id);
     if (d?.kind === 'pan' && !d.moved) {
       if (placing) {
         const w = toWorld(e.clientX, e.clientY);
@@ -248,6 +253,9 @@ export function Canvas(props: Props) {
 
   // Which breadboard holes have a wire or a plugged-in leg, and a voltage for any hole of a used strip.
   const plugged = new Set(plugs(project).map((q) => `${q.part}.${q.term}`));
+  // parts sitting on a breadboard whose legs miss the holes: those legs are drawn red
+  const bbRects = project.parts.filter((q) => q.type === 'breadboard').map((q) => (q.rot % 180 ? { x: q.x, y: q.y, w: BB_H, h: BB_W } : { x: q.x, y: q.y, w: BB_W, h: BB_H }));
+  const onBoardArea = (q: StudioPart) => q.type !== 'breadboard' && bbRects.some((r) => Math.abs(q.x - r.x) < r.w / 2 && Math.abs(q.y - r.y) < r.h / 2);
   const bbUsed = new Set<string>();
   const stripHole = new Map<string, string>();
   if (project.parts.some((q) => q.type === 'breadboard')) {
@@ -282,6 +290,7 @@ export function Canvas(props: Props) {
           <g
             className={`sc-part${interactive ? ' use' : ''}`}
             onPointerDown={(e) => {
+              if (placing) return; // placing a part: the click goes to the work area below
               e.stopPropagation();
               onSelect({ kind: 'part', id: part.id });
               if (interactive) {
@@ -321,18 +330,20 @@ export function Canvas(props: Props) {
             const ref: TermRef = { part: part.id, term: t.id };
             const hole = part.type === 'breadboard';
             const used = hole ? bbUsed.has(`${part.id}.${t.id}`) : project.wires.some((w) => sameRef(w.a, ref) || sameRef(w.b, ref)) || plugged.has(ref.part + '.' + ref.term);
+            const loose = !hole && !used && onBoardArea(part);
             return (
               <circle
                 key={t.id}
-                className={`term${hole ? ' hole' : ''}${used ? ' used' : ''}${wireFrom && sameRef(wireFrom, ref) ? ' from' : ''}`}
+                className={`term${hole ? ' hole' : ''}${used ? ' used' : ''}${loose ? ' loose' : ''}${wireFrom && sameRef(wireFrom, ref) ? ' from' : ''}`}
                 cx={t.x}
                 cy={t.y}
                 r={hole ? 3.4 : 4.5}
                 onPointerDown={(e) => {
+                  if (placing) return; // placing a part: the click goes to the work area below
                   e.stopPropagation();
                   clickTerminal(ref);
                 }}
-                onPointerMove={(e) => showTip(e, hole ? holeTip(part.id, t.id, t.label) : `${part.id} · ${t.label} · ${volts(ref)}`)}
+                onPointerMove={(e) => showTip(e, hole ? holeTip(part.id, t.id, t.label) : loose ? `${part.id} · ${t.label} · not in a hole: drag the part a little to click it in` : `${part.id} · ${t.label} · ${volts(ref)}`)}
                 onPointerLeave={() => setTip(null)}
               />
             );
@@ -379,6 +390,9 @@ export function Canvas(props: Props) {
           <pattern id="grid" width={GRID * 2} height={GRID * 2} patternUnits="userSpaceOnUse">
             <circle cx={1} cy={1} r={1} fill="#d6cdb9" />
           </pattern>
+          <filter id="drop" x="-15%" y="-15%" width="140%" height="140%">
+            <feDropShadow dx="1.5" dy="3" stdDeviation="2.5" floodColor="#3f3a30" floodOpacity="0.25" />
+          </filter>
           <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="6" />
           </filter>
@@ -388,7 +402,7 @@ export function Canvas(props: Props) {
 
           {/* The board */}
           <g className="sc-board">
-            <rect x={body.x - 4} y={body.y - 4} width={body.width + 8} height={body.height + 8} rx={8} fill={board.model3d.pcb.color} stroke="#00000033" />
+            <rect x={body.x - 4} y={body.y - 4} width={body.width + 8} height={body.height + 8} rx={8} fill={board.model3d.pcb.color} stroke="#00000033" filter="url(#drop)" />
             <text x={body.x + body.width / 2} y={body.y - 12} textAnchor="middle" fontSize={12} fontWeight={700} fill="#3f3a30">
               {board.name}
             </text>
@@ -423,6 +437,7 @@ export function Canvas(props: Props) {
                     cy={p.y}
                     r={4}
                     onPointerDown={(e) => {
+                      if (placing) return; // placing a part: the click goes to the work area below
                       e.stopPropagation();
                       clickTerminal(ref);
                     }}
@@ -453,6 +468,7 @@ export function Canvas(props: Props) {
                 key={w.id}
                 className="wire"
                 onPointerDown={(e) => {
+                  if (placing) return; // placing a part: the click goes to the work area below
                   e.stopPropagation();
                   onSelect({ kind: 'wire', id: w.id });
                 }}
@@ -461,8 +477,10 @@ export function Canvas(props: Props) {
               >
                 <path d={path} stroke="transparent" strokeWidth={12} fill="none" />
                 {sel && <path d={path} stroke="#2563eb" strokeWidth={9} fill="none" opacity={0.35} />}
-                <path d={path} stroke="#00000055" strokeWidth={5.5} fill="none" strokeLinecap="round" />
+                <path d={path} stroke="#3f3a3022" strokeWidth={4.5} fill="none" strokeLinecap="round" transform="translate(1.5 3)" />
+                <path d={path} stroke="#00000066" strokeWidth={5.5} fill="none" strokeLinecap="round" />
                 <path d={path} stroke={w.color} strokeWidth={3.6} fill="none" strokeLinecap="round" />
+                <path d={path} stroke="#ffffff38" strokeWidth={1.1} fill="none" strokeLinecap="round" transform="translate(-0.6 -0.8)" />
                 {ai > 0.0005 && (
                   <path
                     d={path}
@@ -512,8 +530,29 @@ export function removePart(p: StudioProject, id: string): StudioProject {
   return { ...p, parts: p.parts.filter((x) => x.id !== id), wires: p.wires.filter((w) => !('part' in w.a && w.a.part === id) && !('part' in w.b && w.b.part === id)) };
 }
 
+/** Where to put a new part so it does not cover the board: pushed just outside it, on the nearest side. */
+export function clearOfBoard(board: Board, type: string, x: number, y: number): [number, number] {
+  const def = compDef(type);
+  const b = bodyBox(board);
+  const gap = 16;
+  const left = b.x - gap - def.w / 2;
+  const right = b.x + b.width + gap + def.w / 2;
+  const top = b.y - gap - def.h / 2;
+  const bottom = b.y + b.height + gap + def.h / 2;
+  if (x <= left || x >= right || y <= top || y >= bottom) return [x, y];
+  const moves: [number, number][] = [
+    [left, y],
+    [right, y],
+    [x, top],
+    [x, bottom],
+  ];
+  moves.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y));
+  return moves[0];
+}
+
 export function rotatePart(p: StudioProject, id: string): StudioProject {
-  return { ...p, parts: p.parts.map((x) => (x.id === id ? { ...x, rot: (((x.rot + 90) % 360) as StudioPart['rot']) } : x)) };
+  // turned parts that sit on a breadboard click back onto its holes
+  return { ...p, parts: p.parts.map((x) => (x.id === id ? seatPart(p, { ...x, rot: ((x.rot + 90) % 360) as StudioPart['rot'] }) : x)) };
 }
 
 /** A view that shows the board and every part. */
@@ -522,7 +561,7 @@ export function fitView(project: StudioProject, board: Board, el: Element | null
   const h = el?.clientHeight ?? 560;
   const body = bodyBox(board);
   let x0 = body.x - 30;
-  let y0 = body.y - 40;
+  let y0 = body.y - 75; // room for the 2D/3D switch above the board
   let x1 = body.x + body.width + 30;
   let y1 = body.y + body.height + 30;
   for (const p of project.parts) {

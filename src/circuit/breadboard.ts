@@ -125,3 +125,32 @@ export function magnet(project: StudioProject, part: Pick<StudioPart, 'type' | '
 
 /** Ids of the parts plugged into a breadboard (they travel with it when it is dragged). */
 export const partsOn = (project: StudioProject, bbId: string): string[] => [...new Set(plugs(project).filter((p) => p.bb === bbId).map((p) => p.part))];
+
+/** How many of a part's legs sit on a breadboard hole. */
+function pluggedLegs(project: StudioProject, part: StudioPart): number {
+  return plugs({ ...project, parts: [...project.parts.filter((p) => p.type === 'breadboard'), part] }).filter((p) => p.part === part.id).length;
+}
+
+/**
+ * Moves a part so its legs land exactly on breadboard holes, when it sits close to them (after turning it,
+ * or in projects saved while it was a little off). Parts away from breadboards are left alone.
+ */
+export function seatPart(project: StudioProject, part: StudioPart): StudioPart {
+  if (part.type === 'breadboard') return part;
+  const m = magnet(project, part);
+  if (!m || (Math.abs(m.dx) < 0.01 && Math.abs(m.dy) < 0.01)) return part;
+  const moved = { ...part, x: Math.round((part.x + m.dx) * 100) / 100, y: Math.round((part.y + m.dy) * 100) / 100 };
+  return pluggedLegs(project, moved) > pluggedLegs(project, part) || pluggedLegs(project, moved) === compDef(part.type).terminals.length ? moved : part;
+}
+
+/** Every part near a breadboard, seated on its holes. Returns the same project when nothing moves. */
+export function seatOnBreadboards(project: StudioProject): StudioProject {
+  if (!project.parts.some((p) => p.type === 'breadboard')) return project;
+  let changed = false;
+  const parts = project.parts.map((p) => {
+    const q = seatPart(project, p);
+    if (q !== p) changed = true;
+    return q;
+  });
+  return changed ? { ...project, parts } : project;
+}

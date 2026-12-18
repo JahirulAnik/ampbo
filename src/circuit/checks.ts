@@ -1,6 +1,7 @@
 // Electrical safety checks for a Studio project, from the solved circuit.
 import type { Board } from '../engine';
-import { ohms } from './library';
+import { compDef, ohms } from './library';
+import { withBreadboards } from './breadboard';
 import type { StudioProject, TermRef } from './project';
 import type { SolveResult } from './solver';
 
@@ -100,5 +101,11 @@ export function checkCircuit(project: StudioProject, board: Board, res: SolveRes
   }
 
   if (!res.converged) add({ severity: 'warning', message: 'The simulator could not settle this circuit exactly; readings may be approximate.' });
+  // Parts with nothing connected (often: dropped near a breadboard but not on its holes)
+  const joined = new Set(withBreadboards(project).wires.flatMap((w) => [w.a, w.b]).filter((r): r is { part: string; term: string } => 'part' in r).map((r) => r.part));
+  for (const p of project.parts) {
+    if (p.type === 'breadboard' || joined.has(p.id)) continue;
+    add({ severity: 'warning', message: `${p.id} (${compDef(p.type).name}) is not connected to anything yet. Put its legs on breadboard holes, or wire it.`, part: p.id });
+  }
   return out;
 }

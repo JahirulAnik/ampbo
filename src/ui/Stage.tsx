@@ -35,10 +35,12 @@ interface Props {
   bench?: import('./three/BenchParts').BenchState | null;
   /** "Assemble it" game state. */
   assembly?: import('./three/Board3D').AssemblyState | null;
+  /** Dragging slides the view (instead of turning it). */
+  panMode?: boolean;
 }
 
 /** The board area: 3D (or flat) view with a toolbar for views, rotation and labels. */
-export function Stage({ board, selection, pinStatus, highlightPins, onSelect, compact = false, hideNames = false, live = null, assembly = null, bench = null }: Props) {
+export function Stage({ board, selection, pinStatus, highlightPins, onSelect, compact = false, hideNames = false, live = null, assembly = null, bench = null, panMode = false }: Props) {
   const [mode, setMode] = useState<'3d' | 'flat'>(WEBGL ? '3d' : 'flat');
   const [view, setView] = useState<ViewName>('angle');
   const [nonce, setNonce] = useState(0);
@@ -61,7 +63,8 @@ export function Stage({ board, selection, pinStatus, highlightPins, onSelect, co
     if (!el) return;
     let timer = 0;
     const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey) return;
+      // on the Workbench the wheel zooms, as in the 2D view
+      if (e.ctrlKey || e.metaKey || bench) return;
       e.stopPropagation();
       setZoomHint(true);
       window.clearTimeout(timer);
@@ -72,7 +75,7 @@ export function Stage({ board, selection, pinStatus, highlightPins, onSelect, co
       el.removeEventListener('wheel', onWheel, { capture: true });
       window.clearTimeout(timer);
     };
-  }, [mode]);
+  }, [mode, bench]);
 
   const go = (v: ViewName) => {
     setView(v);
@@ -107,6 +110,7 @@ export function Stage({ board, selection, pinStatus, highlightPins, onSelect, co
               live={live}
               assembly={assembly}
               bench={bench}
+              panMode={panMode}
               autoRotate={autoRotate}
               view={view}
               viewNonce={nonce}

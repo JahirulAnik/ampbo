@@ -138,7 +138,7 @@ export function Inspector(p: Props) {
     <div className="insp">
       <p className="eyebrow">How to build</p>
       <ol className="howbuild">
-        <li><strong>Add parts:</strong> pick one on the left, then click on the canvas to place it.</li>
+        <li><strong>Add parts:</strong> drag one up from the parts below, or click it and then click where it goes.</li>
         <li><strong>Wire:</strong> click a terminal (a small dot), then the dot it connects to. Board pins work the same.</li>
         <li><strong>Move:</strong> drag a part. <strong>R</strong> rotates the selected part, <strong>Delete</strong> removes it.</li>
         <li><strong>Run:</strong> press ▶ Run. Current flows along the wires, and hovering any dot shows its voltage.</li>

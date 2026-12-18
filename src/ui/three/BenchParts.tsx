@@ -37,6 +37,8 @@ export interface BenchEdit {
   /** First end of a wire being drawn. */
   wireFrom: TermRef | null;
   onSelect: (id: string | null) => void;
+  /** A part was clicked without dragging: show its card. */
+  onClickPart?: (id: string) => void;
   /** New canvas position of a dragged part's centre. */
   onDrag: (id: string, x: number, y: number, phase: 'start' | 'move' | 'end') => void;
   onTerminal: (r: TermRef) => void;
@@ -173,6 +175,7 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
     edit?.onDrag(d.id, 0, 0, 'end');
     // a click (no drag) on a breadboard hole starts or ends a wire there
     if (!d.moved && d.hole) edit?.onTerminal({ part: d.id, term: d.hole });
+    else if (!d.moved) edit?.onClickPart?.(d.id);
   };
   // Dropping a part from the parts list: screen point -> canvas point on a breadboard's top or the desk.
   const { setPicker } = bench;
@@ -195,6 +198,18 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
   // the latest endDrag (it reads the latest edit callbacks)
   const endRef = useRef(endDrag);
   endRef.current = endDrag;
+
+  /** Placing a part chosen in the parts list: put it where the mouse points (desk or breadboard top). */
+  const placeFrom = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
+    if (!edit?.placing || !root.current) return;
+    e.stopPropagation();
+    const hit = surfacePoint(e as ThreeEvent<PointerEvent>);
+    if (!hit) return;
+    const l = toLocal(hit);
+    const [x, y] = fromMM(board, l.x, l.z);
+    edit.onPlace(x, y);
+  };
+  const pressPart = (e: ThreeEvent<PointerEvent>, part: StudioPart) => (edit?.placing ? placeFrom(e) : startDrag(e, part));
 
   const startDrag = (e: ThreeEvent<PointerEvent>, part: StudioPart) => {
     if (!edit || e.button !== 0 || edit.placing) return;
@@ -234,7 +249,7 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
     edit.onDrag(d.id, x, y, 'move');
   };
   const termHandlers = (key: string, label: string, pos: THREE.Vector3, ref: TermRef) =>
-    edit
+    edit && !edit.placing
       ? {
           onPointerDown: (e: ThreeEvent<PointerEvent>) => e.stopPropagation(),
           onClick: (e: ThreeEvent<MouseEvent>) => {
@@ -271,7 +286,7 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
             part={p}
             desk={desk}
             selected={edit?.selected === p.id}
-            onDown={edit ? (e) => startDrag(e, p) : undefined}
+            onDown={edit ? (e) => pressPart(e, p) : undefined}
             onHover={
               edit
                 ? (e) => {
@@ -290,7 +305,7 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
             }}
           />
         ) : (
-          <Part3D key={p.id} board={board} part={p} desk={desk} bench={bench} plugged={plugged.has(p.id)} selected={edit?.selected === p.id} onDown={edit ? (e) => startDrag(e, p) : undefined} />
+          <Part3D key={p.id} board={board} part={p} desk={desk} bench={bench} plugged={plugged.has(p.id)} selected={edit?.selected === p.id} onDown={edit ? (e) => pressPart(e, p) : undefined} />
         ),
       )}
       {/* Edit mode: every part leg can start or end a wire */}
@@ -304,8 +319,8 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
                 const on = hover?.key === key;
                 return (
                   <mesh key={key} position={pos} {...termHandlers(key, `${p.id} · ${t.label}`, pos, { part: p.id, term: t.id })}>
-                    <sphereGeometry args={[plugged.has(p.id) ? 0.75 : 1.1, 14, 10]} />
-                    <meshStandardMaterial color={on ? '#2563eb' : '#facc15'} emissive={on ? '#2563eb' : '#a16207'} emissiveIntensity={0.35} transparent opacity={0.85} />
+                    <sphereGeometry args={[on ? 1.1 : plugged.has(p.id) ? 0.6 : 0.85, 14, 10]} />
+                    <meshStandardMaterial color={on ? '#2563eb' : '#fde68a'} emissive={on ? '#2563eb' : '#000000'} emissiveIntensity={on ? 0.5 : 0} transparent opacity={on ? 0.95 : 0.45} depthWrite={false} />
                   </mesh>
                 );
               }),
@@ -334,15 +349,7 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
           rotation={[-Math.PI / 2, 0, 0]}
           onPointerOver={() => (document.body.style.cursor = 'crosshair')}
           onPointerOut={() => (document.body.style.cursor = '')}
-          onClick={(e) => {
-            if (e.delta > 6) return;
-            e.stopPropagation();
-            const hit = surfacePoint(e as unknown as ThreeEvent<PointerEvent>);
-            if (!hit) return;
-            const l = toLocal(hit);
-            const [x, y] = fromMM(board, l.x, l.z);
-            edit.onPlace(x, y);
-          }}
+          onPointerDown={(e) => e.button === 0 && placeFrom(e)}
         >
           <planeGeometry args={[6000, 6000]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
@@ -400,6 +407,9 @@ const BLACK = new THREE.MeshStandardMaterial({ color: '#1d1d1f', roughness: 0.45
 const METAL = new THREE.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.3, metalness: 0.8 });
 const GOLD = new THREE.MeshStandardMaterial({ color: '#d4a537', roughness: 0.3, metalness: 0.9 });
 const WHITE = new THREE.MeshStandardMaterial({ color: '#f1f1ee', roughness: 0.5 });
+/** Parts whose body stands right above their legs (side-view drawings in 2D). */
+const OVER_LEGS = new Set(['led', 'rgbled', 'capacitor', 'npn', 'pnp', 'nmos', 'pot', 'buzzer', 'ldr', 'ntc', 'tmp36', 'dht22', 'switch', 'tilt', 'reg7805']);
+const LEAD = new THREE.MeshStandardMaterial({ color: '#b9bec4', roughness: 0.35, metalness: 0.85 });
 
 function Part3D({ board, part, desk, bench, plugged, selected, onDown }: { board: Board; part: StudioPart; desk: number; bench: BenchState; plugged: boolean; selected: boolean; onDown?: (e: ThreeEvent<PointerEvent>) => void }) {
   const def = compDef(part.type);
@@ -422,6 +432,16 @@ function Part3D({ board, part, desk, bench, plugged, selected, onDown }: { board
     : {};
   const module = part.type.endsWith('mod') || ['oled', 'hcsr04', 'lcd1602', 'joystick', 'touch', 'pir', 'irobstacle', 'sound', 'gas', 'flame', 'l298n'].includes(part.type);
   const H = 1.6;
+  // where the body starts above the desk (or the breadboard), so legs reach it instead of leaving a gap
+  const bodyY = module ? 4.2 : plugged ? 3 : 0.2;
+  const legTop = part.type === 'led' || part.type === 'rgbled' ? bodyY + 6.2 : 3.2;
+  // modules have gold header pins; loose parts have thin tinned (silver) leads
+  const legMat = module ? GOLD : LEAD;
+  const legW = module ? 0.64 : 0.45;
+  // The 2D drawings show these parts from the side, legs below the body. On the desk the body sits right on top of its legs.
+  const overLegs = OVER_LEGS.has(part.type);
+  const lx = overLegs ? def.terminals.reduce((a, t) => a + t.x, 0) / def.terminals.length / PX_PER_MM : 0;
+  const lz = overLegs ? def.terminals.reduce((a, t) => a + t.y, 0) / def.terminals.length / PX_PER_MM : 0;
   return (
     // On a breadboard: real size, pins pushed into the holes and the body resting just above the board.
     <group
@@ -440,14 +460,14 @@ function Part3D({ board, part, desk, bench, plugged, selected, onDown }: { board
       )}
       {/* the part's pins, standing on the desk */}
       {def.terminals.map((t) => (
-        <mesh key={t.id} position={[t.x / PX_PER_MM, 1.6, t.y / PX_PER_MM]} material={GOLD}>
-          <boxGeometry args={[0.64, 3.2, 0.64]} />
+        <mesh key={t.id} position={[t.x / PX_PER_MM, legTop / 2, t.y / PX_PER_MM]} material={legMat} castShadow>
+          <boxGeometry args={[legW, legTop, legW]} />
         </mesh>
       ))}
       {module && (
         <RoundedBox args={[w, H, d]} radius={0.3} position={[0, 3.4, 0]} material={PCB_BLUE} castShadow receiveShadow />
       )}
-      <group position={[0, module ? 4.2 : plugged ? 3 : 0.2, 0]} {...press}>
+      <group position={[lx, bodyY, lz]} {...press}>
         <Body part={part} r={r} w={w} d={d} down={down} angle={bench.angles[part.id]} oled={bench.oleds[part.id]} lcd={bench.lcds?.[part.id]} pixels={bench.pixels?.[part.id]} />
       </group>
     </group>
@@ -460,13 +480,13 @@ function Body({ part, r, w, d, down, angle, oled, lcd, pixels }: { part: StudioP
     case 'ledmod':
     case 'led': {
       const col = LED_HEX[String(P.color)] ?? '#ff3b30';
-      return <LedDome color={col} level={r.brightness ?? 0} radius={part.type === 'led' ? 2.5 : 1.6} y={part.type === 'led' ? 6 : 0} />;
+      return <LedDome color={col} level={r.brightness ?? 0} radius={part.type === 'led' ? 2.5 : 1.6} y={part.type === 'led' ? 6 : 0} rim={part.type === 'led'} />;
     }
     case 'rgbmod':
     case 'rgbled': {
       const [cr, cg, cb] = r.rgb ?? [0, 0, 0];
       const col = `rgb(${Math.round(255 * Math.min(1, cr * 1.2))}, ${Math.round(255 * Math.min(1, cg * 1.2))}, ${Math.round(255 * Math.min(1, cb * 1.2))})`;
-      return <LedDome color={Math.max(cr, cg, cb) > 0.02 ? col : '#f4f4f4'} level={Math.max(cr, cg, cb)} radius={part.type === 'rgbled' ? 2.7 : 1.8} y={part.type === 'rgbled' ? 6 : 0} />;
+      return <LedDome color={Math.max(cr, cg, cb) > 0.02 ? col : '#f4f4f4'} level={Math.max(cr, cg, cb)} radius={part.type === 'rgbled' ? 2.7 : 1.8} y={part.type === 'rgbled' ? 6 : 0} rim={part.type === 'rgbled'} />;
     }
     case 'btnmod':
     case 'button':
@@ -628,10 +648,17 @@ function Body({ part, r, w, d, down, angle, oled, lcd, pixels }: { part: StudioP
   }
 }
 
-function LedDome({ color, level, radius, y }: { color: string; level: number; radius: number; y: number }) {
+function LedDome({ color, level, radius, y, rim = false }: { color: string; level: number; radius: number; y: number; rim?: boolean }) {
   const lit = level > 0.02;
   return (
     <group position={[0, y, 0]}>
+      {/* the flange at the bottom of a 5 mm LED, where its legs come out */}
+      {rim && (
+        <mesh position={[0, 0.25, 0]} castShadow>
+          <cylinderGeometry args={[radius * 1.15, radius * 1.15, 0.5, 24]} />
+          <meshStandardMaterial color={color} transparent opacity={0.9} roughness={0.3} />
+        </mesh>
+      )}
       <mesh position={[0, radius * 0.6, 0]} castShadow>
         <cylinderGeometry args={[radius, radius, radius * 1.2, 24]} />
         <meshStandardMaterial color={color} transparent opacity={0.85} emissive={color} emissiveIntensity={lit ? 0.6 + 2.6 * level : 0.05} roughness={0.25} />
@@ -731,7 +758,7 @@ function breadboardTexture() {
   c.width = BB_W * k;
   c.height = BB_H * k;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#f1eee3';
+  g.fillStyle = '#e7e2d6';
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = '#dcd6c4';
   g.fillRect(6 * k, (BB_H / 2 - 3) * k, (BB_W - 12) * k, 6 * k);
@@ -766,7 +793,7 @@ function Breadboard({ board, part, desk, selected, onDown, onHover, onLeave }: {
         </mesh>
       )}
       <RoundedBox args={[w, BB_TOP, d]} radius={0.8} position={[0, BB_TOP / 2, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#efebdf" roughness={0.8} />
+        <meshStandardMaterial color="#e4dfd2" roughness={0.75} />
       </RoundedBox>
       <mesh position={[0, BB_TOP + 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow userData={{ bbTop: part.id }}>
         <planeGeometry args={[w, d]} />

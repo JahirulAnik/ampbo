@@ -3,6 +3,7 @@
 import type { Board, Pin } from '../engine';
 import type { StudioProject, TermRef } from './project';
 import { bodyBox } from './layout';
+import { seatOnBreadboards } from './breadboard';
 
 /** Parts that need 5 V and stay on the 5V pin on 3.3 V boards. */
 const NEEDS_5V = new Set(['hcsr04', 'pir', 'gas', 'servo', 'relaymod', 'relay', 'motor', 'buzzer', 'neopixel', 'l298n', 'reg7805', 'battery']);
@@ -168,7 +169,10 @@ export function switchBoard(project: StudioProject, from: Board, to: Board): Swi
   const tb = bodyBox(to);
   const dx = tb.x + tb.width - (fb.x + fb.width);
   const dy = tb.y - fb.y;
-  const parts = project.parts.map((p) => ({ ...p, x: Math.round((p.x + dx) / 10) * 10, y: Math.round((p.y + dy) / 10) * 10 }));
+  // every part moves by the same amount, so parts plugged into a breadboard stay on their holes
+  const sx = Math.round(dx / 10) * 10;
+  const sy = Math.round(dy / 10) * 10;
+  const parts = seatOnBreadboards({ ...project, parts: project.parts.map((p) => ({ ...p, x: p.x + sx, y: p.y + sy })) }).parts;
 
   return { project: { ...project, boardId: to.id, parts, wires, code }, moved, dropped };
 }

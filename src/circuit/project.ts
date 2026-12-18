@@ -1,5 +1,6 @@
 import { boards } from '../data';
 import { bodyBox } from './layout';
+import { seatOnBreadboards } from './breadboard';
 // A Studio project: the board, the parts placed around it, the wires between any two terminals, and the code.
 
 /** One end of a wire: a terminal of a part, or a pin of the board. */
@@ -84,13 +85,35 @@ function upgradeLayout(p: StudioProject): StudioProject {
   const old = { x: b.image.body.x * k, y: b.image.body.y * k, width: b.image.body.width * k };
   const dx = nb.x + nb.width - (old.x + old.width);
   const dy = nb.y - old.y;
-  return { ...p, layout: 3, parts: p.parts.map((x) => ({ ...x, x: Math.round((x.x + dx) / 10) * 10, y: Math.round((x.y + dy) / 10) * 10 })) };
+  const sx = Math.round(dx / 10) * 10;
+  const sy = Math.round(dy / 10) * 10;
+  return { ...p, layout: 3, parts: p.parts.map((x) => ({ ...x, x: x.x + sx, y: x.y + sy })) };
+}
+
+/** Two parts with the same name (an older bug) would share wires: give the later one a new name. */
+function uniqueIds(p: StudioProject): StudioProject {
+  const seen = new Set<string>();
+  let changed = false;
+  const parts = p.parts.map((x) => {
+    if (!seen.has(x.id)) {
+      seen.add(x.id);
+      return x;
+    }
+    const prefix = x.id.replace(/\d+$/, '');
+    let n = 1;
+    while (seen.has(`${prefix}${n}`) || p.parts.some((q) => q.id === `${prefix}${n}`)) n++;
+    seen.add(`${prefix}${n}`);
+    changed = true;
+    return { ...x, id: `${prefix}${n}` };
+  });
+  return changed ? { ...p, parts } : p;
 }
 
 export function loadProjects(): StudioProject[] {
   try {
     const list = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(list) ? list.filter(isProject).map(upgradeLayout) : [];
+    // parts left half a hole off a breadboard (by older versions) click back onto the holes
+    return Array.isArray(list) ? list.filter(isProject).map(upgradeLayout).map(uniqueIds).map(seatOnBreadboards) : [];
   } catch {
     return [];
   }

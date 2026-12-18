@@ -54,6 +54,8 @@ export interface Board3DProps {
   assembly?: AssemblyState | null;
   /** Workbench: the project's parts and cables around the board. */
   bench?: BenchState | null;
+  /** Left-drag slides the view instead of turning it. */
+  panMode?: boolean;
   autoRotate: boolean;
   view: ViewName;
   viewNonce: number;
@@ -92,14 +94,14 @@ export default function Board3D(props: Board3DProps) {
       shadows
       dpr={[1, 2]}
       camera={{ position: viewPosition('angle', size), fov: 35, near: 1, far: 3000 }}
-      gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
+      gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.85 }}
     >
       <EnvironmentLight />
-      <hemisphereLight args={['#fffaf0', '#b9b2a4', 0.35]} />
+      <hemisphereLight args={['#fff8ec', '#b9b2a4', 0.35]} />
       <directionalLight
         position={[size * 0.55, size * 1.7, size * 0.9]}
-        intensity={2.1}
-        color="#fff6e8"
+        intensity={1.8}
+        color="#fff1dc"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0003}
@@ -115,7 +117,13 @@ export default function Board3D(props: Board3DProps) {
       <directionalLight position={[-size, size * 0.8, -size * 0.6]} intensity={0.5} color="#dfe8ff" />
       <group position={shift}>
         <FlipRig board={props.board} flipped={Boolean(props.flipped)} desk={desk} size={size}>
-          <Suspense fallback={null}>
+          <Suspense
+            fallback={
+              <Html center>
+                <div className="loading-3d">Loading the 3D desk…</div>
+              </Html>
+            }
+          >
             <Scene {...props} showLabels={props.showLabels && !props.bench} />
           </Suspense>
         </FlipRig>
@@ -131,7 +139,7 @@ export default function Board3D(props: Board3DProps) {
         )}
       </group>
       <Desk size={size} y={desk} />
-      <CameraRig size={size} desk={desk} view={props.view} nonce={props.viewNonce} autoRotate={props.autoRotate} />
+      <CameraRig size={size} desk={desk} view={props.view} nonce={props.viewNonce} autoRotate={props.autoRotate} panMode={Boolean(props.panMode)} />
     </Canvas>
   );
 }
@@ -162,7 +170,7 @@ function EnvironmentLight() {
 }
 
 /** Orbit controls plus smooth moves to the preset views. */
-function CameraRig({ size, desk, view, nonce, autoRotate }: { size: number; desk: number; view: ViewName; nonce: number; autoRotate: boolean }) {
+function CameraRig({ size, desk, view, nonce, autoRotate, panMode }: { size: number; desk: number; view: ViewName; nonce: number; autoRotate: boolean; panMode: boolean }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const goal = useRef<THREE.Vector3 | null>(null);
   const { camera, size: viewport } = useThree();
@@ -197,6 +205,10 @@ function CameraRig({ size, desk, view, nonce, autoRotate }: { size: number; desk
       zoomToCursor
       maxDistance={size * 3 * k}
       maxPolarAngle={Math.PI * 0.47}
+      // Move mode: left-drag slides the desk, right-drag turns. Turn mode: the other way round (Shift + drag also slides).
+      mouseButtons={{ LEFT: panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: panMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN }}
+      touches={{ ONE: panMode ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
+      screenSpacePanning
       onStart={() => (goal.current = null)}
     />
   );
@@ -236,13 +248,13 @@ function Desk({ size, y }: { size: number; y: number }) {
     const t = matTexture().clone();
     t.repeat.set(matW / 320, matD / 320);
     t.needsUpdate = true;
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 });
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
   }, [matW, matD]);
   return (
     <group position={[0, y, 0]}>
       <mesh position={[0, -1.2, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[size * 30, size * 30]} />
-        <meshStandardMaterial color="#d8ccb4" roughness={0.9} />
+        <meshStandardMaterial color="#e9e2d2" roughness={0.95} />
       </mesh>
       <RoundedBox args={[matW, 1.2, matD]} radius={0.5} smoothness={2} position={[size * 0.12, -0.6, size * 0.1]} material={mat} receiveShadow />
     </group>
