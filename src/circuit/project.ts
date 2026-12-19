@@ -143,7 +143,11 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
 export async function encodeProject(p: StudioProject): Promise<string> {
   const { id: _id, created: _c, updated: _u, ...rest } = p;
   const bytes = new TextEncoder().encode(JSON.stringify(rest));
-  if (typeof CompressionStream !== 'undefined') return `z${toB64(await pipe(bytes, new CompressionStream('deflate-raw')))}`;
+  try {
+    if (typeof CompressionStream !== 'undefined') return `z${toB64(await pipe(bytes, new CompressionStream('deflate-raw')))}`;
+  } catch {
+    // an older runtime without 'deflate-raw': fall back to the plain form, which every version can open
+  }
   return `j${toB64(bytes)}`;
 }
 

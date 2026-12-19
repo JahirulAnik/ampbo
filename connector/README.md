@@ -33,7 +33,17 @@ This makes two stand-alone files in `connector/dist/` (everything is inside them
 Setting for both: `CIRCUITNEST_URL`, the address where CircuitNest is published (the links point there).
 Default: `http://localhost:5173/`, which works only on your computer while `npm run dev` is running.
 
-## Try it on your own computer (Claude Desktop)
+## Claude Desktop extension (one-click install)
+
+`npm run build:mcpb` makes `release/circuitnest.mcpb`: the connector with its logo, description and author, as a
+Claude Desktop Extension. Install it in Claude Desktop: Settings → Extensions → Advanced settings → Install
+Extension…, or drag the file onto the Extensions page. You can give this file to anyone who uses Claude Desktop.
+
+Claude Desktop shows **“Unknown developer”** for every extension installed from a file, even though the manifest
+names the author: only connectors listed in Claude’s Connectors Directory show their publisher. The directory no
+longer accepts `.mcpb` files, so the way to a listing with your name is the hosted connector (see DIRECTORY.md).
+
+## Try it on your own computer (Claude Desktop, settings file)
 
 1. Run `npm run connector:build`, and keep CircuitNest running with `npm run dev`.
 2. In Claude Desktop: **Settings → Developer → Edit Config**. In `claude_desktop_config.json`, add:
