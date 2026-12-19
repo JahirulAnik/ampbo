@@ -40,20 +40,18 @@ npm run build      # validate, type-check, build to dist/
 
 ## Publish it
 
-The site is fully static (no server), so GitHub Pages hosts it for free.
+**Recommended: Vercel** (free Hobby plan, works with this private repository, publishes the site and the Claude connector together, and updates on every push). Steps: [connector/DIRECTORY.md](connector/DIRECTORY.md). Before publishing, fill in `src/site.ts`: the site address and your name, postal address and email for the legal notice ("Impressum", required for a public website in Germany); the About page shows a warning until it is filled in.
 
-1. Fill in `src/site.ts`: the site address and your name, postal address and email for the legal notice. A public website in Germany needs this "Impressum"; the About page shows a warning until it is filled in.
-2. Create a GitHub repository and push this folder to its `main` branch.
-3. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**. (On GitHub's free plan, Pages needs a public repository.)
-4. Switch publishing on: **Settings → Secrets and variables → Actions → Variables → New repository variable**, name `PAGES_ENABLED`, value `true`. Until then pushes are only checked, not published.
-5. Every push to `main` then runs `.github/workflows/ci.yml`: it validates the data, type-checks, runs the tests, builds, and publishes `dist/` to `https://<your-name>.github.io/<repository>/`. Pull requests are checked but not published.
+`npm run build:vercel` builds exactly what Vercel deploys (`.vercel/output`: the site, plus the connector at `/mcp`).
+
+The GitHub Pages workflow (`.github/workflows/ci.yml`) still checks every push; its publish step runs only when the repository variable `PAGES_ENABLED` is `true`, and GitHub Pages needs a public repository on GitHub's free plan.
 
 All paths are relative and pages use `#/` addresses, so the site works at any address, including a custom domain.
 
 ## AI help
 
 * **Ask AI** (Workbench toolbar): writes a full description of the project and the user's question, copies it, and opens Claude or ChatGPT. The user pastes it, so it runs on their own account; nothing is sent from CircuitNest.
-* **Claude connector** (`connector/`): lets people build and test CircuitNest projects from inside Claude with their own Claude account. Setup: [connector/README.md](connector/README.md).
+* **Claude connector** (`connector/`): lets people build and test CircuitNest projects from inside Claude with their own Claude account. Setup: [connector/README.md](connector/README.md). Going public (Vercel + Claude’s Connectors Directory): [connector/DIRECTORY.md](connector/DIRECTORY.md).
 
 ## How it fits together
 

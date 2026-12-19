@@ -53,7 +53,13 @@ Default: `http://localhost:5173/`, which works only on your computer while `npm 
    (If the file already has `mcpServers`, add only the `circuitnest` entry.)
 3. Quit Claude Desktop completely and open it again. Ask: “Use CircuitNest to build a blinking LED on an Arduino Uno.”
 
-## Offer it to everyone (custom connector)
+## Offer it to everyone
+
+**The easy way:** publish CircuitNest on Vercel. The site and the connector go up together, and the connector
+address is `https://<your site>/mcp`. Step-by-step, plus ready-to-paste text for Claude’s Connectors Directory:
+[DIRECTORY.md](DIRECTORY.md). (`npm run build:vercel` builds exactly what Vercel deploys.)
+
+### Or host the connector on its own
 
 1. **Publish CircuitNest first**, so the links work for everyone (see the main README: hosting).
 2. **Host the connector** on any service that runs Node 22, for example Render, Railway or Fly.io:

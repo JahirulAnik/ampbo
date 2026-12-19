@@ -1,0 +1,73 @@
+# Going public: CircuitNest site + Claude connector
+
+Everything below is already prepared in the code. The steps marked **you** need your own accounts, so only
+you can do them. Replace `circuitnest.vercel.app` with your real address once you have it.
+
+## 1. Fill in the legal notice (you, required before going public)
+
+A public website run from Germany needs a legal notice (Impressum). Open `src/site.ts` and fill in
+`url`, and your `name`, `address` and `email`, or send them to Claude to fill in.
+
+## 2. Publish the site and the connector on Vercel (you, free, about 5 minutes)
+
+Vercel’s free **Hobby** plan is meant for personal, non-commercial projects, which CircuitNest is. It hosts the
+website **and** the connector together, works with your private GitHub repository, and updates the site by
+itself every time you push.
+
+1. Go to https://vercel.com and choose **Sign Up → Continue with GitHub** (Hobby plan).
+2. Click **Add New… → Project**, find the `circuitnest` repository and click **Import**. (If it is not listed,
+   click **Adjust GitHub App Permissions** and allow access to that repository.)
+3. Project name: `circuitnest` (your address becomes `https://circuitnest.vercel.app` if the name is free).
+   Leave every other setting as it is: `vercel.json` in the repository already tells Vercel how to build.
+4. Click **Deploy** and wait about two minutes.
+5. Check: open `https://circuitnest.vercel.app` (the site) and `https://circuitnest.vercel.app/#/about/claude`
+   (it shows the connector address `https://circuitnest.vercel.app/mcp`).
+
+## 3. Use it in Claude (anyone)
+
+Claude → **Settings → Connectors** (web: https://claude.ai/customize/connectors) → **+ Add → Add custom connector**
+→ name **CircuitNest**, address `https://circuitnest.vercel.app/mcp`, sign-in method **No sign-in** → **Add**.
+Works on every Claude plan (Free accounts can add one custom connector).
+
+The connector sends its logo with every connection (the `icons` field of the MCP standard). Claude’s documents
+don’t say whether Claude shows that logo for custom connectors; a listed connector (step 4) always shows the logo
+you upload.
+
+## 4. List it in Claude’s Connectors Directory (you, optional, needs a paid Claude plan: you have Pro)
+
+Then everyone can find CircuitNest inside Claude, with its logo, without typing an address.
+
+1. Go to https://claude.ai/directory/manage → **Submit new** → **MCP connector**.
+2. Fill in the steps with the text below. Anthropic scans it and usually approves it as a **Community**
+   connector; then press **Publish**. Review time is not fixed.
+
+### Ready-to-paste answers
+
+* **Server URL:** `https://circuitnest.vercel.app/mcp` (Streamable HTTP, no authentication)
+* **Server name:** CircuitNest
+* **One-liner (max 200):** Design Arduino, ESP32 and Raspberry Pi Pico circuits with Claude, test them in a simulator, and open the finished project in CircuitNest.
+* **Description (max 2,000):**
+  CircuitNest is a free, browser-based place to learn electronics. With this connector Claude can build
+  complete beginner-friendly projects for you: it looks up the board’s pins and the available parts (LEDs,
+  resistors, buttons, sensors, displays, motors and ready-made modules), wires them, writes the Arduino code,
+  and runs the project in the CircuitNest simulator for a few seconds. The simulator reports what happened
+  (which LEDs blinked, voltages, currents, serial output) and any problems, such as a missing resistor or a
+  pin pushed past its limit, so Claude can fix the design before you see it. You get a link that opens the
+  finished project in CircuitNest, where you can see it in 2D and 3D, put it on a breadboard, press Run and
+  change it. You can also paste a CircuitNest share link into Claude to have your own project checked and
+  explained. Supports Arduino Uno, Nano, Mega, Leonardo and Uno R4, ESP32, ESP8266, Raspberry Pi Pico,
+  STM32 Blue Pill and more. No account needed; nothing is stored.
+* **Categories:** Education; Developer tools (pick the closest ones offered)
+* **Documentation URL:** `https://circuitnest.vercel.app/#/about/claude`
+* **Privacy policy URL:** `https://circuitnest.vercel.app/#/about/privacy`
+* **Support contact:** your email address (the one in `src/site.ts`)
+* **Icon:** upload `public/logo-512.png` (512 × 512 PNG)
+* **Use cases:**
+  1. “Build me a traffic light with three LEDs on an Arduino Uno.” → a tested project with a link.
+  2. “Here is my CircuitNest link: why doesn’t my LED light up?” → Claude checks the project in the simulator and explains the fix.
+  3. “Make a night light that turns on when it gets dark, on a Raspberry Pi Pico, on a breadboard.”
+* **Authentication:** none (the connector reads only what Claude sends it and changes nothing).
+* **Data handling:** no user data is stored; requests are processed and discarded; the content of requests is
+  not logged. Hosting: Vercel (see the privacy policy).
+* **Tools:** six read-only tools, each with a title and `readOnlyHint: true`: `list_boards`, `get_board`,
+  `list_parts`, `build_project`, `check_project`, `list_examples`.

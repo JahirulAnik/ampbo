@@ -252,7 +252,7 @@ export function App() {
         )}
 
 
-        {route.view === 'about' && <About />}
+        {route.view === 'about' && <About section={route.sub} />}
 
         {route.view === 'compare' && (
           <Compare
@@ -273,12 +273,9 @@ export function App() {
         </p>
         <nav className="footer-links" aria-label="About">
           <a href="#/about">About</a>
-          <a href="#/about" onClick={() => setTimeout(() => document.getElementById('privacy')?.scrollIntoView(), 50)}>
-            Privacy
-          </a>
-          <a href="#/about" onClick={() => setTimeout(() => document.getElementById('imprint')?.scrollIntoView(), 50)}>
-            Legal notice
-          </a>
+          <a href="#/about/claude">Use in Claude</a>
+          <a href="#/about/privacy">Privacy</a>
+          <a href="#/about/imprint">Legal notice</a>
         </nav>
       </footer>
 

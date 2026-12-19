@@ -1,10 +1,19 @@
+import { useEffect, useState } from 'react';
 import { SITE, legalComplete } from '../../site';
 import { boards } from '../../data';
 import thirdParty from '../../thirdParty.json';
 
-/** About, credits, licences, privacy notice and legal notice (Impressum). */
-export function About() {
+/** Address of the Claude connector on this site (the site and the connector are hosted together). */
+const connectorUrl = () => `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}mcp`;
+
+/** About, using CircuitNest in Claude, credits, licences, privacy notice and legal notice (Impressum). */
+export function About({ section }: { section?: string }) {
   const glbCredits = boards.filter((b) => b.model3d.glb);
+  const [copied, setCopied] = useState(false);
+  // #/about/privacy, #/about/claude, #/about/imprint open the page at that section
+  useEffect(() => {
+    if (section) setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: 'start' }), 60);
+  }, [section]);
   return (
     <div className="about">
       <section className="panel">
@@ -46,6 +55,50 @@ export function About() {
         </p>
       </section>
 
+      <section className="panel" id="claude">
+        <h2>Use {SITE.name} in Claude</h2>
+        <p>
+          Add {SITE.name} to Claude, and Claude can build and test electronics projects for you: ask, for example, “build me a traffic light on an Arduino Uno”. Claude
+          picks the parts, wires them, writes the code, runs it in the {SITE.name} simulator, fixes any problems, and gives you a link that opens the finished project here.
+          It works with your own Claude account, on the free plan too.
+        </p>
+        <h3>Add it (about one minute)</h3>
+        <ol>
+          <li>
+            In Claude, open <strong>Settings → Connectors</strong> (on the web: <a href="https://claude.ai/customize/connectors">claude.ai/customize/connectors</a>).
+          </li>
+          <li>
+            Click <strong>+ Add</strong>, then <strong>Add custom connector</strong>.
+          </li>
+          <li>
+            Name: <strong>{SITE.name}</strong>. Address: <code className="connector-url">{connectorUrl()}</code>{' '}
+            <button
+              className="small-btn"
+              onClick={() => {
+                void navigator.clipboard?.writeText(connectorUrl()).then(() => setCopied(true));
+              }}
+            >
+              {copied ? '✓ Copied' : 'Copy address'}
+            </button>
+          </li>
+          <li>
+            Sign-in method: <strong>No sign-in</strong>. Click <strong>Add</strong>.
+          </li>
+          <li>In a new chat, ask Claude to use {SITE.name}: “Use CircuitNest to build a night light with an LDR on an Arduino Uno.”</li>
+        </ol>
+        <h3>What Claude can do with it</h3>
+        <ul>
+          <li>Look up the boards (Arduino, ESP32, Raspberry Pi Pico, STM32…), their pins, and every part.</li>
+          <li>Build a project from parts, wires and code, test it in the simulator, and give you a link to open it.</li>
+          <li>Check a project you share with it: in the Workbench, open the project menu (☰) and choose <strong>Copy share link</strong>, then paste the link in Claude.</li>
+          <li>Open any of the example projects.</li>
+        </ul>
+        <p className="muted small">
+          The connector only reads what Claude sends it and answers; it cannot change anything on your computer or in your account. Prefer not to add a connector? Use{' '}
+          <strong>🤖 Ask AI</strong> in the Workbench instead: it copies a full description of your project for you to paste into Claude or ChatGPT.
+        </p>
+      </section>
+
       <section className="panel" id="privacy">
         <h2>Privacy</h2>
         <ul>
@@ -58,8 +111,17 @@ export function About() {
             A share link contains the project itself, encoded in the address. Anyone you give the link to can open a copy; nothing is stored on a server.
           </li>
           <li>
-            The site is hosted on GitHub Pages. When you load a page, GitHub processes technical data such as your IP address to deliver it and to keep the service secure.
-            See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.
+            <strong>Ask AI</strong> sends nothing: it copies a description of your project to your clipboard, and you decide whether to paste it into an AI chat such as Claude
+            or ChatGPT. What you paste there is handled under that service's own privacy policy.
+          </li>
+          <li>
+            <strong>The {SITE.name} connector for Claude:</strong> when you use {SITE.name} in Claude, Claude sends the connector what it needs for each request (the parts,
+            wires and code of a project, or a share link). The connector builds and simulates the project, answers, and keeps nothing: no accounts, no stored projects,
+            and the content of requests is not logged. Your conversation with Claude is handled under Anthropic's privacy policy.
+          </li>
+          <li>
+            The site and the connector are hosted by Vercel. When you load a page or Claude calls the connector, Vercel processes technical data such as IP addresses to
+            deliver it and keep the service secure, and keeps short technical logs. See the <a href="https://vercel.com/legal/privacy-policy">Vercel privacy policy</a>.
           </li>
           <li>Pages linked from {SITE.name} (datasheets, manufacturer documentation) are run by others and have their own privacy policies.</li>
         </ul>

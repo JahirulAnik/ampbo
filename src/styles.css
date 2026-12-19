@@ -796,3 +796,5 @@ body.studio-is-full { overflow: hidden; }
 .ask-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .check-row { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
 .ask-preview { font-family: var(--mono); font-size: 0.78rem; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem; }
+.connector-url { background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; padding: 0.1rem 0.4rem; word-break: break-all; }
+.about .panel { scroll-margin-top: 5rem; }

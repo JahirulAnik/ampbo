@@ -20,6 +20,13 @@ describe('CircuitNest connector', () => {
     const c = await connect();
     expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(['build_project', 'check_project', 'get_board', 'list_boards', 'list_examples', 'list_parts']);
     expect(c.getInstructions()).toContain('build_project');
+    // the CircuitNest logo and website travel with every connection
+    const info = c.getServerVersion()!;
+    expect(info.icons?.[0]).toMatchObject({ mimeType: 'image/png', sizes: ['128x128'] });
+    expect(info.icons?.[0].src.startsWith('data:image/png;base64,')).toBe(true);
+    expect(info.websiteUrl).toBe('https://example.test/');
+    // every tool has a title and is marked read-only (Claude's directory requires it)
+    for (const t of (await c.listTools()).tools) expect([t.name, Boolean(t.title), t.annotations?.readOnlyHint]).toEqual([t.name, true, true]);
   });
 
   it('builds a working blinking LED, on a breadboard, and links to it', async () => {

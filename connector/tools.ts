@@ -13,6 +13,10 @@ import { autoBreadboard } from '../src/circuit/autoBreadboard';
 import { describeProject } from '../src/circuit/describe';
 import { BLACK, RED, SIG, frame, make } from '../src/circuit/templates';
 import { EXAMPLES } from '../src/circuit/examples';
+// the CircuitNest logo, built into the connector so every Claude app can show it
+import { LOGO_PNG } from './logo';
+
+export const ICONS = [{ src: LOGO_PNG, mimeType: 'image/png', sizes: ['128x128'] }];
 
 export const INSTRUCTIONS = `CircuitNest is a free learning app where people build Arduino-style circuits and run their code in a simulator.
 Use these tools to design a working project for the user and give them a link that opens it in CircuitNest.
@@ -116,8 +120,8 @@ function report(title: string, link: string, s: ReturnType<typeof simulate>, sec
 }
 
 export function createServer(baseUrl: string): McpServer {
-  const server = new McpServer({ name: 'circuitnest', title: 'CircuitNest', version: '1.0.0' }, { instructions: INSTRUCTIONS });
-  const readOnly = { readOnlyHint: true, openWorldHint: false };
+  const server = new McpServer({ name: 'circuitnest', title: 'CircuitNest', version: '1.0.0', icons: ICONS, websiteUrl: site(baseUrl) }, { instructions: INSTRUCTIONS });
+  const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
   server.registerTool(
     'list_boards',
@@ -193,11 +197,13 @@ export function createServer(baseUrl: string): McpServer {
               settings: z.record(z.string(), z.union([z.string(), z.number()])).optional().describe('Settings from list_parts, for example {"ohms": 220} or {"color": "green"}'),
             }),
           )
-          .describe('The parts, not counting the board'),
+          .max(60)
+          .describe('The parts, not counting the board (at most 60)'),
         wires: z
           .array(z.object({ from: z.string(), to: z.string() }))
+          .max(200)
           .describe('Each wire joins two ends: a board pin id ("D9", "GND1", "5V") or a part terminal ("LED1.a", "R1.b")'),
-        code: z.string().describe('The whole Arduino sketch (setup and loop)'),
+        code: z.string().max(40000).describe('The whole Arduino sketch (setup and loop)'),
         description: z.string().optional().describe('What it does and how to use it, in one or two sentences'),
         breadboard: z.boolean().default(false).describe('Put the small parts on a breadboard and wire it like a real one'),
         seconds: z.number().min(1).max(10).default(3).describe('How long to run the simulation'),
@@ -270,7 +276,7 @@ export function createServer(baseUrl: string): McpServer {
       title: 'Check a CircuitNest project',
       description: "Opens a CircuitNest share link (the user gets it from the project menu: Copy share link), runs it in the simulator and describes it: parts, connections, code, readings and problems.",
       inputSchema: {
-        link: z.string().describe('A CircuitNest share link, or the code after #/workbench/'),
+        link: z.string().max(40000).describe('A CircuitNest share link, or the code after #/workbench/'),
         seconds: z.number().min(1).max(10).default(3),
       },
       annotations: readOnly,
