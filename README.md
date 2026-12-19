@@ -50,6 +50,11 @@ The site is fully static (no server), so GitHub Pages hosts it for free.
 
 All paths are relative and pages use `#/` addresses, so the site works at any address, including a custom domain.
 
+## AI help
+
+* **Ask AI** (Workbench toolbar): writes a full description of the project and the user's question, copies it, and opens Claude or ChatGPT. The user pastes it, so it runs on their own account; nothing is sent from CircuitNest.
+* **Claude connector** (`connector/`): lets people build and test CircuitNest projects from inside Claude with their own Claude account. Setup: [connector/README.md](connector/README.md).
+
 ## How it fits together
 
 ```

@@ -14,6 +14,8 @@ import { Sound } from '../bench/sound';
 import { SeverityIcon } from '../CheckPanel';
 import { ConfirmButton } from '../ConfirmButton';
 import { autoBreadboard } from '../../circuit/autoBreadboard';
+import { aiQuestion } from '../../circuit/describe';
+import { AskAI } from '../studio/AskAI';
 import { Canvas, autoColor, clearOfBoard, fitView, nextId, removePart, rotatePart, snap, type StudioSelection, type View } from '../studio/Canvas';
 import { magnet, partsOn } from '../../circuit/breadboard';
 import type { BenchEdit } from '../three/BenchParts';
@@ -104,6 +106,21 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showPalette, full, view3d]);
+  // and when the window changes size (rotating a tablet, resizing the browser)
+  const refitLatest = useRef<() => void>(() => undefined);
+  refitLatest.current = () => setView(fitView(project, board, canvasWrap.current?.querySelector('svg') ?? null));
+  useEffect(() => {
+    let t = 0;
+    const on = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => refitLatest.current(), 200);
+    };
+    window.addEventListener('resize', on);
+    return () => {
+      window.removeEventListener('resize', on);
+      window.clearTimeout(t);
+    };
+  }, []);
   useEffect(() => localStorage.setItem('board-explorer:bench-3d', view3d ? '1' : '0'), [view3d]);
   // the part card opens when a part is clicked (not while it is dragged, or just after it is added)
   const [cardOpen, setCardOpen] = useState(false);
@@ -665,6 +682,22 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const selPart = selection?.kind === 'part' ? project.parts.find((p) => p.id === selection.id) : undefined;
   const lib = LIBRARY.filter((d) => !search || `${d.name} ${d.category} ${d.description}`.toLowerCase().includes(search.toLowerCase()));
   const editorError = runError ?? compileErr;
+  // "Ask AI": the question plus a full description of the project, as the user will paste it
+  const [askOpen, setAskOpen] = useState(false);
+  const buildAsk = useCallback(
+    (question: string, includeCode: boolean) =>
+      aiQuestion(project, board, question, {
+        result: eng.result,
+        running,
+        findings,
+        serial: (eng.sim?.rt.serialOut ?? '').slice(serialFrom),
+        error: editorError,
+        burnt: eng.burnt,
+        includeCode,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [project, board, findings, running, editorError, serialFrom],
+  );
   const notes = eng.sim?.rt.notes ?? [];
 
   const canvas2d = (
@@ -909,6 +942,9 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             💻 Code{compileErr ? ' ⚠' : ''}
           </button>
         </div>
+        <button className="ask-ai-btn" onClick={() => setAskOpen(true)} title="Get help from Claude or ChatGPT with your own account">
+          🤖 Ask AI
+        </button>
         <span className="spacer" />
         <select className="board-pick" value={board.id} onChange={(e) => changeBoard(e.target.value)} aria-label="Board" title="The board in your project">
           {boards.map((b) => (
@@ -933,6 +969,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
           </button>
         )}
       </div>
+      {askOpen && <AskAI build={buildAsk} onClose={() => setAskOpen(false)} />}
       {toast && (
         <div className="toast" role="status">
           {toast}

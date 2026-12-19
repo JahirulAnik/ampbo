@@ -731,7 +731,7 @@ body.studio-is-full { overflow: hidden; }
 .code-side .serial-out { height: 150px; }
 
 @media (max-width: 1080px) {
-  .studio-grid { height: auto; }
+  .studio-grid { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
   .studio-grid > .canvas-wrap { height: 68vh; }
   .code-page { grid-template-columns: minmax(0, 1fr); height: auto; }
   .code-main .editor { min-height: 360px; }
@@ -786,3 +786,13 @@ body.studio-is-full { overflow: hidden; }
 .term.loose { fill: #fca5a5; stroke: #dc2626; stroke-width: 2; }
 .float-cards { max-height: min(calc(100% - 4.4rem), 460px); }
 .loading-3d { background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 0.4rem 1rem; font-size: 0.9rem; color: var(--muted); white-space: nowrap; box-shadow: var(--shadow); }
+
+/* Ask AI */
+.ask-ai-btn { background: #f1ecff; color: #5b21b6; border-color: #d8ccff; font-weight: 600; }
+.modal-back { position: fixed; inset: 0; background: rgba(20, 18, 14, 0.45); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
+.modal { position: relative; background: var(--paper); border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); padding: 1.2rem 1.3rem; width: min(620px, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
+.modal h2 { font-size: 1.25rem; margin: 0; padding-right: 2rem; }
+.ask-ai textarea { width: 100%; font: inherit; }
+.ask-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.check-row { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
+.ask-preview { font-family: var(--mono); font-size: 0.78rem; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem; }
