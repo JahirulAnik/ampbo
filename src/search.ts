@@ -49,6 +49,20 @@ const SYNONYMS: Record<string, string[]> = {
   power: ['battery', 'regulator', 'supply'],
   game: ['joystick', 'button', 'reaction'],
   number: ['7-segment', 'digit', 'display'],
+  clock: ['rtc', 'ds3231', 'time', 'tm1637'],
+  time: ['clock', 'rtc'],
+  weight: ['scale', 'load', 'hx711'],
+  scale: ['weight', 'hx711'],
+  tilt: ['mpu6050', 'accelerometer', 'gyroscope'],
+  gyro: ['mpu6050', 'gyroscope', 'accelerometer'],
+  password: ['keypad'],
+  lock: ['keypad', 'servo', 'relay'],
+  matrix: ['max7219', 'led'],
+  stepper: ['28byj-48', 'uln2003'],
+  pump: ['water', 'relay'],
+  stm32: ['nucleo', 'blue pill'],
+  nucleo: ['stm32'],
+  pico: ['rp2040', 'rp2350'],
 };
 
 let INDEX: Item[] | null = null;

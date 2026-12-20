@@ -12,10 +12,17 @@ const NOT_TO_BOARD: Record<string, string[]> = {
   relaymod: ['com', 'no', 'nc'],
   relay: ['com', 'no', 'nc', 'c1', 'c2'],
   l298n: ['out1', 'out2', 'out3', 'out4', 'vs', 'v5', 'ena', 'enb'],
+  hc595: ['q0', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q7s'],
+  acs712: ['ipp', 'ipn'],
+};
+/** Terminals that are fine unconnected: skipped without a word. */
+const OPTIONAL: Record<string, string[]> = {
+  mpu6050: ['xda', 'xcl', 'ad0', 'int'],
+  ds3231: ['k32', 'sqw'],
 };
 /** Raw parts have no single right way to wire them: the user decides. */
-const MANUAL = new Set(['breadboard', 'resistor', 'diode', 'capacitor', 'led', 'rgbled', 'npn', 'pnp', 'nmos', 'motor', 'battery', 'switch', 'reg7805', 'ldr', 'ntc', 'buzzer', 'relay']);
-const NEEDS_5V = new Set(['hcsr04', 'pir', 'gas', 'servo', 'relaymod', 'neopixel']);
+const MANUAL = new Set(['breadboard', 'resistor', 'diode', 'capacitor', 'led', 'rgbled', 'npn', 'pnp', 'nmos', 'motor', 'battery', 'switch', 'reg7805', 'ldr', 'ntc', 'buzzer', 'relay', 'levelshift', 'pump', 'ams1117', 'buck']);
+const NEEDS_5V = new Set(['hcsr04', 'pir', 'gas', 'servo', 'relaymod', 'neopixel', 'max7219', 'stepper', 'acs712']);
 const ANALOG = new Set(['ao', 'vrx', 'vry', 'vout', 'w']);
 const PWM = new Set(['sig', 'din', 'r', 'g', 'b']);
 
@@ -61,7 +68,7 @@ export function autoWirePart(project: StudioProject, board: Board, partId: strin
   const wires: StudioWire[] = [];
   let gi = 0;
   for (const t of def.terminals) {
-    if (wired(t.id)) continue;
+    if (wired(t.id) || OPTIONAL[part.type]?.includes(t.id)) continue;
     if (NOT_TO_BOARD[part.type]?.includes(t.id)) {
       left.push(t.label);
       continue;
@@ -69,8 +76,8 @@ export function autoWirePart(project: StudioProject, board: Board, partId: strin
     let target: Pin | undefined;
     const want = preferred.get(t.id);
     if (want && pinOf(want) && (!isSignal(pinOf(want)!) || free(pinOf(want)!))) target = pinOf(want);
-    else if (t.id === 'gnd' || t.id === 'k' || (t.id === 'b' && part.type === 'button')) target = gnds[gi++ % Math.max(1, gnds.length)];
-    else if (['vcc', 'vs', 'p'].includes(t.id) || (part.type === 'pot' && t.id === 'a')) {
+    else if (t.id === 'gnd' || t.id === 'k' || (t.id === 'b' && part.type === 'button') || (part.type === 'hc595' && t.id === 'oe')) target = gnds[gi++ % Math.max(1, gnds.length)];
+    else if (['vcc', 'vs', 'p'].includes(t.id) || (part.type === 'pot' && t.id === 'a') || (part.type === 'hc595' && t.id === 'mr')) {
       target = part.type === 'bme280' || (board.logicVoltage < 4 && !NEEDS_5V.has(part.type)) ? v33 ?? v5 : v5 ?? v33;
     } else if (t.id === 'sda' || t.id === 'scl') target = i2c(t.id);
     else {

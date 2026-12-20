@@ -5,18 +5,35 @@ import { compDef } from './library';
 /** Where a terminal usually goes, from its name. */
 export function wireHint(type: string, term: string): string {
   const t = term.toLowerCase();
+  const special = SPECIAL_HINTS[type]?.[t];
+  if (special) return special;
+  if (type === 'keypad') return 'a digital pin';
   if (type === 'battery') return t === 'p' ? 'the + of what it powers' : 'GND (shared with the board)';
-  if (['gnd', 'n', 'k', 'com'].includes(t) && type !== 'relay' && type !== 'relaymod' && type !== 'switch') return 'GND';
-  if (['vcc', 'vs', 'p'].includes(t)) return type === 'bme280' ? '3V3 (3.3 V only!)' : ['pir', 'gas', 'hcsr04', 'servo', 'relaymod'].includes(type) ? '5V' : '5V, or 3V3 on a 3.3 V board';
+  if (['gnd', 'gnd2', 'n', 'k', 'com'].includes(t) && type !== 'relay' && type !== 'relaymod' && type !== 'switch') return 'GND';
+  if (['vcc', 'vs', 'p'].includes(t)) return type === 'bme280' ? '3V3 (3.3 V only!)' : ['pir', 'gas', 'hcsr04', 'servo', 'relaymod', 'max7219', 'stepper', 'acs712'].includes(type) ? '5V' : '5V, or 3V3 on a 3.3 V board';
   if (['sda', 'scl'].includes(t)) return `the board's ${t.toUpperCase()} pin (I2C)`;
   if (['ao', 'vrx', 'vry', 'vout', 'w'].includes(t) || (t === 'out' && type === 'knobmod')) return 'an analog pin (A0 to A5)';
   if (['ena', 'enb'].includes(t)) return 'a PWM pin (~) for speed, or leave open for full speed';
   if (t.startsWith('out') && type === 'l298n') return 'a motor wire';
   if (t === 'v5') return 'can power the board from the motor battery (when 7 V or more)';
   if (type === 'l298n' && t.startsWith('in')) return 'a digital pin';
-  if (['sig', 'out', 'in', 'din', 'data', 'trig', 'echo', 'sw', 'do'].includes(t) || /^[a-g]$|^dp$/.test(t)) return ['sig', 'din'].includes(t) && ['ledmod', 'buzzmod', 'servo'].includes(type) ? 'a PWM pin (~) or any digital pin' : 'a digital pin';
+  if (['sig', 'out', 'in', 'din', 'data', 'trig', 'echo', 'sw', 'do', 'clk', 'dt', 'dio', 'cs', 'sck', 'dq', 'ds', 'shcp', 'stcp'].includes(t) || /^[a-g]$|^dp$|^in\d$/.test(t)) return ['sig', 'din'].includes(t) && ['ledmod', 'buzzmod', 'servo'].includes(type) ? 'a PWM pin (~) or any digital pin' : 'a digital pin';
   return '';
 }
+
+/** Terminals whose right place is not a board pin, or not obvious from their name. */
+const SPECIAL_HINTS: Record<string, Record<string, string>> = {
+  mpu6050: { xda: 'leave unconnected', xcl: 'leave unconnected', ad0: 'leave open (address 0x68), or VCC for 0x69', int: 'leave unconnected (or an interrupt pin)' },
+  ds3231: { k32: 'leave unconnected', sqw: 'leave unconnected (or a pin, for alarms)' },
+  hc595: { mr: '5V (VCC), so it never resets', oe: 'GND, so the outputs are on', q7s: 'DS of the next 74HC595, or nothing', ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((k) => [`q${k}`, 'an LED (with its resistor) or another part'])) },
+  levelshift: { lv: '3V3', hv: '5V', ...Object.fromEntries([1, 2, 3, 4].flatMap((k) => [[`lv${k}`, 'a pin of the 3.3 V board'], [`hv${k}`, `the 5 V module pin that LV${k} should reach`]])) },
+  acs712: { ipp: 'the + of the supply (the current goes in here)', ipn: 'the load (motor, lamp...)', out: 'an analog pin (A0 to A5)' },
+  stepper: { vcc: '5V (or a 5 V supply)' },
+  pump: { a: '+ of a 3–6 V supply, through a relay or transistor', b: 'the − of that supply' },
+  ams1117: { in: 'a 4.5–12 V supply', out: 'the 3.3 V parts or board' },
+  buck: { inp: 'the + of the battery', inn: 'the − of the battery', outp: 'the + of what it powers', outn: 'the GND of what it powers' },
+  encoder: { sw: 'a digital pin (read it with INPUT_PULLUP)' },
+};
 
 export const PART_CODE: Record<string, string> = {
   ledmod: `void setup() {
@@ -199,6 +216,217 @@ void loop() {
   digitalWrite(4, LOW);  digitalWrite(5, LOW);   // stop
   delay(1000);
 }`,
+  keypad: `#include <Keypad.h>
+// The keys, row by row, as printed on the keypad
+char keys[4][4] = {
+  {'1', '2', '3', 'A'},
+  {'4', '5', '6', 'B'},
+  {'7', '8', '9', 'C'},
+  {'*', '0', '#', 'D'}
+};
+byte rowPins[4] = {9, 8, 7, 6};   // R1, R2, R3, R4
+byte colPins[4] = {5, 4, 3, 2};   // C1, C2, C3, C4
+Keypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, 4, 4);
+
+void setup() {
+  Serial.begin(9600);
+}
+void loop() {
+  char key = keypad.getKey();      // 0 when no new key
+  if (key) {
+    Serial.print("Key: ");
+    Serial.println(key);
+  }
+}`,
+  encoder: `#define CLK 2
+#define DT 3
+#define SW 4
+int position = 0;
+int lastClk;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(CLK, INPUT);
+  pinMode(DT, INPUT);
+  pinMode(SW, INPUT_PULLUP);
+  lastClk = digitalRead(CLK);
+}
+void loop() {
+  int clk = digitalRead(CLK);
+  if (clk != lastClk && clk == LOW) {     // a click starts
+    if (digitalRead(DT) != clk) position++;  // turned right
+    else position--;                         // turned left
+    Serial.println(position);
+  }
+  lastClk = clk;
+  if (digitalRead(SW) == LOW) {
+    position = 0;                            // press the knob: back to 0
+    Serial.println("reset");
+    delay(300);
+  }
+}`,
+  mpu6050: `#include <Wire.h>
+#include <MPU6050_light.h>
+MPU6050 mpu(Wire);
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();
+  byte status = mpu.begin();       // 0 means found
+  Serial.println(status == 0 ? "MPU6050 ready" : "MPU6050 not found");
+}
+void loop() {
+  mpu.update();
+  Serial.print("Tilt X: ");
+  Serial.print(mpu.getAngleX());
+  Serial.print("  Tilt Y: ");
+  Serial.println(mpu.getAngleY());
+  delay(200);
+}`,
+  ds3231: `#include <RTClib.h>
+RTC_DS3231 rtc;
+char days[7][12] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+
+void setup() {
+  Serial.begin(9600);
+  if (!rtc.begin()) Serial.println("No clock found");
+}
+void loop() {
+  DateTime now = rtc.now();
+  Serial.print(days[now.dayOfTheWeek()]);
+  Serial.print(" ");
+  Serial.print(now.hour());
+  Serial.print(":");
+  if (now.minute() < 10) Serial.print("0");
+  Serial.print(now.minute());
+  Serial.print(":");
+  if (now.second() < 10) Serial.print("0");
+  Serial.println(now.second());
+  delay(1000);
+}`,
+  stepper: `#include <Stepper.h>
+#define IN1 8
+#define IN2 9
+#define IN3 10
+#define IN4 11
+// 2048 steps make one turn; the library needs the pins in the order IN1, IN3, IN2, IN4
+Stepper motor(2048, IN1, IN3, IN2, IN4);
+
+void setup() {
+  motor.setSpeed(10);   // turns per minute (15 at most)
+}
+void loop() {
+  motor.step(512);      // a quarter turn one way
+  delay(500);
+  motor.step(-512);     // and back
+  delay(500);
+}`,
+  tm1637: `#include <TM1637Display.h>
+#define CLK 2
+#define DIO 3
+TM1637Display display(CLK, DIO);
+int count = 0;
+
+void setup() {
+  display.setBrightness(5);    // 0 to 7: it starts dark
+}
+void loop() {
+  display.showNumberDec(count);
+  count++;
+  delay(1000);
+}`,
+  max7219: `#include <LedControl.h>
+#define DIN 12
+#define CS 10
+#define CLK 11
+LedControl lc = LedControl(DIN, CLK, CS, 1);
+byte smile[8] = {B00111100, B01000010, B10100101, B10000001, B10100101, B10011001, B01000010, B00111100};
+
+void setup() {
+  lc.shutdown(0, false);       // wake it up
+  lc.setIntensity(0, 8);       // brightness 0 to 15
+  lc.clearDisplay(0);
+}
+void loop() {
+  for (int row = 0; row < 8; row++) lc.setRow(0, row, smile[row]);
+  delay(1000);
+  lc.clearDisplay(0);
+  delay(300);
+}`,
+  hc595: `const int dataPin = 11;    // DS
+const int clockPin = 12;   // SH_CP
+const int latchPin = 8;    // ST_CP
+
+void setup() {
+  pinMode(dataPin, OUTPUT);
+  pinMode(clockPin, OUTPUT);
+  pinMode(latchPin, OUTPUT);
+}
+void loop() {
+  for (int value = 0; value < 256; value++) {   // count in binary on Q0-Q7
+    digitalWrite(latchPin, LOW);
+    shiftOut(dataPin, clockPin, MSBFIRST, value);
+    digitalWrite(latchPin, HIGH);
+    delay(200);
+  }
+}`,
+  hx711: `#include <HX711.h>
+#define DT_PIN 3
+#define SCK_PIN 2
+HX711 scale;
+
+void setup() {
+  Serial.begin(9600);
+  scale.begin(DT_PIN, SCK_PIN);
+  scale.tare();            // the scale is empty now: that is zero
+  scale.set_scale(420);    // calibration factor: counts per gram
+}
+void loop() {
+  Serial.print("Weight: ");
+  Serial.print(scale.get_units(5), 0);
+  Serial.println(" g");
+  delay(500);
+}`,
+  ds18b20: `#include <OneWire.h>
+#include <DallasTemperature.h>
+#define ONE_WIRE_BUS 2
+OneWire oneWire(ONE_WIRE_BUS);
+DallasTemperature sensors(&oneWire);
+
+void setup() {
+  Serial.begin(9600);
+  sensors.begin();
+}
+void loop() {
+  sensors.requestTemperatures();          // measure (takes 0.75 s)
+  float c = sensors.getTempCByIndex(0);
+  Serial.print(c);
+  Serial.println(" C");
+  delay(1000);
+}`,
+  hall: `const int HALL_PIN = 2;
+void setup() {
+  Serial.begin(9600);
+  pinMode(HALL_PIN, INPUT);
+}
+void loop() {
+  if (digitalRead(HALL_PIN) == LOW) Serial.println("Magnet!");
+  delay(200);
+}`,
+  water: `void setup() { Serial.begin(9600); }
+void loop() {
+  int level = analogRead(A0);   // 0 = dry, higher = deeper
+  Serial.println(level);
+  delay(500);
+}`,
+  acs712: `void setup() { Serial.begin(9600); }
+void loop() {
+  float volts = analogRead(A0) * 5.0 / 1023;
+  float amps = (volts - 2.5) / 0.185;     // 185 mV per amp, 2.5 V at 0 A
+  Serial.print(amps);
+  Serial.println(" A");
+  delay(500);
+}`,
 };
 
 /** Example projects and missions that use a part type (filled by the Parts page). */
@@ -228,4 +456,17 @@ export const PART_WIRING: Record<string, Record<string, string>> = {
   tmp36: { vs: '5V', vout: 'A0', gnd: 'GND1' },
   dht22: { vcc: '5V', data: 'D4', gnd: 'GND1' },
   l298n: { in1: 'D4', in2: 'D5', gnd: 'GND1' },
+  keypad: { r1: 'D9', r2: 'D8', r3: 'D7', r4: 'D6', c1: 'D5', c2: 'D4', c3: 'D3', c4: 'D2' },
+  encoder: { clk: 'D2', dt: 'D3', sw: 'D4', vcc: '5V', gnd: 'GND1' },
+  mpu6050: { vcc: '5V', gnd: 'GND1', scl: 'A5', sda: 'A4' },
+  ds3231: { vcc: '5V', gnd: 'GND1', scl: 'A5', sda: 'A4' },
+  stepper: { in1: 'D8', in2: 'D9', in3: 'D10', in4: 'D11', vcc: '5V', gnd: 'GND1' },
+  tm1637: { clk: 'D2', dio: 'D3', vcc: '5V', gnd: 'GND1' },
+  max7219: { vcc: '5V', gnd: 'GND1', din: 'D12', cs: 'D10', clk: 'D11' },
+  hc595: { ds: 'D11', shcp: 'D12', stcp: 'D8', vcc: '5V', mr: '5V', oe: 'GND2', gnd: 'GND1' },
+  hx711: { vcc: '5V', gnd: 'GND1', dt: 'D3', sck: 'D2' },
+  ds18b20: { vcc: '5V', gnd: 'GND1', dq: 'D2' },
+  hall: { vcc: '5V', gnd: 'GND1', out: 'D2' },
+  water: { vcc: '5V', gnd: 'GND1', ao: 'A0' },
+  acs712: { vcc: '5V', gnd: 'GND1', out: 'A0' },
 };

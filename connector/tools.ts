@@ -15,6 +15,7 @@ import { BLACK, RED, SIG, frame, make } from '../src/circuit/templates';
 import { EXAMPLES } from '../src/circuit/examples';
 // the CircuitNest logo, built into the connector so every Claude app can show it
 import { LOGO_PNG } from './logo';
+import { LIBRARY_NAMES } from '../src/sim/compile';
 
 export const ICONS = [{ src: LOGO_PNG, mimeType: 'image/png', sizes: ['128x128'] }];
 
@@ -23,7 +24,7 @@ Use these tools to design a working project for the user and give them a link th
 How to work:
 1. Pick a board with list_boards (default: arduino-uno-r3) and read its pins with get_board. Use the pin ids for wires and the pin's "in code" name in the sketch.
 2. Pick parts with list_parts. For beginners prefer the "Easy modules" (they have their resistor built in). A bare LED always needs a resistor (220–470 Ω). On 3.3 V boards, power sensors from 3V3 unless they need 5 V.
-3. Call build_project with the parts, the wires and the full Arduino code. It tests the project in the simulator and reports problems: fix them and call it again until it reports none.
+3. Call build_project with the parts, the wires and the full Arduino code. The simulator runs these libraries: ${LIBRARY_NAMES}. It tests the project in the simulator and reports problems: fix them and call it again until it reports none.
 4. Always give the user the link from build_project and tell them to open it, then press ▶ Run.
 If the user shares a CircuitNest link, call check_project to see their project and what the simulator says about it.`;
 

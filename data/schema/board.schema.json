@@ -345,6 +345,11 @@
           "type": "string",
           "description": "How the pin is named in Arduino code, e.g. 3, A0"
         },
+        "alias": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "A second name for the pin in code, e.g. PA5 for D13 on a Nucleo"
+        },
         "x": {
           "type": "number"
         },

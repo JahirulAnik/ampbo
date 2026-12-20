@@ -1,0 +1,1637 @@
+{
+  "id": "stm32-nucleo-f401re",
+  "name": "STM32 Nucleo-64 (F401RE)",
+  "mcu": "STM32F401RET6",
+  "logicVoltage": 3.3,
+  "maxInputV": 3.6,
+  "sources": [
+    "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf",
+    "https://www.st.com/resource/en/datasheet/stm32f401re.pdf",
+    "https://github.com/stm32duino/Arduino_Core_STM32/wiki"
+  ],
+  "verified": false,
+  "layoutNote": "Drawn sideways, with the ST-LINK and its USB port on the left. Morpho holes that repeat an Arduino pin are shown under their STM32 name; wire to the Arduino pin instead.",
+  "image": {
+    "width": 925,
+    "height": 840,
+    "body": {
+      "x": 50,
+      "y": 60,
+      "width": 825,
+      "height": 700,
+      "color": "#f2f2ee"
+    }
+  },
+  "arduino": {
+    "fqbn": "STMicroelectronics:stm32:Nucleo_64:pnum=NUCLEO_F401RE",
+    "servoHeader": "Servo.h",
+    "i2cInit": {
+      "0": "Wire.begin();"
+    },
+    "wireObjects": {
+      "0": "Wire"
+    }
+  },
+  "pins": [
+    {
+      "id": "D15",
+      "label": "Digital 15 (PB8)",
+      "code": "D15",
+      "alias": "PB8",
+      "x": 295,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-scl",
+        "i2c0-scl"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "I2C clock (SCL): Wire uses this pin."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D14",
+      "label": "Digital 14 (PB9)",
+      "code": "D14",
+      "alias": "PB9",
+      "x": 320,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c-sda",
+        "i2c0-sda"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "I2C data (SDA): Wire uses this pin."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "GND3",
+      "label": "Ground",
+      "x": 371,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D13",
+      "label": "Digital 13 (PA5)",
+      "code": "D13",
+      "alias": "PA5",
+      "x": 397,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-sck"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "The green user LED LD2 is on this pin: it is LED_BUILTIN. Also SPI SCK."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D12",
+      "label": "Digital 12 (PA6)",
+      "code": "D12",
+      "alias": "PA6",
+      "x": 422,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-miso"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "SPI MISO."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D11",
+      "label": "Digital 11 (PA7)",
+      "code": "D11",
+      "alias": "PA7",
+      "x": 447,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-mosi"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "SPI MOSI."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D10",
+      "label": "Digital 10 (PB6)",
+      "code": "D10",
+      "alias": "PB6",
+      "x": 473,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "spi-ss"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "SPI chip select (CS) for shields."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D9",
+      "label": "Digital 9 (PC7)",
+      "code": "D9",
+      "alias": "PC7",
+      "x": 498,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D8",
+      "label": "Digital 8 (PA9)",
+      "code": "D8",
+      "alias": "PA9",
+      "x": 524,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D7",
+      "label": "Digital 7 (PA8)",
+      "code": "D7",
+      "alias": "PA8",
+      "x": 564,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D6",
+      "label": "Digital 6 (PB10)",
+      "code": "D6",
+      "alias": "PB10",
+      "x": 590,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D5",
+      "label": "Digital 5 (PB4)",
+      "code": "D5",
+      "alias": "PB4",
+      "x": 615,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D4",
+      "label": "Digital 4 (PB5)",
+      "code": "D4",
+      "alias": "PB5",
+      "x": 640,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D3",
+      "label": "Digital 3 (PB3)",
+      "code": "D3",
+      "alias": "PB3",
+      "x": 666,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D2",
+      "label": "Digital 2 (PA10)",
+      "code": "D2",
+      "alias": "PA10",
+      "x": 691,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "D1",
+      "label": "Digital 1 (PA2)",
+      "code": "D1",
+      "alias": "PA2",
+      "x": 717,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf",
+      "boot": {
+        "severity": "warning",
+        "message": "Serial TX: wired to the ST-LINK's USB serial port, which Serial uses. Parts here upset the Serial Monitor."
+      }
+    },
+    {
+      "id": "D0",
+      "label": "Digital 0 (PA3)",
+      "code": "D0",
+      "alias": "PA3",
+      "x": 742,
+      "y": 164,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf",
+      "boot": {
+        "severity": "warning",
+        "message": "Serial RX: wired to the ST-LINK's USB serial port, which Serial uses. Parts here upset the Serial Monitor."
+      }
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 465,
+      "y": 656,
+      "side": "bottom",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "notes": [
+        "From the board's 3.3 V regulator. Fine for sensors and small modules."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "5V",
+      "label": "5 V output",
+      "x": 491,
+      "y": 656,
+      "side": "bottom",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "5 V from USB. For 5 V modules only: never connect it to a signal pin."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "x": 516,
+      "y": 656,
+      "side": "bottom",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "x": 541,
+      "y": 656,
+      "side": "bottom",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "A0",
+      "label": "Analog 0 (PA0)",
+      "code": "A0",
+      "alias": "PA0",
+      "x": 618,
+      "y": 656,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "A1",
+      "label": "Analog 1 (PA1)",
+      "code": "A1",
+      "alias": "PA1",
+      "x": 643,
+      "y": 656,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "A2",
+      "label": "Analog 2 (PA4)",
+      "code": "A2",
+      "alias": "PA4",
+      "x": 669,
+      "y": 656,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "A3",
+      "label": "Analog 3 (PB0)",
+      "code": "A3",
+      "alias": "PB0",
+      "x": 694,
+      "y": 656,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "A4",
+      "label": "Analog 4 (PC1)",
+      "code": "A4",
+      "alias": "PC1",
+      "x": 720,
+      "y": 656,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Unlike on the Uno, A4 is not an I2C pin here: I2C is on D14 and D15."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "A5",
+      "label": "Analog 5 (PC0)",
+      "code": "A5",
+      "alias": "PC0",
+      "x": 745,
+      "y": 656,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Unlike on the Uno, A5 is not an I2C pin here: I2C is on D14 and D15."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    },
+    {
+      "id": "PC9",
+      "label": "PC9 (morpho CN10 pin 1)",
+      "code": "PC9",
+      "x": 250,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PC8",
+      "label": "PC8 (morpho CN10 pin 2)",
+      "code": "PC8",
+      "x": 275,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PC6",
+      "label": "PC6 (morpho CN10 pin 4)",
+      "code": "PC6",
+      "x": 300,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Also USART6 TX."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PC5",
+      "label": "PC5 (morpho CN10 pin 6)",
+      "code": "PC5",
+      "x": 326,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PA12",
+      "label": "PA12 (morpho CN10 pin 12)",
+      "code": "PA12",
+      "x": 402,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PA11",
+      "label": "PA11 (morpho CN10 pin 14)",
+      "code": "PA11",
+      "x": 427,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PB12",
+      "label": "PB12 (morpho CN10 pin 16)",
+      "code": "PB12",
+      "x": 453,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Also SPI2 chip select."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PB2",
+      "label": "PB2 (morpho CN10 pin 22)",
+      "code": "PB2",
+      "x": 529,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PB1",
+      "label": "PB1 (morpho CN10 pin 24)",
+      "code": "PB1",
+      "x": 554,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PB15",
+      "label": "PB15 (morpho CN10 pin 26)",
+      "code": "PB15",
+      "x": 580,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Also SPI2 MOSI."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PB14",
+      "label": "PB14 (morpho CN10 pin 28)",
+      "code": "PB14",
+      "x": 605,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Also SPI2 MISO."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PB13",
+      "label": "PB13 (morpho CN10 pin 30)",
+      "code": "PB13",
+      "x": 631,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Also SPI2 SCK."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PC4",
+      "label": "PC4 (morpho CN10 pin 34)",
+      "code": "PC4",
+      "x": 681,
+      "y": 90,
+      "side": "top",
+      "functions": [
+        "digital",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PC10",
+      "label": "PC10 (morpho CN7 pin 1)",
+      "code": "PC10",
+      "x": 224,
+      "y": 730,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Also SPI3 SCK."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PC11",
+      "label": "PC11 (morpho CN7 pin 2)",
+      "code": "PC11",
+      "x": 250,
+      "y": 730,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Also SPI3 MISO."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PC12",
+      "label": "PC12 (morpho CN7 pin 3)",
+      "code": "PC12",
+      "x": 275,
+      "y": 730,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Also SPI3 MOSI."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PD2",
+      "label": "PD2 (morpho CN7 pin 4)",
+      "code": "PD2",
+      "x": 300,
+      "y": 730,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PA15",
+      "label": "PA15 (morpho CN7 pin 17)",
+      "code": "PA15",
+      "x": 478,
+      "y": 730,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PB7",
+      "label": "PB7 (morpho CN7 pin 21)",
+      "code": "PB7",
+      "x": 529,
+      "y": 730,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "Can be the I2C data line instead of D14: call Wire.setSDA(PB7) before Wire.begin()."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PC13",
+      "label": "PC13 (morpho CN7 pin 23)",
+      "code": "PC13",
+      "x": 554,
+      "y": 730,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [
+        "The blue USER button B1 is on this pin: pressed reads LOW (the board has its own pull-up). The simulator cannot press the on-board button: use a button part on another pin."
+      ],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PC2",
+      "label": "PC2 (morpho CN7 pin 35)",
+      "code": "PC2",
+      "x": 707,
+      "y": 730,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    },
+    {
+      "id": "PC3",
+      "label": "PC3 (morpho CN7 pin 37)",
+      "code": "PC3",
+      "x": 732,
+      "y": 730,
+      "side": "bottom",
+      "functions": [
+        "digital",
+        "adc",
+        "interrupt"
+      ],
+      "maxCurrentMa": 8,
+      "notes": [],
+      "sourceUrl": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+    }
+  ],
+  "model3d": {
+    "note": "Simplified model of the NUCLEO-F401RE; positions are approximate.",
+    "restOn": "pcb",
+    "pcb": {
+      "width": 82.5,
+      "depth": 70,
+      "thickness": 1.6,
+      "color": "#f2f2ee",
+      "silk": "#2b2b2b",
+      "radius": 1.2,
+      "holes": [
+        {
+          "x": 21.2,
+          "y": 7.2,
+          "r": 1.6
+        },
+        {
+          "x": 20,
+          "y": 62.8,
+          "r": 1.6
+        },
+        {
+          "x": 75.5,
+          "y": 25.6,
+          "r": 1.6
+        },
+        {
+          "x": 75.5,
+          "y": 53.6,
+          "r": 1.6
+        },
+        {
+          "x": 17.3,
+          "y": 6,
+          "r": 0.45
+        },
+        {
+          "x": 17.3,
+          "y": 14,
+          "r": 0.45
+        },
+        {
+          "x": 17.3,
+          "y": 22,
+          "r": 0.45
+        },
+        {
+          "x": 17.3,
+          "y": 38,
+          "r": 0.45
+        },
+        {
+          "x": 17.3,
+          "y": 46,
+          "r": 0.45
+        },
+        {
+          "x": 17.3,
+          "y": 54,
+          "r": 0.45
+        },
+        {
+          "x": 17.3,
+          "y": 62,
+          "r": 0.45
+        }
+      ],
+      "title": {
+        "text": "NUCLEO-F401RE",
+        "x": 60,
+        "y": 44,
+        "size": 2.6
+      }
+    },
+    "components": [
+      {
+        "id": "mcu",
+        "name": "STM32F401RE microcontroller",
+        "kind": "ic",
+        "x": 40,
+        "y": 30,
+        "w": 10,
+        "d": 10,
+        "h": 1.4,
+        "label": "STM32F401RE",
+        "description": "A 32-bit Arm Cortex-M4 chip at 84 MHz with a floating-point unit, 512 KB of program memory and 96 KB of RAM: many times faster than an Uno.",
+        "tip": "Its pins work at 3.3 V."
+      },
+      {
+        "id": "stlink",
+        "name": "ST-LINK debugger chip",
+        "kind": "ic",
+        "x": 5.5,
+        "y": 11,
+        "w": 7,
+        "d": 7,
+        "h": 1.4,
+        "label": "ST-LINK",
+        "description": "A second little computer (an STM32F103) that uploads your program, lets you debug it step by step, and gives the USB serial port for the Serial Monitor.",
+        "tip": "The ST-LINK part can be snapped off along the line of holes and used to program other STM32 boards."
+      },
+      {
+        "id": "usb",
+        "name": "Mini-USB port",
+        "kind": "usb-micro",
+        "x": -1.3,
+        "y": 30.2,
+        "w": 9.3,
+        "d": 7.7,
+        "h": 3.9,
+        "facing": "left",
+        "description": "Powers the board, uploads programs and carries the Serial Monitor, all through the ST-LINK."
+      },
+      {
+        "id": "reset",
+        "name": "RESET button (B2)",
+        "kind": "button",
+        "x": 19.4,
+        "y": 14,
+        "w": 6,
+        "d": 6,
+        "h": 3.4,
+        "color": "#1d1d1f",
+        "description": "Restarts your program."
+      },
+      {
+        "id": "user",
+        "name": "USER button (B1)",
+        "kind": "button",
+        "x": 19.4,
+        "y": 50,
+        "w": 6,
+        "d": 6,
+        "h": 3.4,
+        "color": "#1e63c6",
+        "description": "A button for your own program, wired to PC13. Pressed reads LOW.",
+        "tip": "In the simulator, use a button part instead: the on-board button cannot be pressed here."
+      },
+      {
+        "id": "ld2",
+        "name": "User LED LD2 (green)",
+        "kind": "led",
+        "x": 36.5,
+        "y": 16,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#22c55e",
+        "description": "A green LED on D13 (PA5): LED_BUILTIN. HIGH lights it."
+      },
+      {
+        "id": "ld3",
+        "name": "Power LED LD3 (red)",
+        "kind": "led",
+        "x": 21,
+        "y": 34,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#e53935",
+        "description": "Lights up when the board has power."
+      },
+      {
+        "id": "ld1",
+        "name": "ST-LINK COM LED LD1",
+        "kind": "led",
+        "x": 13.5,
+        "y": 20,
+        "w": 1.6,
+        "d": 0.8,
+        "h": 0.6,
+        "color": "#e53935",
+        "description": "Shows what the ST-LINK is doing: it blinks while a program uploads."
+      },
+      {
+        "id": "x1",
+        "name": "8 MHz crystal (ST-LINK)",
+        "kind": "crystal",
+        "x": 5,
+        "y": 22,
+        "w": 5,
+        "d": 3.2,
+        "h": 1,
+        "description": "The ST-LINK's clock. It also gives the main chip its 8 MHz clock."
+      },
+      {
+        "id": "x2",
+        "name": "32.768 kHz crystal (X2)",
+        "kind": "crystal",
+        "x": 31,
+        "y": 43,
+        "w": 3.2,
+        "d": 1.5,
+        "h": 0.9,
+        "description": "A watch crystal for the chip's real-time clock. It uses pins PC14 and PC15."
+      },
+      {
+        "id": "cn2",
+        "name": "ST-LINK jumpers (CN2)",
+        "kind": "jumper",
+        "x": 10.5,
+        "y": 42,
+        "w": 5.08,
+        "d": 5.08,
+        "h": 7,
+        "cols": 2,
+        "rows": 2,
+        "color": "#262626",
+        "description": "With both jumpers on, the ST-LINK programs this board. Take them off to program another STM32 board through the SWD header."
+      },
+      {
+        "id": "swd",
+        "name": "SWD header (CN4)",
+        "kind": "pins-male",
+        "x": 2.2,
+        "y": 44,
+        "w": 2.54,
+        "d": 15.24,
+        "h": 8.5,
+        "cols": 1,
+        "rows": 6,
+        "description": "Six pins to program and debug other STM32 boards with this board's ST-LINK."
+      },
+      {
+        "id": "jp5",
+        "name": "Power jumper (JP5)",
+        "kind": "jumper",
+        "x": 13.5,
+        "y": 54,
+        "w": 2.54,
+        "d": 7.62,
+        "h": 7,
+        "cols": 1,
+        "rows": 3,
+        "color": "#262626",
+        "description": "Chooses where the power comes from: U5V (USB, the normal setting) or E5V (an external supply on VIN or E5V)."
+      },
+      {
+        "id": "jp6",
+        "name": "Current jumper (JP6, IDD)",
+        "kind": "jumper",
+        "x": 52,
+        "y": 42,
+        "w": 2.54,
+        "d": 5.08,
+        "h": 7,
+        "cols": 1,
+        "rows": 2,
+        "color": "#262626",
+        "description": "The chip's power goes through this jumper. Take it off and put a meter across the pins to measure how much current your program uses."
+      },
+      {
+        "id": "cn10-out",
+        "name": "Morpho header CN10, even pins 2–38",
+        "kind": "header-up",
+        "x": 22.5,
+        "y": 2.6,
+        "h": 8.5,
+        "slots": [
+          "PC8",
+          "PC6",
+          "PC5",
+          "~U5V",
+          "~NC",
+          "PA12",
+          "PA11",
+          "PB12",
+          "~NC",
+          "~GND",
+          "PB2",
+          "PB1",
+          "PB15",
+          "PB14",
+          "PB13",
+          "~AGND",
+          "PC4",
+          "~NC",
+          "~NC"
+        ],
+        "description": "The outer row of the long ST morpho header on this side. It gives every chip pin that is not on the Arduino headers.",
+        "labelSide": 1,
+        "callout": [
+          0,
+          -6
+        ]
+      },
+      {
+        "id": "cn10-in",
+        "name": "Morpho header CN10, odd pins 1–37",
+        "kind": "header-up",
+        "x": 22.5,
+        "y": 5.140000000000001,
+        "h": 8.5,
+        "slots": [
+          "PC9",
+          "~PB8",
+          "~PB9",
+          "~AVDD",
+          "~GND",
+          "~PA5",
+          "~PA6",
+          "~PA7",
+          "~PB6",
+          "~PC7",
+          "~PA9",
+          "~PA8",
+          "~PB10",
+          "~PB4",
+          "~PB5",
+          "~PB3",
+          "~PA10",
+          "~PA2",
+          "~PA3"
+        ],
+        "description": "The inner row of CN10. Most of its pins repeat the Arduino digital pins under their STM32 names (PA5 is D13, and so on).",
+        "labelSide": 1
+      },
+      {
+        "id": "cn5",
+        "name": "Arduino header CN5: D8–D15",
+        "kind": "header-female",
+        "x": 24.5,
+        "y": 10.4,
+        "h": 8.5,
+        "slots": [
+          "D15",
+          "D14",
+          "~AVDD",
+          "GND3",
+          "D13",
+          "D12",
+          "D11",
+          "D10",
+          "D9",
+          "D8"
+        ],
+        "description": "Arduino-compatible pins, like on an Uno: D8 to D13, then the I2C pins D14 (SDA) and D15 (SCL).",
+        "tip": "Unlike the Uno, the I2C pins here are D14 and D15, not A4 and A5."
+      },
+      {
+        "id": "cn9",
+        "name": "Arduino header CN9: D0–D7",
+        "kind": "header-female",
+        "x": 51.42,
+        "y": 10.4,
+        "h": 8.5,
+        "slots": [
+          "D7",
+          "D6",
+          "D5",
+          "D4",
+          "D3",
+          "D2",
+          "D1",
+          "D0"
+        ],
+        "description": "More Arduino pins. D0 and D1 are the USB serial port (Serial), so keep them free."
+      },
+      {
+        "id": "cn6",
+        "name": "Arduino power header CN6",
+        "kind": "header-female",
+        "x": 33.9,
+        "y": 59.6,
+        "h": 8.5,
+        "slots": [
+          "~NC",
+          "~IOREF",
+          "~RESET",
+          "3V3",
+          "5V",
+          "GND1",
+          "GND2",
+          "~VIN"
+        ],
+        "description": "Power for your parts: 3.3 V, 5 V and ground (GND), like on an Uno.",
+        "tip": "Never connect 5V straight to GND, or 5V to a signal pin."
+      },
+      {
+        "id": "cn8",
+        "name": "Arduino analog header CN8: A0–A5",
+        "kind": "header-female",
+        "x": 56.8,
+        "y": 59.6,
+        "h": 8.5,
+        "slots": [
+          "A0",
+          "A1",
+          "A2",
+          "A3",
+          "A4",
+          "A5"
+        ],
+        "description": "These pins measure voltages between 0 and 3.3 V with analogRead(). They also work as digital pins."
+      },
+      {
+        "id": "cn7-in",
+        "name": "Morpho header CN7, even pins 2–38",
+        "kind": "header-up",
+        "x": 22.5,
+        "y": 64.86,
+        "h": 8.5,
+        "slots": [
+          "PC11",
+          "PD2",
+          "~E5V",
+          "~GND",
+          "~NC",
+          "~IOREF",
+          "~RESET",
+          "~+3V3",
+          "~+5V",
+          "~GND",
+          "~GND",
+          "~VIN",
+          "~NC",
+          "~PA0",
+          "~PA1",
+          "~PA4",
+          "~PB0",
+          "~PC1",
+          "~PC0"
+        ],
+        "description": "The inner row of the long ST morpho header on this side. It repeats the power pins and A0–A5 under their STM32 names.",
+        "labelSide": -1
+      },
+      {
+        "id": "cn7-out",
+        "name": "Morpho header CN7, odd pins 1–37",
+        "kind": "header-up",
+        "x": 22.5,
+        "y": 67.4,
+        "h": 8.5,
+        "slots": [
+          "PC10",
+          "PC12",
+          "~VDD",
+          "~BOOT0",
+          "~NC",
+          "~NC",
+          "~PA13",
+          "~PA14",
+          "PA15",
+          "~GND",
+          "PB7",
+          "PC13",
+          "~PC14",
+          "~PC15",
+          "~PH0",
+          "~PH1",
+          "~VBAT",
+          "PC2",
+          "PC3"
+        ],
+        "description": "The outer row of CN7, with extra pins such as PC10–PC12, PB7 and PC13 (the USER button).",
+        "labelSide": -1,
+        "callout": [
+          0,
+          6
+        ]
+      }
+    ]
+  },
+  "specs": {
+    "processor": "STM32F401RE, 32-bit Arm Cortex-M4 with floating point",
+    "clockMHz": 84,
+    "flashKB": 512,
+    "ramKB": 96,
+    "wireless": "None",
+    "usb": "Mini-USB, through the built-in ST-LINK debugger",
+    "powerIn": "USB 5 V, 7–12 V on VIN, or 5 V on E5V",
+    "sizeMm": "82.5 × 70",
+    "bestFor": "Learning professional STM32 programming, with Arduino shields and a built-in debugger",
+    "source": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+  },
+  "otherPins": {
+    "AVDD": {
+      "label": "AVDD (analog reference)",
+      "kind": "power",
+      "description": "The 3.3 V supply of the analog part of the chip, in the AREF position of the Arduino header. analogRead() measures from 0 V up to this voltage.",
+      "tip": "Leave it unconnected."
+    },
+    "IOREF": {
+      "label": "I/O reference",
+      "kind": "control",
+      "description": "Tells plug-on shields that this board uses 3.3 V signals.",
+      "tip": "It is a signal for shields, not a supply for your parts."
+    },
+    "RESET": {
+      "label": "Reset",
+      "kind": "control",
+      "description": "Connect it to GND for a moment and the board restarts, like pressing the black RESET button. Your program is not erased.",
+      "tip": "Leave it unconnected in normal use."
+    },
+    "VIN": {
+      "label": "Voltage in (7–12 V)",
+      "kind": "power",
+      "description": "Power the board from a 7–12 V supply here (set the JP5 jumper to E5V). It has no voltage when the board runs from USB.",
+      "tip": "Never connect it to 5V, 3V3 or a signal pin."
+    },
+    "NC": {
+      "label": "Not connected",
+      "kind": "other",
+      "description": "This hole is not connected to anything."
+    },
+    "GND": {
+      "label": "Ground",
+      "kind": "power",
+      "description": "One more ground (0 V) hole, the same as every other GND pin."
+    },
+    "AGND": {
+      "label": "Analog ground",
+      "kind": "power",
+      "description": "Ground for the analog part of the chip; the same as every other GND pin."
+    },
+    "+3V3": {
+      "label": "3.3 V (copy)",
+      "kind": "power",
+      "description": "The same 3.3 V supply as the 3V3 pin of the power header."
+    },
+    "+5V": {
+      "label": "5 V (copy)",
+      "kind": "power",
+      "description": "The same 5 V supply as the 5V pin of the power header."
+    },
+    "E5V": {
+      "label": "External 5 V in",
+      "kind": "power",
+      "description": "Power the board from an external 5 V supply here, with the JP5 jumper set to E5V."
+    },
+    "U5V": {
+      "label": "USB 5 V",
+      "kind": "power",
+      "description": "5 V straight from the ST-LINK USB port."
+    },
+    "VDD": {
+      "label": "VDD (3.3 V)",
+      "kind": "power",
+      "description": "The 3.3 V supply of the microcontroller, the same as 3V3."
+    },
+    "VBAT": {
+      "label": "VBAT",
+      "kind": "power",
+      "description": "Backup supply for the chip's real-time clock. On this board it is joined to VDD."
+    },
+    "BOOT0": {
+      "label": "BOOT0",
+      "kind": "control",
+      "description": "Chooses how the chip starts. It is pulled to GND on the board, so the chip runs your program.",
+      "tip": "Leave it unconnected."
+    },
+    "PA13": {
+      "label": "PA13 (SWDIO)",
+      "kind": "other",
+      "description": "A debug line of the built-in ST-LINK, used to upload and debug. Do not use it for parts."
+    },
+    "PA14": {
+      "label": "PA14 (SWCLK)",
+      "kind": "other",
+      "description": "A debug line of the built-in ST-LINK, used to upload and debug. Do not use it for parts."
+    },
+    "PC14": {
+      "label": "PC14 (32 kHz crystal)",
+      "kind": "other",
+      "description": "Connected to the 32.768 kHz clock crystal X2, so it is not free for parts."
+    },
+    "PC15": {
+      "label": "PC15 (32 kHz crystal)",
+      "kind": "other",
+      "description": "Connected to the 32.768 kHz clock crystal X2, so it is not free for parts."
+    },
+    "PH0": {
+      "label": "PH0 (clock in)",
+      "kind": "other",
+      "description": "Gets the 8 MHz clock from the ST-LINK, so it is not free for parts."
+    },
+    "PH1": {
+      "label": "PH1 (clock)",
+      "kind": "other",
+      "description": "Part of the main clock circuit, so it is not free for parts."
+    },
+    "PA3": {
+      "label": "PA3 (same as D0)",
+      "kind": "other",
+      "description": "The same pin as D0 on the Arduino header, under its STM32 name. Wire to D0: in code you can write D0 or PA3."
+    },
+    "PA2": {
+      "label": "PA2 (same as D1)",
+      "kind": "other",
+      "description": "The same pin as D1 on the Arduino header, under its STM32 name. Wire to D1: in code you can write D1 or PA2."
+    },
+    "PA10": {
+      "label": "PA10 (same as D2)",
+      "kind": "other",
+      "description": "The same pin as D2 on the Arduino header, under its STM32 name. Wire to D2: in code you can write D2 or PA10."
+    },
+    "PB3": {
+      "label": "PB3 (same as D3)",
+      "kind": "other",
+      "description": "The same pin as D3 on the Arduino header, under its STM32 name. Wire to D3: in code you can write D3 or PB3."
+    },
+    "PB5": {
+      "label": "PB5 (same as D4)",
+      "kind": "other",
+      "description": "The same pin as D4 on the Arduino header, under its STM32 name. Wire to D4: in code you can write D4 or PB5."
+    },
+    "PB4": {
+      "label": "PB4 (same as D5)",
+      "kind": "other",
+      "description": "The same pin as D5 on the Arduino header, under its STM32 name. Wire to D5: in code you can write D5 or PB4."
+    },
+    "PB10": {
+      "label": "PB10 (same as D6)",
+      "kind": "other",
+      "description": "The same pin as D6 on the Arduino header, under its STM32 name. Wire to D6: in code you can write D6 or PB10."
+    },
+    "PA8": {
+      "label": "PA8 (same as D7)",
+      "kind": "other",
+      "description": "The same pin as D7 on the Arduino header, under its STM32 name. Wire to D7: in code you can write D7 or PA8."
+    },
+    "PA9": {
+      "label": "PA9 (same as D8)",
+      "kind": "other",
+      "description": "The same pin as D8 on the Arduino header, under its STM32 name. Wire to D8: in code you can write D8 or PA9."
+    },
+    "PC7": {
+      "label": "PC7 (same as D9)",
+      "kind": "other",
+      "description": "The same pin as D9 on the Arduino header, under its STM32 name. Wire to D9: in code you can write D9 or PC7."
+    },
+    "PB6": {
+      "label": "PB6 (same as D10)",
+      "kind": "other",
+      "description": "The same pin as D10 on the Arduino header, under its STM32 name. Wire to D10: in code you can write D10 or PB6."
+    },
+    "PA7": {
+      "label": "PA7 (same as D11)",
+      "kind": "other",
+      "description": "The same pin as D11 on the Arduino header, under its STM32 name. Wire to D11: in code you can write D11 or PA7."
+    },
+    "PA6": {
+      "label": "PA6 (same as D12)",
+      "kind": "other",
+      "description": "The same pin as D12 on the Arduino header, under its STM32 name. Wire to D12: in code you can write D12 or PA6."
+    },
+    "PA5": {
+      "label": "PA5 (same as D13)",
+      "kind": "other",
+      "description": "The same pin as D13 on the Arduino header, under its STM32 name. Wire to D13: in code you can write D13 or PA5."
+    },
+    "PB9": {
+      "label": "PB9 (same as D14)",
+      "kind": "other",
+      "description": "The same pin as D14 on the Arduino header, under its STM32 name. Wire to D14: in code you can write D14 or PB9."
+    },
+    "PB8": {
+      "label": "PB8 (same as D15)",
+      "kind": "other",
+      "description": "The same pin as D15 on the Arduino header, under its STM32 name. Wire to D15: in code you can write D15 or PB8."
+    },
+    "PA0": {
+      "label": "PA0 (same as A0)",
+      "kind": "other",
+      "description": "The same pin as A0 on the Arduino header, under its STM32 name. Wire to A0: in code you can write A0 or PA0."
+    },
+    "PA1": {
+      "label": "PA1 (same as A1)",
+      "kind": "other",
+      "description": "The same pin as A1 on the Arduino header, under its STM32 name. Wire to A1: in code you can write A1 or PA1."
+    },
+    "PA4": {
+      "label": "PA4 (same as A2)",
+      "kind": "other",
+      "description": "The same pin as A2 on the Arduino header, under its STM32 name. Wire to A2: in code you can write A2 or PA4."
+    },
+    "PB0": {
+      "label": "PB0 (same as A3)",
+      "kind": "other",
+      "description": "The same pin as A3 on the Arduino header, under its STM32 name. Wire to A3: in code you can write A3 or PB0."
+    },
+    "PC1": {
+      "label": "PC1 (same as A4)",
+      "kind": "other",
+      "description": "The same pin as A4 on the Arduino header, under its STM32 name. Wire to A4: in code you can write A4 or PC1."
+    },
+    "PC0": {
+      "label": "PC0 (same as A5)",
+      "kind": "other",
+      "description": "The same pin as A5 on the Arduino header, under its STM32 name. Wire to A5: in code you can write A5 or PC0."
+    }
+  },
+  "guide": {
+    "overview": "ST's official STM32 learning board. It has the same headers as an Arduino Uno, so most shields fit, plus two long \"morpho\" headers with every other pin of the chip. A built-in ST-LINK uploads your program and lets you debug it step by step. Program it in the Arduino IDE with the STM32 core, or in STM32CubeIDE like professional engineers do.",
+    "strengths": [
+      "Fast 84 MHz Cortex-M4 with floating point, 512 KB flash, 96 KB RAM",
+      "Arduino Uno headers plus about 20 extra pins on the morpho headers",
+      "Built-in ST-LINK: upload, debug and Serial Monitor over one USB cable",
+      "The same chips and tools that are used in industry"
+    ],
+    "tradeoffs": [
+      "3.3 V logic: 5 V modules may need a level shifter",
+      "Too big for a breadboard: use jumper wires",
+      "I2C is on D14/D15, not on A4/A5 like the Uno",
+      "Mini-USB cable (older than micro-USB or USB-C)"
+    ],
+    "safety": [
+      "3.3 V logic: many pins tolerate 5 V, but the analog ones do not, so treat every pin as 3.3 V",
+      "Each pin gives about 8 mA comfortably: drive motors and relays with a transistor",
+      "D0 and D1 are the USB serial port: keep them free when you use Serial",
+      "PA13, PA14, PC14, PC15, PH0 and PH1 are used by the board itself"
+    ],
+    "projects": [
+      {
+        "title": "Blink and button",
+        "text": "Blink the green LED LD2 (LED_BUILTIN), then start and stop it with a button.",
+        "parts": [
+          "led",
+          "button"
+        ]
+      },
+      {
+        "title": "Weather station",
+        "text": "Read a BME280 over I2C on D14/D15 and print the values to the Serial Monitor.",
+        "parts": [
+          "bme280"
+        ]
+      },
+      {
+        "title": "Servo pan",
+        "text": "Turn a servo with a knob read on A0.",
+        "parts": [
+          "potentiometer",
+          "servo"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "NUCLEO-F401RE product page",
+        "url": "https://www.st.com/en/evaluation-tools/nucleo-f401re.html"
+      },
+      {
+        "label": "Nucleo-64 user manual (UM1724)",
+        "url": "https://www.st.com/resource/en/user_manual/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+      },
+      {
+        "label": "STM32F401RE datasheet",
+        "url": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf"
+      },
+      {
+        "label": "STM32 Arduino core wiki",
+        "url": "https://github.com/stm32duino/Arduino_Core_STM32/wiki"
+      }
+    ]
+  }
+}

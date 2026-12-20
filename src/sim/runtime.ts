@@ -2,6 +2,7 @@
 // Parts and wires come from the Build page, so a button wired to D2 and pressed in the UI pulls D2 LOW.
 import type { Connection, PlacedPart } from '../engine';
 import type { SimProfile } from './profile';
+import { callDevice, deviceField, isDevice, makeDevice, waitDevice, type I2CRegs, type Motion, type RtcClock } from './devices';
 
 export class SimRuntimeError extends Error {
   constructor(
@@ -35,6 +36,20 @@ export interface PinIO {
   i2cPresent(address: number): boolean;
   /** Distance in cm seen by an HC-SR04 whose ECHO is on this pin, or null if none / unpowered. */
   echo(pinId: string): number | null;
+  /** The sketch changed an output pin (shift registers and stepper drivers follow every change). */
+  written?(pinId: string, value: number, prev: number): void;
+  /** Row and column (in the code's pin lists) of a key held down on a keypad wired to these pins. */
+  keypad?(rows: string[], cols: string[]): [number, number] | null;
+  /** Registers of a powered I2C chip at this address (MPU6050, DS3231), for Wire reads and writes. */
+  i2cRegs?(address: number): I2CRegs | null;
+  /** Readings of a powered MPU6050 at this address. */
+  motion?(address: number): Motion | null;
+  /** The clock of a powered DS3231 on the I2C bus. */
+  rtc?(): RtcClock | null;
+  /** Temperature of a powered DS18B20 whose data line is on this pin. */
+  ds18b20?(pinId: string): number | null;
+  /** Grams on a powered HX711 scale wired to these pins. */
+  hx711?(dt: string, sck: string): number | null;
 }
 
 export interface Note {
@@ -141,6 +156,8 @@ export class Runtime {
   oleds: OledObj[] = [];
   lcds: LcdObj[] = [];
   pixels: PixelObj[] = [];
+  /** Keypads, steppers, digit displays and LED matrices the sketch made (see devices.ts). */
+  devs: object[] = [];
   private warned = new Set<string>();
   /** Inputs set from the UI. */
   pressed = new Set<string>();
@@ -268,8 +285,10 @@ export class Runtime {
   digitalWrite(n: number, v: number) {
     const id = this.pin(n);
     const s = this.state(id);
+    const prev = s.pwm !== null ? (s.pwm > 0 ? 1 : 0) : s.value;
     s.pwm = null;
     s.value = v ? 1 : 0;
+    if (s.mode === 'OUTPUT') this.io?.written?.(id, s.value, prev);
     if (s.mode !== 'OUTPUT' && id !== '@LED') {
       if (this.profile.avr && s.value) s.mode = 'INPUT_PULLUP';
       this.note(`nomode:${id}`, `digitalWrite on ${id} without pinMode(${id === '@LED' ? 'LED_BUILTIN' : n}, OUTPUT). The pin is still an input, so an LED on it stays dark or very dim.`);
@@ -373,6 +392,19 @@ export class Runtime {
   noTone(n: number) {
     const s = this.state(this.pin(n));
     s.tone = 0;
+  }
+
+  /** shiftOut(): eight bits on the data pin, each with a pulse on the clock pin (74HC595). */
+  shiftOut(data: number, clock: number, order: number, value: number) {
+    for (const [n, name] of [[data, 'data'], [clock, 'clock']] as const) {
+      if (this.state(this.pin(n)).mode !== 'OUTPUT') this.note(`shiftmode:${n}`, `shiftOut(): set the ${name} pin to OUTPUT first with pinMode(${this.pinName(n)}, OUTPUT).`);
+    }
+    for (let i = 0; i < 8; i++) {
+      const bit = order === 0 ? (value >> i) & 1 : (value >> (7 - i)) & 1;
+      this.digitalWrite(data, bit);
+      this.digitalWrite(clock, 1);
+      this.digitalWrite(clock, 0);
+    }
   }
 
   /** Called by the scheduler as time passes. */
@@ -509,11 +541,14 @@ export class Runtime {
       this.oleds.push(o);
       return o;
     }
+    const dev = makeDevice(this, cls, args);
+    if (dev) return dev;
     this.fail(`${cls} objects are not available in the simulator.`);
   }
 
   /** Method call on a Servo, DHT or BME280 object. */
   obj(o: unknown, method: string, args: unknown[], tags: TypeTag[] = []): unknown {
+    if (isDevice(o)) return callDevice(this, o, method, args);
     if (o instanceof OledObj) return this.oled(o, method, args, tags);
     if (o instanceof LcdObj) return this.lcd(o, method, args, tags);
     if (o instanceof PixelObj) return this.neo(o, method, args);
@@ -595,6 +630,17 @@ export class Runtime {
       }
     }
     this.fail(`.${method}() is not available here in the simulator.`);
+  }
+
+  /** A library call that takes time (a stepper turning, a sensor measuring). */
+  *objWait(o: unknown, method: string, args: unknown[]): Generator<number, unknown, unknown> {
+    if (!isDevice(o)) return this.obj(o, method, args);
+    return yield* waitDevice(this, o, method, args);
+  }
+
+  /** A field of a library struct, like a.acceleration.x. */
+  field(o: unknown, prop: string): unknown {
+    return deviceField(o, prop);
   }
 
   /** Environment of the I2C device at this address, from the circuit (Studio) or the wiring. */
@@ -812,6 +858,10 @@ export class Runtime {
   }
 
   private wireTarget = 0;
+  private wireTx: number[] = [];
+  private wireRx: number[] = [];
+  /** Register pointer of each I2C chip, as set by the first byte written to it. */
+  private regPtr = new Map<number, number>();
 
   wire(port: string, method: string, args: unknown[]): unknown {
     switch (method) {
@@ -823,17 +873,39 @@ export class Runtime {
         return undefined;
       case 'beginTransmission':
         this.wireTarget = Number(args[0]);
+        this.wireTx = [];
         return undefined;
       case 'write':
+        this.wireTx.push(Number(args[0]) & 255);
         return 1;
-      case 'endTransmission':
-        return this.i2cAny(this.wireTarget) ? 0 : 2;
-      case 'requestFrom':
-        return this.i2cAny(Number(args[0])) ? Number(args[1] ?? 0) : 0;
-      case 'available':
+      case 'endTransmission': {
+        if (!this.i2cAny(this.wireTarget)) return 2;
+        const regs = this.io?.i2cRegs?.(this.wireTarget);
+        if (regs && this.wireTx.length) {
+          const reg = this.wireTx[0];
+          if (this.wireTx.length > 1) regs.write(reg, this.wireTx.slice(1));
+          this.regPtr.set(this.wireTarget, (reg + this.wireTx.length - 1) & 255);
+        }
+        this.wireTx = [];
         return 0;
+      }
+      case 'requestFrom': {
+        const address = Number(args[0]);
+        const count = Math.max(0, Math.min(32, Number(args[1] ?? 0)));
+        if (!this.i2cAny(address)) {
+          this.wireRx = [];
+          return 0;
+        }
+        const regs = this.io?.i2cRegs?.(address);
+        const ptr = this.regPtr.get(address) ?? 0;
+        this.wireRx = regs ? regs.read(ptr, count) : new Array(count).fill(255);
+        this.regPtr.set(address, (ptr + count) & 255);
+        return count;
+      }
+      case 'available':
+        return this.wireRx.length;
       case 'read':
-        return -1;
+        return this.wireRx.length ? this.wireRx.shift()! : -1;
       default:
         this.fail(`${port}.${method}() is not available in the simulator.`);
     }

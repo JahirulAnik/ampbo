@@ -4,6 +4,7 @@ import { compDef, defaultProps } from '../../circuit/library';
 import { refKey, sameRef, WIRE_COLORS, type StudioPart, type StudioProject, type StudioWire, type TermRef } from '../../circuit/project';
 import type { SolveResult } from '../../circuit/solver';
 import { PartGraphic } from './PartGraphics';
+import { keypadKeyAt } from './PartGraphics2';
 import type { OledOp } from '../../sim/runtime';
 import { bodyBox, pinXY } from '../../circuit/layout';
 import { magnet, partsOn, plugs, withBreadboards, seatPart } from '../../circuit/breadboard';
@@ -85,6 +86,8 @@ interface Props {
   oleds?: Record<string, OledOp[] | null>;
   lcds?: Record<string, { rows: string[]; backlight: boolean } | null>;
   pixels?: Record<string, number[] | null>;
+  /** TM1637 digits and MAX7219 rows, by part id. */
+  bytes?: Record<string, number[] | null>;
   running: boolean;
   mode: 'edit' | 'use';
   placing: string | null;
@@ -101,7 +104,7 @@ interface Props {
 }
 
 export function Canvas(props: Props) {
-  const { project, board, result, pressed, burnt, angles, oleds, lcds, pixels, builtin, running, mode, placing, selection, view, onView, onSelect, onProject, onPlaced, onPress, onOpenPart } = props;
+  const { project, board, result, pressed, burnt, angles, oleds, lcds, pixels, bytes, builtin, running, mode, placing, selection, view, onView, onSelect, onProject, onPlaced, onPress, onOpenPart } = props;
   const svg = useRef<SVGSVGElement>(null);
   const [wireFrom, setWireFrom] = useState<TermRef | null>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
@@ -279,7 +282,7 @@ export function Canvas(props: Props) {
     const def = compDef(part.type);
     const sel = selection?.kind === 'part' && selection.id === part.id;
     const res = result.parts[part.id];
-    const pressable = ['button', 'btnmod', 'joystick', 'touch'].includes(part.type);
+    const pressable = ['button', 'btnmod', 'joystick', 'touch', 'encoder', 'keypad'].includes(part.type);
     // parts with an on/off setting (switch, tilt, motion, obstacle) flip it with a click
     const toggle = def.props.find((pd) => pd.live && pd.kind === 'choice' && pd.choices?.length === 2);
     const interactive = mode === 'use' && (pressable || Boolean(toggle));
@@ -294,7 +297,18 @@ export function Canvas(props: Props) {
               e.stopPropagation();
               onSelect({ kind: 'part', id: part.id });
               if (interactive) {
-                if (pressable) {
+                if (part.type === 'keypad') {
+                  // the key under the pointer, in the keypad's own (unrotated) coordinates
+                  const wp = toWorld(e.clientX, e.clientY);
+                  const a = (-part.rot * Math.PI) / 180;
+                  const dx = wp.x - part.x;
+                  const dy = wp.y - part.y;
+                  const key = keypadKeyAt(dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a));
+                  if (key) {
+                    capture(e.target as Element, e.pointerId);
+                    onPress(`${part.id}:${key}`, true);
+                  }
+                } else if (pressable) {
                   capture(e.target as Element, e.pointerId);
                   onPress(part.id, true);
                 } else if (toggle) {
@@ -317,12 +331,12 @@ export function Canvas(props: Props) {
                 attach: part.type === 'breadboard' ? partsOn(project, part.id).map((id) => ({ id, x: project.parts.find((q) => q.id === id)!.x, y: project.parts.find((q) => q.id === id)!.y })) : [],
               };
             }}
-            onPointerUp={() => interactive && pressable && onPress(part.id, false)}
+            onPointerUp={() => interactive && pressable && part.type !== 'keypad' && onPress(part.id, false)}
             onPointerMove={(e) => showTip(e, `${part.id} · ${def.name}${res?.i !== undefined && Math.abs(res.i) > 1e-5 ? ` · ${(Math.abs(res.i) * 1000).toFixed(1)} mA` : ''}`)}
             onPointerLeave={() => setTip(null)}
           >
             <rect x={-def.w / 2 - 6} y={-def.h / 2 - 6} width={def.w + 12} height={def.h + 12} fill="transparent" />
-            <PartGraphic part={part} live={{ result: res, burnt: burnt.has(part.id), pressed: pressed.has(part.id), angle: angles[part.id], running, oled: oleds?.[part.id], lcd: lcds?.[part.id], pixels: pixels?.[part.id] }} />
+            <PartGraphic part={part} live={{ result: res, burnt: burnt.has(part.id), pressed: pressed.has(part.id), angle: angles[part.id], running, oled: oleds?.[part.id], lcd: lcds?.[part.id], pixels: pixels?.[part.id], bytes: bytes?.[part.id], held: part.type === 'keypad' ? ([...pressed].find((k) => k.startsWith(`${part.id}:`))?.slice(part.id.length + 1) ?? null) : null }} />
             {sel && <rect x={-def.w / 2 - 8} y={-def.h / 2 - 8} width={def.w + 16} height={def.h + 16} rx={6} fill="none" stroke="#2563eb" strokeDasharray="5 4" strokeWidth={1.5} />}
           </g>
           )}
@@ -360,6 +374,8 @@ export function Canvas(props: Props) {
 
   const fromPos = wireFrom ? termPos(project, board, wireFrom) : null;
   const body = bodyBox(board);
+  // white boards (Nucleo) need dark pin labels
+  const light = isLightColor(board.model3d.pcb.color);
 
   return (
     <div className="studio-canvas">
@@ -406,14 +422,14 @@ export function Canvas(props: Props) {
             <text x={body.x + body.width / 2} y={body.y - 12} textAnchor="middle" fontSize={12} fontWeight={700} fill="#3f3a30">
               {board.name}
             </text>
-            <text x={body.x + body.width / 2} y={body.y + body.height / 2} textAnchor="middle" fontSize={9} fill="#ffffff66" fontWeight={700}>
+            <text x={body.x + body.width / 2} y={body.y + body.height / 2} textAnchor="middle" fontSize={9} fill={light ? '#00000055' : '#ffffff66'} fontWeight={700}>
               {board.mcu}
             </text>
             {builtin !== null && builtin !== undefined && (
               <g transform={`translate(${body.x + body.width / 2 - 28} ${body.y + body.height / 2 + 14})`} pointerEvents="none">
                 {builtin > 0.02 && <circle r={10 + 8 * builtin} fill="#ffb300" opacity={0.35 + 0.4 * builtin} filter="url(#glow)" />}
                 <rect x={-6} y={-4} width={12} height={8} rx={1.5} fill={builtin > 0.02 ? '#ffd54f' : '#7a6a3a'} stroke="#00000055" />
-                <text x={9} y={3} fontSize={6} fill="#ffffffcc" fontWeight={700}>L (built-in LED)</text>
+                <text x={9} y={3} fontSize={6} fill={light ? '#1f2937cc' : '#ffffffcc'} fontWeight={700}>L (built-in LED)</text>
               </g>
             )}
             {board.pins.map((pin) => {
@@ -428,7 +444,7 @@ export function Canvas(props: Props) {
               const anchor = p.side === 'right' ? 'end' : 'start';
               return (
                 <g key={p.id}>
-                  <text x={tx} y={ty} fontSize={5.5} fill="#fff" dominantBaseline="middle" textAnchor={anchor} transform={rot ? `rotate(${rot} ${tx} ${ty})` : undefined} pointerEvents="none">
+                  <text x={tx} y={ty} fontSize={5.5} fill={light ? '#1f2937' : '#fff'} dominantBaseline="middle" textAnchor={anchor} transform={rot ? `rotate(${rot} ${tx} ${ty})` : undefined} pointerEvents="none">
                     {p.id}
                   </text>
                   <circle
@@ -524,6 +540,14 @@ export function Canvas(props: Props) {
       </div>
     </div>
   );
+}
+
+/** True for a light colour such as the white Nucleo board, which needs dark text. */
+export function isLightColor(hex: string): boolean {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return false;
+  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160;
 }
 
 export function removePart(p: StudioProject, id: string): StudioProject {

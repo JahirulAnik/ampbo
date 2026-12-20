@@ -1,0 +1,1088 @@
+{
+  "id": "raspberry-pi-pico-2",
+  "name": "Raspberry Pi Pico 2",
+  "mcu": "RP2350",
+  "logicVoltage": 3.3,
+  "maxInputV": 3.6,
+  "sources": [
+    "https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html",
+    "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf",
+    "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf"
+  ],
+  "verified": false,
+  "layoutNote": "Same pins in the same order as the Pico. VSYS, 3V3_EN, ADC_VREF and RUN are not offered yet.",
+  "image": {
+    "width": 400,
+    "height": 540,
+    "body": {
+      "x": 130,
+      "y": 40,
+      "width": 140,
+      "height": 470,
+      "color": "#2f7d32"
+    }
+  },
+  "arduino": {
+    "fqbn": "rp2040:rp2040:rpipico2",
+    "servoHeader": "Servo.h",
+    "i2cInit": {
+      "0": "Wire.setSDA({sda}); Wire.setSCL({scl}); Wire.begin();",
+      "1": "Wire1.setSDA({sda}); Wire1.setSCL({scl}); Wire1.begin();"
+    },
+    "wireObjects": {
+      "0": "Wire",
+      "1": "Wire1"
+    }
+  },
+  "pins": [
+    {
+      "id": "GP0",
+      "label": "GPIO 0",
+      "code": "0",
+      "x": 146,
+      "y": 64,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-sda",
+        "i2c-sda",
+        "uart-tx"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP1",
+      "label": "GPIO 1",
+      "code": "1",
+      "x": 146,
+      "y": 86,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-scl",
+        "i2c-scl",
+        "uart-rx"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GND1",
+      "label": "Ground",
+      "x": 146,
+      "y": 108,
+      "side": "left",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP2",
+      "label": "GPIO 2",
+      "code": "2",
+      "x": 146,
+      "y": 130,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP3",
+      "label": "GPIO 3",
+      "code": "3",
+      "x": 146,
+      "y": 152,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP4",
+      "label": "GPIO 4",
+      "code": "4",
+      "x": 146,
+      "y": 174,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP5",
+      "label": "GPIO 5",
+      "code": "5",
+      "x": 146,
+      "y": 196,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GND2",
+      "label": "Ground",
+      "x": 146,
+      "y": 218,
+      "side": "left",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP6",
+      "label": "GPIO 6",
+      "code": "6",
+      "x": 146,
+      "y": 240,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP7",
+      "label": "GPIO 7",
+      "code": "7",
+      "x": 146,
+      "y": 262,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP8",
+      "label": "GPIO 8",
+      "code": "8",
+      "x": 146,
+      "y": 284,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP9",
+      "label": "GPIO 9",
+      "code": "9",
+      "x": 146,
+      "y": 306,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GND3",
+      "label": "Ground",
+      "x": 146,
+      "y": 328,
+      "side": "left",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP10",
+      "label": "GPIO 10",
+      "code": "10",
+      "x": 146,
+      "y": 350,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP11",
+      "label": "GPIO 11",
+      "code": "11",
+      "x": 146,
+      "y": 372,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP12",
+      "label": "GPIO 12",
+      "code": "12",
+      "x": 146,
+      "y": 394,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP13",
+      "label": "GPIO 13",
+      "code": "13",
+      "x": 146,
+      "y": 416,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GND4",
+      "label": "Ground",
+      "x": 146,
+      "y": 438,
+      "side": "left",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP14",
+      "label": "GPIO 14",
+      "code": "14",
+      "x": 146,
+      "y": 460,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP15",
+      "label": "GPIO 15",
+      "code": "15",
+      "x": 146,
+      "y": 482,
+      "side": "left",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "VBUS",
+      "label": "VBUS (5 V from USB)",
+      "x": 254,
+      "y": 64,
+      "side": "right",
+      "functions": [
+        "power",
+        "power-5v"
+      ],
+      "voltage": 5,
+      "notes": [
+        "Carries 5 V only when the board is powered over USB."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GND5",
+      "label": "Ground",
+      "x": 254,
+      "y": 108,
+      "side": "right",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "3V3",
+      "label": "3.3 V output",
+      "x": 254,
+      "y": 152,
+      "side": "right",
+      "functions": [
+        "power",
+        "power-3v3"
+      ],
+      "voltage": 3.3,
+      "notes": [
+        "From the on-board regulator; keep the load under 300 mA."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP28",
+      "label": "GPIO 28",
+      "code": "28",
+      "x": 254,
+      "y": 196,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "i2c0-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GND6",
+      "label": "Ground",
+      "x": 254,
+      "y": 218,
+      "side": "right",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP27",
+      "label": "GPIO 27",
+      "code": "27",
+      "x": 254,
+      "y": 240,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "i2c1-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP26",
+      "label": "GPIO 26",
+      "code": "26",
+      "x": 254,
+      "y": 262,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "adc",
+        "i2c1-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP22",
+      "label": "GPIO 22",
+      "code": "22",
+      "x": 254,
+      "y": 306,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GND7",
+      "label": "Ground",
+      "x": 254,
+      "y": 328,
+      "side": "right",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP21",
+      "label": "GPIO 21",
+      "code": "21",
+      "x": 254,
+      "y": 350,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP20",
+      "label": "GPIO 20",
+      "code": "20",
+      "x": 254,
+      "y": 372,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP19",
+      "label": "GPIO 19",
+      "code": "19",
+      "x": 254,
+      "y": 394,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP18",
+      "label": "GPIO 18",
+      "code": "18",
+      "x": 254,
+      "y": 416,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c1-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GND8",
+      "label": "Ground",
+      "x": 254,
+      "y": 438,
+      "side": "right",
+      "functions": [
+        "gnd"
+      ],
+      "notes": [],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP17",
+      "label": "GPIO 17",
+      "code": "17",
+      "x": 254,
+      "y": 460,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-scl",
+        "i2c-scl"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    },
+    {
+      "id": "GP16",
+      "label": "GPIO 16",
+      "code": "16",
+      "x": 254,
+      "y": 482,
+      "side": "right",
+      "functions": [
+        "digital",
+        "pwm",
+        "interrupt",
+        "i2c0-sda",
+        "i2c-sda"
+      ],
+      "maxCurrentMa": 12,
+      "maxInputV": 3.6,
+      "notes": [
+        "Drive strength is 4 mA by default and can be set up to 12 mA in code."
+      ],
+      "sourceUrl": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+    }
+  ],
+  "model3d": {
+    "note": "Simplified model of the Pico 2; positions are approximate.",
+    "pcb": {
+      "width": 51,
+      "depth": 21,
+      "thickness": 1,
+      "color": "#1b7a3a",
+      "silk": "#f3faf4",
+      "radius": 1,
+      "holes": [
+        {
+          "x": 2,
+          "y": 4.8,
+          "r": 1.05
+        },
+        {
+          "x": 2,
+          "y": 16.2,
+          "r": 1.05
+        },
+        {
+          "x": 49,
+          "y": 4.8,
+          "r": 1.05
+        },
+        {
+          "x": 49,
+          "y": 16.2,
+          "r": 1.05
+        }
+      ],
+      "title": {
+        "text": "Pico 2",
+        "x": 40,
+        "y": 11.5,
+        "size": 2.4
+      }
+    },
+    "components": [
+      {
+        "id": "mcu",
+        "name": "RP2350 microcontroller",
+        "kind": "ic",
+        "x": 22.5,
+        "y": 7,
+        "w": 7,
+        "d": 7,
+        "h": 0.9,
+        "label": "RP2350",
+        "description": "The brain, designed by Raspberry Pi: two Arm Cortex-M33 cores (or two RISC-V cores) at 150 MHz with 520 KB of RAM.",
+        "tip": "Like the RP2040 it has no program memory of its own; your code lives in the flash chip next to it."
+      },
+      {
+        "id": "flash",
+        "name": "Flash memory (4 MB)",
+        "kind": "ic",
+        "x": 17.6,
+        "y": 13.3,
+        "w": 3,
+        "d": 2,
+        "h": 0.6,
+        "label": "FLASH",
+        "legs": false,
+        "description": "Stores your program and any files. The RP2350 loads code from here when it starts."
+      },
+      {
+        "id": "usb",
+        "name": "Micro-USB port",
+        "kind": "usb-micro",
+        "x": -1.3,
+        "y": 6.5,
+        "w": 5.6,
+        "d": 8,
+        "h": 2.73,
+        "facing": "left",
+        "description": "Powers the Pico and carries uploads and Serial Monitor messages.",
+        "tip": "Hold BOOTSEL while you plug in USB and the Pico shows up as a drive called RPI-RP2. Copy a .uf2 file onto it to program it."
+      },
+      {
+        "id": "bootsel",
+        "name": "BOOTSEL button",
+        "kind": "button",
+        "x": 9.87,
+        "y": 12.4,
+        "w": 4.25,
+        "d": 3.2,
+        "h": 2.5,
+        "color": "#f5f5f5",
+        "description": "Hold it while connecting USB to start the built-in bootloader, which lets you program the Pico by copying a file."
+      },
+      {
+        "id": "led",
+        "name": "Built-in LED (GP25)",
+        "kind": "led",
+        "x": 4.4,
+        "y": 15.4,
+        "w": 0.8,
+        "d": 1.6,
+        "h": 0.6,
+        "color": "#43a047",
+        "description": "A green LED on GP25. GP25 is not on the pin header; use LED_BUILTIN in your code.",
+        "callout": [
+          0,
+          2.6
+        ]
+      },
+      {
+        "id": "crystal",
+        "name": "12 MHz crystal",
+        "kind": "crystal",
+        "x": 33.3,
+        "y": 11.2,
+        "w": 2.5,
+        "d": 3.2,
+        "h": 0.6,
+        "description": "The clock. The RP2350 multiplies its 12 MHz up to its full speed."
+      },
+      {
+        "id": "smps",
+        "name": "Power regulator (RT6150)",
+        "kind": "ic",
+        "x": 9.65,
+        "y": 6.35,
+        "w": 2.5,
+        "d": 2.5,
+        "h": 0.75,
+        "label": "",
+        "description": "A buck-boost converter: it makes 3.3 V from anything between about 1.8 V and 5.5 V on VSYS, so the Pico can run from batteries.",
+        "callout": [
+          3.2,
+          0
+        ]
+      },
+      {
+        "id": "inductor",
+        "name": "Power inductor",
+        "kind": "inductor",
+        "x": 9.65,
+        "y": 3.5,
+        "w": 2.5,
+        "d": 2,
+        "h": 1.2,
+        "description": "Part of the power regulator. It stores energy as the regulator switches on and off very fast.",
+        "callout": [
+          0,
+          -3
+        ]
+      },
+      {
+        "id": "caps",
+        "name": "Power capacitors",
+        "kind": "cap-smd",
+        "x": 7.77,
+        "y": 6.6,
+        "w": 6.25,
+        "d": 2,
+        "h": 1.25,
+        "description": "Two ceramic capacitors that keep the regulator's input and output voltage smooth.",
+        "callout": [
+          -4.5,
+          0
+        ]
+      },
+      {
+        "id": "diode",
+        "name": "Power diode (D1)",
+        "kind": "ic",
+        "x": 17.9,
+        "y": 3.3,
+        "w": 0.8,
+        "d": 1.6,
+        "h": 0.8,
+        "description": "Lets USB power (VBUS) flow into VSYS, but stops power on VSYS from flowing back into USB. This is what makes it safe to add a battery on VSYS.",
+        "callout": [
+          0,
+          -2.5
+        ]
+      },
+      {
+        "id": "swd",
+        "name": "Debug pads (SWD)",
+        "kind": "pads",
+        "x": 49,
+        "y": 8,
+        "w": 1.4,
+        "d": 5,
+        "h": 0.1,
+        "description": "Three pads (SWCLK, GND, SWDIO) for a hardware debugger such as the Raspberry Pi Debug Probe. You do not need them for normal use."
+      },
+      {
+        "id": "hdr-a",
+        "name": "Pins 1–20",
+        "kind": "header-castellated",
+        "x": 1.37,
+        "y": 19.39,
+        "h": 0,
+        "slots": [
+          "GP0",
+          "GP1",
+          "GND1",
+          "GP2",
+          "GP3",
+          "GP4",
+          "GP5",
+          "GND2",
+          "GP6",
+          "GP7",
+          "GP8",
+          "GP9",
+          "GND3",
+          "GP10",
+          "GP11",
+          "GP12",
+          "GP13",
+          "GND4",
+          "GP14",
+          "GP15"
+        ],
+        "description": "Twenty pins along this edge, GP0 to GP15 plus ground. The notched edges let you solder the Pico flat onto another board, or you can solder header pins for a breadboard.",
+        "tip": "All signal pins use 3.3 V. Never feed them 5 V."
+      },
+      {
+        "id": "hdr-b",
+        "name": "Pins 21–40",
+        "kind": "header-castellated",
+        "x": 1.37,
+        "y": 1.61,
+        "h": 0,
+        "slots": [
+          "VBUS",
+          "~VSYS",
+          "GND5",
+          "~3V3_EN",
+          "3V3",
+          "~VREF",
+          "GP28",
+          "GND6",
+          "GP27",
+          "GP26",
+          "~RUN",
+          "GP22",
+          "GND7",
+          "GP21",
+          "GP20",
+          "GP19",
+          "GP18",
+          "GND8",
+          "GP17",
+          "GP16"
+        ],
+        "description": "Power pins (VBUS, VSYS, 3V3), the analog inputs GP26 to GP28, and more GPIO pins.",
+        "tip": "VBUS is 5 V from USB. Do not connect it to a signal pin."
+      },
+      {
+        "id": "testpads",
+        "name": "Test points TP1–TP6",
+        "kind": "pads",
+        "bottom": true,
+        "x": 7,
+        "y": 6.5,
+        "w": 6,
+        "d": 4,
+        "h": 0.1,
+        "cols": 3,
+        "rows": 2,
+        "description": "Six gold pads on the underside: ground, the two USB data lines, two GPIOs and BOOTSEL. Factories use them to test boards; you can solder wires to them, for example to add an external BOOTSEL button.",
+        "tip": "Positions here are approximate: check the Pico datasheet before soldering."
+      }
+    ],
+    "restOn": "pcb"
+  },
+  "specs": {
+    "processor": "RP2350, dual-core Arm Cortex-M33 (or RISC-V)",
+    "clockMHz": 150,
+    "flashKB": 4096,
+    "ramKB": 520,
+    "wireless": "None (the Pico 2 W adds WiFi)",
+    "usb": "Micro-USB",
+    "powerIn": "USB 5 V, or 1.8–5.5 V on VSYS",
+    "sizeMm": "51 × 21",
+    "bestFor": "The newer, faster Pico: twice the memory, same pins and price",
+    "source": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+  },
+  "otherPins": {
+    "VSYS": {
+      "label": "System power in",
+      "kind": "power",
+      "description": "The main power input: 1.8 to 5.5 V, for example from two or three AA batteries. When USB is plugged in, it carries USB power minus a small diode drop.",
+      "tip": "To run from batteries, connect them to VSYS and GND."
+    },
+    "3V3_EN": {
+      "label": "3.3 V enable",
+      "kind": "control",
+      "description": "Pull it to GND to switch off the 3.3 V regulator, which turns off the whole board.",
+      "tip": "Leave it unconnected in normal use."
+    },
+    "VREF": {
+      "label": "ADC reference (ADC_VREF)",
+      "kind": "control",
+      "description": "The reference voltage for the analog inputs, a filtered 3.3 V. Normally unused.",
+      "tip": "Only connect a precise external reference here if you need very accurate readings."
+    },
+    "RUN": {
+      "label": "Run (reset)",
+      "kind": "control",
+      "description": "Pull it to GND to reset the RP2040. The Pico has no reset button: a button between RUN and GND adds one.",
+      "tip": "Hold BOOTSEL, tap a RUN button, and the Pico appears as a USB drive for new firmware."
+    }
+  },
+  "guide": {
+    "overview": "The second-generation Raspberry Pi Pico. It has the same size and the same pins as the Pico, so Pico projects and add-on boards still fit, but the new RP2350 chip is faster (150 MHz), has twice the memory and better security, and can even run its cores as RISC-V.",
+    "strengths": [
+      "Faster than the Pico, with 520 KB RAM and 4 MB flash",
+      "Same pinout and size as the Pico",
+      "Every GPIO can do PWM",
+      "Program it in MicroPython or C/C++ (Arduino-Pico core)"
+    ],
+    "tradeoffs": [
+      "3.3 V logic",
+      "Only three analog inputs on the header",
+      "No WiFi (choose the Pico 2 W for that)",
+      "Internal pull-downs are unreliable on inputs (erratum E9)"
+    ],
+    "safety": [
+      "3.3 V logic: never put a 5 V signal on a pin",
+      "Pins give at most about 12 mA each",
+      "VBUS is 5 V only when USB is connected",
+      "For buttons use INPUT_PULLUP, not INPUT_PULLDOWN (erratum E9)"
+    ],
+    "projects": [
+      {
+        "title": "Reaction game",
+        "text": "An LED, a button and a buzzer: test how fast you react.",
+        "parts": [
+          "led",
+          "button",
+          "buzzer"
+        ]
+      },
+      {
+        "title": "Weather logger",
+        "text": "Read a BME280 over I2C and print temperature, humidity and pressure.",
+        "parts": [
+          "bme280"
+        ]
+      },
+      {
+        "title": "Servo dial",
+        "text": "A knob sets the position of a servo pointer.",
+        "parts": [
+          "potentiometer",
+          "servo"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "Raspberry Pi Pico documentation",
+        "url": "https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html"
+      },
+      {
+        "label": "Pico 2 datasheet",
+        "url": "https://datasheets.raspberrypi.com/pico/pico-2-datasheet.pdf"
+      },
+      {
+        "label": "RP2350 datasheet",
+        "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf"
+      }
+    ]
+  }
+}

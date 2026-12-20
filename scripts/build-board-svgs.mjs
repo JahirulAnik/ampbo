@@ -14,11 +14,20 @@ export function kindOf(pin) {
   return 'gpio';
 }
 
+/** True for a light board colour (white Nucleo boards), which needs dark text. */
+export function isLight(hex) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+  if (!m) return false;
+  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160;
+}
+
 export function boardSvg(board) {
   const { width, height, body } = board.image;
+  const ink = isLight(body.color) ? '#1f2937' : '#fff';
   const out = [];
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(board.name)}">`);
-  out.push(`<rect class="board-body" x="${body.x}" y="${body.y}" width="${body.width}" height="${body.height}" rx="14" fill="${body.color || '#145c7a'}"/>`);
+  out.push(`<rect class="board-body" x="${body.x}" y="${body.y}" width="${body.width}" height="${body.height}" rx="14" fill="${body.color || '#145c7a'}"${isLight(body.color) ? ' stroke="#00000033"' : ''}/>`);
   const cx = body.x + body.width / 2;
   const cy = body.y + body.height / 2;
   // Narrow boards have no room between the label columns, so the name sits above the board and the MCU below.
@@ -29,10 +38,10 @@ export function boardSvg(board) {
     const kind = kindOf(pin);
     let text;
     const t = esc(pin.id);
-    if (pin.side === 'top') text = `<text x="${pin.x}" y="${pin.y + 13}" transform="rotate(90 ${pin.x} ${pin.y + 13})" font-size="10" fill="#fff" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
-    else if (pin.side === 'bottom') text = `<text x="${pin.x}" y="${pin.y - 13}" transform="rotate(-90 ${pin.x} ${pin.y - 13})" font-size="10" fill="#fff" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
-    else if (pin.side === 'left') text = `<text x="${pin.x + 13}" y="${pin.y}" font-size="10" fill="#fff" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
-    else text = `<text x="${pin.x - 13}" y="${pin.y}" text-anchor="end" font-size="10" fill="#fff" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
+    if (pin.side === 'top') text = `<text x="${pin.x}" y="${pin.y + 13}" transform="rotate(90 ${pin.x} ${pin.y + 13})" font-size="10" fill="${ink}" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
+    else if (pin.side === 'bottom') text = `<text x="${pin.x}" y="${pin.y - 13}" transform="rotate(-90 ${pin.x} ${pin.y - 13})" font-size="10" fill="${ink}" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
+    else if (pin.side === 'left') text = `<text x="${pin.x + 13}" y="${pin.y}" font-size="10" fill="${ink}" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
+    else text = `<text x="${pin.x - 13}" y="${pin.y}" text-anchor="end" font-size="10" fill="${ink}" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
     out.push(
       `<g id="pin-${esc(pin.id)}" data-pin="${esc(pin.id)}" data-kind="${kind}" class="pin" tabindex="0" role="button" aria-label="${esc(pin.label)}">` +
         `<title>${esc(pin.label)}</title>` +

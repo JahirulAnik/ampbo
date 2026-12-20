@@ -5,6 +5,7 @@ import { LED_HEX, compDef } from '../../circuit/library';
 import type { StudioPart } from '../../circuit/project';
 import type { PartResult } from '../../circuit/solver';
 import type { OledOp } from '../../sim/runtime';
+import { AdvancedGraphic } from './PartGraphics2';
 
 const BAND = ['#111', '#7b3f00', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#9e9e9e', '#fafafa'];
 
@@ -67,6 +68,10 @@ export interface Live {
   lcd?: { rows: string[]; backlight: boolean } | null;
   /** NeoPixel colours, 0xRRGGBB. */
   pixels?: number[] | null;
+  /** TM1637 digits or MAX7219 rows, then the brightness (0 = dark). */
+  bytes?: number[] | null;
+  /** Keypad: the key held down, as "row column" ("12"). */
+  held?: string | null;
 }
 
 export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): ReactNode {
@@ -616,7 +621,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
         </g>
       );
     default:
-      return <rect x={-20} y={-20} width={40} height={40} fill="#ccc" />;
+      return AdvancedGraphic({ part, live }) ?? <rect x={-20} y={-20} width={40} height={40} fill="#ccc" />;
   }
 }
 

@@ -6,7 +6,7 @@ import { bodyBox } from './layout';
 import { seatOnBreadboards } from './breadboard';
 
 /** Parts that need 5 V and stay on the 5V pin on 3.3 V boards. */
-const NEEDS_5V = new Set(['hcsr04', 'pir', 'gas', 'servo', 'relaymod', 'relay', 'motor', 'buzzer', 'neopixel', 'l298n', 'reg7805', 'battery']);
+const NEEDS_5V = new Set(['hcsr04', 'pir', 'gas', 'servo', 'relaymod', 'relay', 'motor', 'buzzer', 'neopixel', 'l298n', 'reg7805', 'battery', 'max7219', 'stepper', 'acs712', 'pump', 'ams1117', 'buck', 'levelshift']);
 
 export interface SwitchReport {
   project: StudioProject;

@@ -33,6 +33,8 @@ const BUILTIN: Record<string, { code: string; component: string; activeLow?: boo
   'wemos-d1-mini': { code: 'D4', component: 'led-d4', activeLow: true },
   'stm32-blue-pill': { code: 'PC13', component: 'led-pc13', activeLow: true },
   'esp32-s3-devkitc-1': { code: '48', component: 'rgb' },
+  'stm32-nucleo-f401re': { code: 'D13', component: 'ld2' },
+  'raspberry-pi-pico-2': { code: '25', component: 'led' },
 };
 
 const NODEMCU: Record<string, number> = { D0: 16, D1: 5, D2: 4, D3: 0, D4: 2, D5: 14, D6: 12, D7: 13, D8: 15, RX: 3, TX: 1, A0: 17 };
@@ -41,12 +43,18 @@ const NODEMCU: Record<string, number> = { D0: 16, D1: 5, D2: 4, D3: 0, D4: 2, D5
 function numberFor(board: Board, code: string, analogBase: number): number | null {
   if (/^\d+$/.test(code)) return parseInt(code, 10);
   if (/ESP8266/.test(board.mcu) && code in NODEMCU) return NODEMCU[code];
+  // Nucleo boards name their Arduino pins D0, D1 ... like the silkscreen
+  const d = /^D(\d+)$/.exec(code);
+  if (d) return parseInt(d[1], 10);
   const a = /^A(\d+)$/.exec(code);
   if (a) return analogBase + parseInt(a[1], 10);
-  const st = /^P([A-C])(\d+)$/.exec(code);
-  if (st) return (st[1].charCodeAt(0) - 65) * 16 + parseInt(st[2], 10);
+  const st = /^P([A-H])(\d+)$/.exec(code);
+  // STM32 port pins. Boards that also have D0, D1 ... count them from 200 so the two never clash.
+  if (st) return (hasDPins(board) ? 200 : 0) + (st[1].charCodeAt(0) - 65) * 16 + parseInt(st[2], 10);
   return null;
 }
+
+const hasDPins = (board: Board) => !/ESP8266/.test(board.mcu) && board.pins.some((p) => /^D\d+$/.test(p.code ?? ''));
 
 export function simProfile(board: Board): SimProfile {
   const avr = /^ATmega/i.test(board.mcu);
@@ -63,6 +71,7 @@ export function simProfile(board: Board): SimProfile {
     pinByNum.set(n, p.id);
     numByPin.set(p.id, n);
     if (!/^\d+$/.test(p.code)) constants[p.code] = n;
+    if (p.alias) constants[p.alias] = n;
     if (p.functions.includes('adc')) adcPins.add(p.id);
   }
   if (/ESP8266/.test(board.mcu)) Object.assign(constants, NODEMCU);

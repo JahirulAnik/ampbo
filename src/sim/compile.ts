@@ -19,6 +19,8 @@ interface Sym {
   js: string;
   t: CT;
   isConst: boolean;
+  /** Value of a const number known while compiling (const byte ROWS = 4;), for array sizes. */
+  cv?: number;
 }
 
 interface FuncSym {
@@ -39,8 +41,28 @@ const BOOL: CT = { k: 'bool' };
 const STR: CT = { k: 'str' };
 const VOID: CT = { k: 'void' };
 
-const SUPPORTED_INCLUDES = ['Arduino.h', 'Servo.h', 'ESP32Servo.h', 'Wire.h', 'DHT.h', 'DHT_U.h', 'Adafruit_Sensor.h', 'Adafruit_BME280.h', 'Adafruit_SSD1306.h', 'Adafruit_GFX.h', 'LiquidCrystal_I2C.h', 'Adafruit_NeoPixel.h', 'SPI.h', 'math.h', 'stdint.h', 'stdlib.h'];
-const OBJ_CLASSES = new Set(['Servo', 'DHT', 'Adafruit_BME280', 'Adafruit_SSD1306', 'LiquidCrystal_I2C', 'Adafruit_NeoPixel']);
+const SUPPORTED_INCLUDES = [
+  'Arduino.h', 'Servo.h', 'ESP32Servo.h', 'Wire.h', 'DHT.h', 'DHT_U.h', 'Adafruit_Sensor.h', 'Adafruit_BME280.h', 'Adafruit_SSD1306.h', 'Adafruit_GFX.h', 'LiquidCrystal_I2C.h', 'Adafruit_NeoPixel.h', 'SPI.h', 'math.h', 'stdint.h', 'stdlib.h',
+  'Keypad.h', 'Stepper.h', 'TM1637Display.h', 'LedControl.h', 'RTClib.h', 'HX711.h', 'OneWire.h', 'DallasTemperature.h', 'Adafruit_MPU6050.h', 'MPU6050_light.h',
+];
+export const LIBRARY_NAMES = 'Servo, Wire (I2C), DHT, Adafruit BME280, Adafruit SSD1306, LiquidCrystal_I2C, Adafruit NeoPixel, Keypad, Stepper, TM1637Display, LedControl, RTClib (DS3231), HX711, OneWire + DallasTemperature, Adafruit MPU6050 and MPU6050_light';
+const OBJ_CLASSES = new Set([
+  'Servo', 'DHT', 'Adafruit_BME280', 'Adafruit_SSD1306', 'LiquidCrystal_I2C', 'Adafruit_NeoPixel',
+  'Keypad', 'Stepper', 'TM1637Display', 'LedControl', 'RTC_DS3231', 'DateTime', 'HX711', 'OneWire', 'DallasTemperature', 'Adafruit_MPU6050', 'sensors_event_t', 'sensors_vec_t', 'MPU6050',
+]);
+/** Library calls that take time on a real board (a stepper moving, a sensor measuring): they let the clock run. */
+const BLOCKING: Record<string, string[]> = {
+  Stepper: ['step'],
+  Keypad: ['waitForKey'],
+  DallasTemperature: ['requestTemperatures', 'requestTemperaturesByIndex'],
+  HX711: ['read', 'read_average', 'get_value', 'get_units', 'tare', 'wait_ready'],
+  MPU6050: ['calcOffsets', 'calcGyroOffsets', 'calcAccOffsets'],
+};
+/** Fields of library structs (sensors_event_t from Adafruit_MPU6050). */
+const FIELDS: Record<string, Record<string, CT>> = {
+  sensors_event_t: { acceleration: { k: 'obj', cls: 'sensors_vec_t' }, gyro: { k: 'obj', cls: 'sensors_vec_t' }, temperature: { k: 'float' } },
+  sensors_vec_t: { x: { k: 'float' }, y: { k: 'float' }, z: { k: 'float' } },
+};
 const SERIALS = new Set(['Serial', 'Serial1', 'Serial2', 'Serial3']);
 const WIRES = new Set(['Wire', 'Wire1']);
 const BUDGET = 3000;
@@ -61,7 +83,7 @@ export function compileSketch(src: string, profile: SimProfile): Compiled {
   const { tokens, includes } = lex(src);
   for (const inc of includes) {
     if (!SUPPORTED_INCLUDES.includes(inc.name)) {
-      throw new SimError(`The library <${inc.name}> is not available in the simulator. It can run: Servo, Wire (I2C), DHT and Adafruit BME280.`, inc.line);
+      throw new SimError(`The library <${inc.name}> is not available in the simulator. It can run: ${LIBRARY_NAMES}.`, inc.line);
     }
   }
   const prog = parse(tokens);
@@ -283,7 +305,30 @@ class Compiler {
       if (base.k === 'void' && d.type.name !== 'auto') throw new SimError(`A variable cannot be void.`, it.line);
       let t: CT = base;
       let value: string;
-      if (it.size !== undefined) {
+      if (it.size !== undefined && it.size2 !== undefined) {
+        // two-dimensional array: char keys[4][4] = {{...}, ...}, or a list of texts: char days[7][12] = {"Sunday", ...}
+        const rows = it.size ? this.constValue(it.size) : null;
+        const cols = this.constValue(it.size2);
+        if (cols === null || (it.size && rows === null)) throw new SimError('The sizes of an array must be constant numbers.', it.line);
+        const list = it.init ? (it.init.k === 'list' ? it.init.items : null) : [];
+        if (!list) throw new SimError('A two-dimensional array is filled with lists in braces, like {{1, 2}, {3, 4}}.', it.line);
+        const n = rows ?? list.length;
+        if (list.length > n) throw new SimError(`Too many rows: the array has room for ${n}.`, it.line);
+        if ((base.k === 'char' || base.k === 'str') && list.length && list.every((x) => x.k === 'str')) {
+          t = { k: 'arr', of: STR, len: n };
+          value = `rt.arr(${n}, [${list.map((x) => JSON.stringify((x as { value: string }).value)).join(', ')}], "")`;
+        } else {
+          const fill = base.k === 'str' ? '""' : '0';
+          const rowCode = list.map((r) => {
+            if (r.k !== 'list') throw new SimError('Each row of a two-dimensional array is a list in braces, like {1, 2, 3}.', it.line);
+            if (r.items.length > cols) throw new SimError(`Too many values in a row: each row has room for ${cols}.`, it.line);
+            return `rt.arr(${cols}, [${r.items.map((x) => this.coerce(this.ex(x), base, it.line, 'array value')).join(', ')}], ${fill})`;
+          });
+          while (rowCode.length < n) rowCode.push(`rt.arr(${cols}, [], ${fill})`);
+          t = { k: 'arr', of: { k: 'arr', of: base, len: cols }, len: n };
+          value = `[${rowCode.join(', ')}]`;
+        }
+      } else if (it.size !== undefined) {
         // array
         let len: number | null = null;
         if (it.size) {
@@ -309,8 +354,9 @@ class Compiler {
         const fill = base.k === 'str' ? '""' : base.k === 'obj' ? 'null' : '0';
         value = base.k === 'obj' ? `Array.from({ length: ${len} }, () => rt.make(${JSON.stringify(base.cls)}, []))` : `rt.arr(${len}, [${items.join(', ')}], ${fill})`;
       } else if (base.k === 'obj') {
-        const args = (it.ctorArgs ?? []).map((a) => this.ex(a).c);
-        value = `rt.make(${JSON.stringify(base.cls)}, [${args.join(', ')}])`;
+        // LedControl lc = LedControl(12, 11, 10, 1);  DateTime now = rtc.now();
+        if (it.init) value = this.coerce(this.ex(it.init), base, it.line);
+        else value = `rt.make(${JSON.stringify(base.cls)}, [${(it.ctorArgs ?? []).map((a) => this.ctorArg(a)).join(', ')}])`;
       } else if (it.init) {
         if (it.init.k === 'list') throw new SimError('Braces { } are only for arrays.', it.line);
         const o = this.ex(it.init);
@@ -329,6 +375,10 @@ class Compiler {
         continue;
       }
       const sym = this.declare(it.name, t, d.isConst, it.line, global);
+      if (d.isConst && it.init && it.size === undefined && (t.k === 'int' || t.k === 'char')) {
+        const cv = this.constValue(it.init);
+        if (cv !== null) sym.cv = cv;
+      }
       if (global) {
         decls.push(`let ${sym.js};`);
         inits.push(`rt.line = ${it.line}; ${sym.js} = ${value};`);
@@ -342,7 +392,10 @@ class Compiler {
   /** Value of a constant expression (array sizes), or null. */
   constValue(e: Expr): number | null {
     if (e.k === 'num') return e.value;
+    if (e.k === 'char') return e.value;
     if (e.k === 'id') {
+      const sym = this.lookup(e.name);
+      if (sym) return sym.cv ?? null;
       if (this.p.constants[e.name] !== undefined) return this.p.constants[e.name];
       return null;
     }
@@ -479,6 +532,10 @@ class Compiler {
         return { c: String(this.sizeOf(e)), t: INT(this.p.intBits, false) };
       case 'unary': {
         const a = this.ex(e.arg);
+        if (e.op === '&') {
+          if (a.t.k === 'obj') return a;
+          throw new SimError('Pointers ("&") are not supported in the simulator; only library objects can be passed like this.', e.line);
+        }
         if (!isNum(a.t)) throw new SimError(`"${e.op}" needs a number.`, e.line);
         if (e.op === '!') return { c: `((${a.c}) ? 0 : 1)`, t: BOOL };
         if (e.op === '~') return { c: `(~(${a.c}))`, t: this.arith(a.t, a.t) };
@@ -508,8 +565,12 @@ class Compiler {
         if (!isNum(i.t)) throw new SimError('An array index must be a number.', e.line);
         return { c: `${arr.c}[rt.idx(${arr.c}, ${i.c})]`, t: arr.t.of };
       }
-      case 'member':
+      case 'member': {
+        const o = this.ex(e.obj);
+        const ft = o.t.k === 'obj' ? FIELDS[o.t.cls]?.[e.prop] : undefined;
+        if (ft) return { c: `rt.field(${o.c}, '${e.prop}')`, t: ft };
         throw new SimError(`".${e.prop}" needs brackets: write .${e.prop}( ).`, e.line);
+      }
       case 'call':
         return this.call(e);
     }
@@ -519,6 +580,13 @@ class Compiler {
     const s = this.lookup(name);
     if (s) return { c: s.js, t: s.t };
     if (name in CONSTS) return { c: String(CONSTS[name][0]), t: CONSTS[name][1] };
+    if (name === '__DATE__' || name === '__TIME__') {
+      // the moment the sketch was compiled, as the C compiler writes it: "Dec 20 2026" and "14:05:09"
+      const d = new Date();
+      const two = (n: number) => String(n).padStart(2, '0');
+      const text = name === '__DATE__' ? `${d.toLocaleString('en-US', { month: 'short' })} ${String(d.getDate()).padStart(2, ' ')} ${d.getFullYear()}` : `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+      return { c: JSON.stringify(text), t: STR };
+    }
     if (this.p.constants[name] !== undefined) return { c: String(this.p.constants[name]), t: INT(this.p.intBits) };
     if (/^A\d+$/.test(name) || /^D\d+$/.test(name) || /^P[A-C]\d+$/.test(name) || /^GP\d+$/.test(name)) {
       throw new SimError(`Pin ${name} does not exist on the ${this.p.board.name}.`, line);
@@ -653,6 +721,30 @@ class Compiler {
     return e.args.map((a) => this.ex(a));
   }
 
+  /** A constructor argument. Wire stands for the I2C bus (MPU6050 mpu(Wire);). */
+  ctorArg(a: Expr): string {
+    if (a.k === 'id' && WIRES.has(a.name) && !this.lookup(a.name)) return '0';
+    return this.ex(a).c;
+  }
+
+  /** What a library method returns, where it differs from the shared table. */
+  classRet(cls: string, m: string): CT | undefined {
+    const U8 = INT(8, false);
+    const table: Record<string, Record<string, CT>> = {
+      Keypad: { getKey: { k: 'char' }, waitForKey: { k: 'char' }, isPressed: BOOL, getState: INT(16), keyStateChanged: BOOL, numKeys: U8 },
+      Stepper: { version: INT(16) },
+      TM1637Display: { encodeDigit: U8 },
+      LedControl: { getDeviceCount: INT(16) },
+      RTC_DS3231: { begin: BOOL, now: { k: 'obj', cls: 'DateTime' }, lostPower: BOOL, getTemperature: FLOAT },
+      DateTime: { year: INT(16, false), month: U8, day: U8, hour: U8, minute: U8, second: U8, dayOfTheWeek: U8, unixtime: INT(32, false), secondstime: INT(32, false), twelveHour: U8, isPM: U8 },
+      HX711: { read: INT(32), read_average: INT(32), get_value: FLOAT, get_units: FLOAT, is_ready: BOOL, get_scale: FLOAT, get_offset: INT(32), get_gain: U8 },
+      DallasTemperature: { getTempCByIndex: FLOAT, getTempFByIndex: FLOAT, getDeviceCount: U8, isConversionComplete: BOOL, getResolution: U8 },
+      Adafruit_MPU6050: { begin: BOOL, getEvent: BOOL, getAccelerometerRange: U8, getGyroRange: U8 },
+      MPU6050: { begin: U8, getAngleX: FLOAT, getAngleY: FLOAT, getAngleZ: FLOAT, getAccX: FLOAT, getAccY: FLOAT, getAccZ: FLOAT, getGyroX: FLOAT, getGyroY: FLOAT, getGyroZ: FLOAT, getTemp: FLOAT, getAccAngleX: FLOAT, getAccAngleY: FLOAT },
+    };
+    return table[cls]?.[m];
+  }
+
   num(o: Out, line: number, name: string): string {
     if (!isNum(o.t)) throw new SimError(`${name}() needs a number here, not ${typeName(o.t)}.`, line);
     return o.c;
@@ -673,6 +765,8 @@ class Compiler {
     if (this.lookup(name)) throw new SimError(`"${name}" is a variable, not a function.`, line);
 
     const N = (o: Out) => this.num(o, line, name);
+    // Keypad(...), LedControl(...), DateTime(...): a new library object
+    if (OBJ_CLASSES.has(name)) return { c: `rt.make(${JSON.stringify(name)}, [${e.args.map((a) => this.ctorArg(a)).join(', ')}])`, t: { k: 'obj', cls: name } };
     // function-style casts
     const castTo: Record<string, CT> = { int: INT(this.p.intBits), long: INT(32), byte: INT(8, false), word: INT(16, false), char: { k: 'char' }, float: FLOAT, double: FLOAT, bool: BOOL, boolean: BOOL };
     if (castTo[name]) {
@@ -688,6 +782,15 @@ class Compiler {
       }
       case 'F':
         return this.args(e, 1, 1, name)[0];
+      case 'makeKeymap': {
+        const [a] = this.args(e, 1, 1, name);
+        if (a.t.k !== 'arr') throw new SimError('makeKeymap() takes the array of keys.', line);
+        return a;
+      }
+      case 'shiftOut': {
+        const a = this.args(e, 4, 4, name);
+        return { c: `rt.shiftOut(${a.map(N).join(', ')})`, t: VOID };
+      }
       case 'pinMode': {
         const [p, m] = this.args(e, 2, 2, name);
         return { c: `rt.pinMode(${N(p)}, ${N(m)})`, t: VOID };
@@ -801,7 +904,6 @@ class Compiler {
       }
       case 'attachInterrupt':
       case 'detachInterrupt':
-      case 'shiftOut':
       case 'shiftIn':
         throw new SimError(`${name}() is not supported in the simulator yet.`, line);
       case 'setup':
@@ -837,8 +939,11 @@ class Compiler {
     }
     if (obj.t.k === 'obj') {
       const ret: Record<string, CT> = { read: INT(this.p.intBits), attached: BOOL, attach: INT(8, false), begin: BOOL, readTemperature: FLOAT, readHumidity: FLOAT, readPressure: FLOAT, readAltitude: FLOAT, computeHeatIndex: FLOAT, width: INT(16), height: INT(16), Color: INT(32, false), ColorHSV: INT(32, false), getPixelColor: INT(32, false), numPixels: INT(16, false) };
+      const cls = obj.t.cls;
+      const t = cls === 'DHT' && m === 'begin' ? VOID : (this.classRet(cls, m) ?? ret[m] ?? VOID);
       const otags = e.args.map((a) => `'${tag(this.ex(a).t)}'`);
-      return { c: `rt.obj(${obj.c}, '${m}', [${args.join(', ')}], [${otags.join(', ')}])`, t: obj.t.cls === 'DHT' && m === 'begin' ? VOID : (ret[m] ?? VOID) };
+      if (BLOCKING[cls]?.includes(m)) return { c: `(yield* rt.objWait(${obj.c}, '${m}', [${args.join(', ')}]))`, t };
+      return { c: `rt.obj(${obj.c}, '${m}', [${args.join(', ')}], [${otags.join(', ')}])`, t };
     }
     throw new SimError(`.${m}() cannot be used on a ${typeName(obj.t)}.`, line);
   }
@@ -868,6 +973,37 @@ const CONSTS: Record<string, [number, CT]> = {
   SSD1306_INVERSE: [2, INT(16)],
   WHITE: [1, INT(16)],
   BLACK: [0, INT(16)],
+  MSBFIRST: [1, INT(16)],
+  LSBFIRST: [0, INT(16)],
+  NO_KEY: [0, { k: 'char' }],
+  SEG_A: [1, INT(16)],
+  SEG_B: [2, INT(16)],
+  SEG_C: [4, INT(16)],
+  SEG_D: [8, INT(16)],
+  SEG_E: [16, INT(16)],
+  SEG_F: [32, INT(16)],
+  SEG_G: [64, INT(16)],
+  SEG_DP: [128, INT(16)],
+  MPU6050_RANGE_2_G: [0, INT(16)],
+  MPU6050_RANGE_4_G: [1, INT(16)],
+  MPU6050_RANGE_8_G: [2, INT(16)],
+  MPU6050_RANGE_16_G: [3, INT(16)],
+  MPU6050_RANGE_250_DEG: [0, INT(16)],
+  MPU6050_RANGE_500_DEG: [1, INT(16)],
+  MPU6050_RANGE_1000_DEG: [2, INT(16)],
+  MPU6050_RANGE_2000_DEG: [3, INT(16)],
+  MPU6050_BAND_260_HZ: [0, INT(16)],
+  MPU6050_BAND_184_HZ: [1, INT(16)],
+  MPU6050_BAND_94_HZ: [2, INT(16)],
+  MPU6050_BAND_44_HZ: [3, INT(16)],
+  MPU6050_BAND_21_HZ: [4, INT(16)],
+  MPU6050_BAND_10_HZ: [5, INT(16)],
+  MPU6050_BAND_5_HZ: [6, INT(16)],
+  DEVICE_DISCONNECTED_C: [-127, INT(16)],
+  RELEASED: [3, INT(16)],
+  PRESSED: [1, INT(16)],
+  HOLD: [2, INT(16)],
+  IDLE: [0, INT(16)],
   PI: [Math.PI, FLOAT],
   HALF_PI: [Math.PI / 2, FLOAT],
   TWO_PI: [Math.PI * 2, FLOAT],
@@ -878,6 +1014,7 @@ const CONSTS: Record<string, [number, CT]> = {
 const BUILTIN_NAMES = new Set([
   'pinMode', 'digitalWrite', 'digitalRead', 'analogRead', 'analogWrite', 'delay', 'delayMicroseconds', 'millis', 'micros', 'map', 'constrain', 'min', 'max', 'abs', 'sq', 'sqrt', 'pow',
   'sin', 'cos', 'tan', 'random', 'randomSeed', 'tone', 'noTone', 'isnan', 'round', 'floor', 'ceil', 'String', 'bitRead', 'Serial',
+  'F', 'makeKeymap', 'shiftOut',
 ]);
 
 function lev(a: string, b: string): number {

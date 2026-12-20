@@ -30,6 +30,8 @@ export interface DeclItem {
   name: string;
   /** Array: size expression, or null for "[]". Undefined when not an array. */
   size?: Expr | null;
+  /** Second size of a two-dimensional array, like char keys[4][4]. */
+  size2?: Expr;
   init?: Expr;
   ctorArgs?: Expr[];
   line: number;
@@ -72,6 +74,8 @@ const BASE_TYPES = new Set([
   'void', 'int', 'long', 'short', 'char', 'byte', 'word', 'bool', 'boolean', 'float', 'double', 'String', 'size_t', 'auto',
   'uint8_t', 'int8_t', 'uint16_t', 'int16_t', 'uint32_t', 'int32_t', 'uint64_t', 'int64_t',
   'Servo', 'DHT', 'Adafruit_BME280', 'Adafruit_SSD1306', 'LiquidCrystal_I2C', 'Adafruit_NeoPixel',
+  'Keypad', 'Stepper', 'TM1637Display', 'LedControl', 'RTC_DS3231', 'DateTime', 'HX711', 'OneWire', 'DallasTemperature',
+  'Adafruit_MPU6050', 'sensors_event_t', 'MPU6050',
 ]);
 const MODIFIERS = new Set(['const', 'static', 'volatile', 'unsigned', 'signed', 'long', 'short', 'inline']);
 
@@ -248,6 +252,11 @@ export function parse(tokens: Token[]): Program {
       next();
       return { k: 'num', value: 0, float: false, line: t.line };
     }
+    // &object passes a library object to another one, like DallasTemperature sensors(&oneWire);
+    if (t.kind === 'op' && t.text === '&' && peek(1).kind === 'id') {
+      next();
+      return { k: 'unary', op: '&', arg: unary(), line: t.line };
+    }
     if (t.kind === 'op' && (t.text === '&' || t.text === '*')) throw new SimError(`Pointers ("${t.text}") are not supported in the simulator.`, t.line);
     return postfix();
   };
@@ -307,7 +316,13 @@ export function parse(tokens: Token[]): Program {
         next();
         item.size = is(']') ? null : expr();
         expect(']');
-        if (is('[')) throw new SimError('Arrays with two dimensions are not supported in the simulator.', name.line);
+        if (is('[')) {
+          next();
+          if (is(']')) throw new SimError('Give the second size of a two-dimensional array, like [4][4].', name.line);
+          item.size2 = expr();
+          expect(']');
+          if (is('[')) throw new SimError('Arrays with three or more dimensions are not supported in the simulator.', name.line);
+        }
       }
       if (is('=')) {
         next();

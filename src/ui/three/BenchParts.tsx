@@ -14,6 +14,7 @@ import type { OledOp } from '../../sim/runtime';
 import { slotPos } from './slots';
 import { BB_H, BB_HOLES, BB_HOLE_BY_ID, BB_RAILS, BB_W } from '../../circuit/breadboardLayout';
 import { plugs } from '../../circuit/breadboard';
+import { AdvancedBody } from './advancedBodies';
 
 export interface BenchState {
   project: StudioProject;
@@ -23,6 +24,8 @@ export interface BenchState {
   oleds: Record<string, OledOp[] | null | undefined>;
   lcds?: Record<string, { rows: string[]; backlight: boolean } | null | undefined>;
   pixels?: Record<string, number[] | null | undefined>;
+  /** TM1637 digits and MAX7219 rows, by part id. */
+  bytes?: Record<string, number[] | null | undefined>;
   onPress: (id: string, down: boolean) => void;
   /** Editing in 3D (Edit mode): drag parts, and click two terminals to add a wire. Null in Use mode. */
   edit?: BenchEdit | null;
@@ -408,7 +411,9 @@ const METAL = new THREE.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.3,
 const GOLD = new THREE.MeshStandardMaterial({ color: '#d4a537', roughness: 0.3, metalness: 0.9 });
 const WHITE = new THREE.MeshStandardMaterial({ color: '#f1f1ee', roughness: 0.5 });
 /** Parts whose body stands right above their legs (side-view drawings in 2D). */
-const OVER_LEGS = new Set(['led', 'rgbled', 'capacitor', 'npn', 'pnp', 'nmos', 'pot', 'buzzer', 'ldr', 'ntc', 'tmp36', 'dht22', 'switch', 'tilt', 'reg7805']);
+const OVER_LEGS = new Set(['led', 'rgbled', 'capacitor', 'npn', 'pnp', 'nmos', 'pot', 'buzzer', 'ldr', 'ntc', 'tmp36', 'dht22', 'switch', 'tilt', 'reg7805', 'ams1117']);
+/** Parts on a small blue board with gold header pins. */
+const MODULES = new Set(['oled', 'hcsr04', 'lcd1602', 'joystick', 'touch', 'pir', 'irobstacle', 'sound', 'gas', 'flame', 'l298n', 'encoder', 'mpu6050', 'ds3231', 'tm1637', 'max7219', 'hall', 'acs712', 'levelshift', 'buck']);
 const LEAD = new THREE.MeshStandardMaterial({ color: '#b9bec4', roughness: 0.35, metalness: 0.85 });
 
 function Part3D({ board, part, desk, bench, plugged, selected, onDown }: { board: Board; part: StudioPart; desk: number; bench: BenchState; plugged: boolean; selected: boolean; onDown?: (e: ThreeEvent<PointerEvent>) => void }) {
@@ -417,7 +422,7 @@ function Part3D({ board, part, desk, bench, plugged, selected, onDown }: { board
   const w = def.w / PX_PER_MM;
   const d = def.h / PX_PER_MM;
   const r = bench.result.parts[part.id] ?? {};
-  const interactive = !onDown && (part.type === 'button' || part.type === 'btnmod');
+  const interactive = !onDown && (part.type === 'button' || part.type === 'btnmod' || part.type === 'encoder');
   const down = bench.pressed.has(part.id);
   const press = interactive
     ? {
@@ -430,7 +435,7 @@ function Part3D({ board, part, desk, bench, plugged, selected, onDown }: { board
         onPointerOut: () => (document.body.style.cursor = ''),
       }
     : {};
-  const module = part.type.endsWith('mod') || ['oled', 'hcsr04', 'lcd1602', 'joystick', 'touch', 'pir', 'irobstacle', 'sound', 'gas', 'flame', 'l298n'].includes(part.type);
+  const module = part.type.endsWith('mod') || MODULES.has(part.type);
   const H = 1.6;
   // where the body starts above the desk (or the breadboard), so legs reach it instead of leaving a gap
   const bodyY = module ? 4.2 : plugged ? 3 : 0.2;
@@ -468,7 +473,9 @@ function Part3D({ board, part, desk, bench, plugged, selected, onDown }: { board
         <RoundedBox args={[w, H, d]} radius={0.3} position={[0, 3.4, 0]} material={PCB_BLUE} castShadow receiveShadow />
       )}
       <group position={[lx, bodyY, lz]} {...press}>
-        <Body part={part} r={r} w={w} d={d} down={down} angle={bench.angles[part.id]} oled={bench.oleds[part.id]} lcd={bench.lcds?.[part.id]} pixels={bench.pixels?.[part.id]} />
+        {AdvancedBody({ part, r, w, d, angle: bench.angles[part.id], bytes: bench.bytes?.[part.id], pressed: bench.pressed, onKey: onDown ? undefined : (key, isDown) => bench.onPress(`${part.id}:${key}`, isDown) }) ?? (
+          <Body part={part} r={r} w={w} d={d} down={down} angle={bench.angles[part.id]} oled={bench.oleds[part.id]} lcd={bench.lcds?.[part.id]} pixels={bench.pixels?.[part.id]} />
+        )}
       </group>
     </group>
   );

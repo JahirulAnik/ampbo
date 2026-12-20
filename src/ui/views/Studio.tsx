@@ -516,9 +516,10 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     raf.current = requestAnimationFrame(frame);
   };
 
+  // A quick click lasts until the running code has seen it (the engine keeps it down for a moment of sketch time).
   const press = (id: string, down: boolean) => {
-    if (down) eng.pressed.add(id);
-    else eng.pressed.delete(id);
+    if (down) eng.press(id);
+    else eng.release(id);
     if (!running) {
       eng.result = eng.solve();
       setTick((t) => t + 1);
@@ -528,7 +529,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   useEffect(() => {
     const up = () => {
       if (eng.pressed.size) {
-        eng.pressed.clear();
+        eng.releaseAll();
         if (!running) eng.result = eng.solve();
         setTick((t) => t + 1);
       }
@@ -543,8 +544,11 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const oleds: Record<string, ReturnType<typeof eng.oledScreen>> = {};
   const lcds: Record<string, ReturnType<typeof eng.lcdScreen>> = {};
   const pixels: Record<string, ReturnType<typeof eng.pixelColors>> = {};
+  const bytes: Record<string, number[] | null> = {};
   for (const p of project.parts) {
     if (p.type === 'servo') angles[p.id] = eng.servoAngle(p.id);
+    if (p.type === 'stepper') angles[p.id] = eng.stepperAngle(p.id);
+    if (p.type === 'tm1637' || p.type === 'max7219') bytes[p.id] = eng.displayBytes(p.id);
     if (p.type === 'oled') oleds[p.id] = eng.oledScreen(p.id);
     if (p.type === 'lcd1602') lcds[p.id] = eng.lcdScreen(p.id);
     if (p.type === 'neopixel') pixels[p.id] = eng.pixelColors(p.id);
@@ -711,6 +715,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             oleds={oleds}
             lcds={lcds}
             pixels={pixels}
+            bytes={bytes}
             builtin={eng.builtinLevel()}
             running={running}
             mode={mode}
@@ -1015,7 +1020,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                   if (mode === 'edit' && !placing && s?.kind === 'pin') terminal3d({ pin: s.id });
                 }}
                 compact
-                bench={{ project, result: eng.result, pressed: eng.pressed, angles, oleds, lcds, pixels, onPress: press, edit: edit3d, dragging: dragging3d, setPicker: setPicker3d }}
+                bench={{ project, result: eng.result, pressed: eng.pressed, angles, oleds, lcds, pixels, bytes, onPress: press, edit: edit3d, dragging: dragging3d, setPicker: setPicker3d }}
                 live={running ? live3d() : null}
                 panMode={pan3d}
               />

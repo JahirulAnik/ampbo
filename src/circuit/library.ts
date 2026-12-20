@@ -1,9 +1,10 @@
 import { MORE_PARTS } from './library2';
+import { ADVANCED_PARTS } from './library3';
 import { BB_H, BB_HOLES, BB_W } from './breadboardLayout';
 // Parts for the Project Studio: what each one is, where its terminals are, its settings,
 // and which electrical model the simulator uses. Drawings live in the UI (ui/studio/PartGraphics).
 
-export type Category = 'Easy modules' | 'Basics' | 'Lights' | 'Displays' | 'Switches & inputs' | 'Transistors' | 'Motion & sound' | 'Power' | 'Sensors';
+export type Category = 'Easy modules' | 'Basics' | 'Lights' | 'Displays' | 'Switches & inputs' | 'Transistors' | 'Motion & sound' | 'Power' | 'Sensors' | 'Chips & modules';
 
 export interface PropDef {
   key: string;
@@ -149,7 +150,7 @@ const BASE_PARTS: CompDef[] = [
     description: 'Stores a little charge and smooths the supply. In this simulator it blocks steady (DC) current.',
     tip: 'Electrolytic capacitors have a + leg: never connect them backwards.',
     terminals: [{ id: 'p', label: '+ (long leg)', x: -6, y: 30 }, { id: 'n', label: '− (stripe)', x: 6, y: 30 }],
-    props: [{ key: 'uf', label: 'Capacitance', kind: 'choice', value: 100, choices: [1, 10, 47, 100, 470, 1000].map((v) => ({ value: v, label: `${v} µF` })) }],
+    props: [{ key: 'uf', label: 'Capacitance', kind: 'choice', value: 100, choices: [0.1, 1, 10, 47, 100, 470, 1000].map((v) => ({ value: v, label: v < 1 ? '100 nF (0.1 µF, ceramic)' : `${v} µF` })) }],
   },
   // ---------------- Lights
   {
@@ -257,7 +258,7 @@ const BASE_PARTS: CompDef[] = [
     description: 'A separate power source. Connect its − to the board\'s GND when it powers parts that the board controls.',
     tip: 'A 9 V battery cannot give much current: use AA packs for motors.',
     terminals: [{ id: 'p', label: '+', x: -10, y: -45 }, { id: 'n', label: '−', x: 10, y: -45 }],
-    props: [{ key: 'volts', label: 'Battery', kind: 'choice', value: 6, choices: [{ value: 3, label: '3 V (2 × AA)' }, { value: 4.5, label: '4.5 V (3 × AA)' }, { value: 6, label: '6 V (4 × AA)' }, { value: 9, label: '9 V block' }, { value: 12, label: '12 V pack' }] }],
+    props: [{ key: 'volts', label: 'Battery', kind: 'choice', value: 6, choices: [{ value: 3, label: '3 V (2 × AA)' }, { value: 4.5, label: '4.5 V (3 × AA)' }, { value: 6, label: '6 V (4 × AA)' }, { value: 9, label: '9 V block' }, { value: 12, label: '12 V pack' }, { value: 3.7, label: '3.7 V Li-ion (18650)' }, { value: 7.4, label: '7.4 V Li-ion (2 × 18650)' }] }],
   },
   // ---------------- Sensors
   {
@@ -282,9 +283,9 @@ const BASE_PARTS: CompDef[] = [
   },
 ];
 
-export const LIBRARY: CompDef[] = [...BASE_PARTS, ...MORE_PARTS];
+export const LIBRARY: CompDef[] = [...BASE_PARTS, ...MORE_PARTS, ...ADVANCED_PARTS];
 
-export const CATEGORIES: Category[] = ['Easy modules', 'Basics', 'Lights', 'Displays', 'Switches & inputs', 'Sensors', 'Motion & sound', 'Transistors', 'Power'];
+export const CATEGORIES: Category[] = ['Easy modules', 'Basics', 'Lights', 'Displays', 'Switches & inputs', 'Sensors', 'Motion & sound', 'Transistors', 'Chips & modules', 'Power'];
 
 export const compDef = (type: string): CompDef => {
   const d = LIBRARY.find((x) => x.type === type);

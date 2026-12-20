@@ -6,6 +6,8 @@ export interface Pin {
   id: string;
   label: string;
   code?: string;
+  /** A second name for the pin in code (PA5 for D13 on a Nucleo). */
+  alias?: string;
   x: number;
   y: number;
   side: 'top' | 'bottom' | 'left' | 'right';

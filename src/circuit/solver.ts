@@ -37,6 +37,10 @@ export interface SolveInput {
   relaysOn: Set<string>;
   /** Previous node voltages by node key, to start from (faster, smoother). */
   guess?: Map<string, number>;
+  /** Rotary encoders: how far each has turned, in quarter clicks (CLK and DT follow from it). */
+  phases?: Map<string, number>;
+  /** 74HC595 outputs: bits 0–7 for Q0–Q7, bit 8 for Q7'; -1 while OE switches the outputs off. */
+  latches?: Map<string, number>;
 }
 
 export interface PartResult {
@@ -53,7 +57,7 @@ export interface PartResult {
   ib?: number;
   power?: number;
   overcurrent?: boolean;
-  /** 7-segment display: brightness of segments a–g and dp. */
+  /** 7-segment display: brightness of segments a–g and dp. Stepper driver: coils A–D on (1) or off (0). */
   segs?: number[];
 }
 
@@ -404,6 +408,120 @@ export function solve(input: SolveInput): SolveResult {
         R(t(id, 'sda'), t(id, 'vcc'), 10000);
         R(t(id, 'scl'), t(id, 'vcc'), 10000);
         break;
+      // ---------- parts for bigger projects (library3) ----------
+      case 'keypad':
+        // a held key joins its row wire to its column wire
+        for (const k of pressed) {
+          const m = k.startsWith(`${id}:`) ? /^(\d)(\d)$/.exec(k.slice(id.length + 1)) : null;
+          if (m) R(t(id, `r${Number(m[1]) + 1}`), t(id, `c${Number(m[2]) + 1}`), CLOSED, `${id}:${m[1]}${m[2]}`);
+        }
+        break;
+      case 'encoder': {
+        const ph = input.phases?.get(id) ?? Math.round(Number(P.pos)) * 4;
+        const q = ((ph % 4) + 4) % 4;
+        // 10 kΩ pull-ups on the module; the contacts pull CLK, then DT, to GND during a click
+        R(t(id, 'clk'), t(id, 'vcc'), 10000);
+        R(t(id, 'dt'), t(id, 'vcc'), 10000);
+        R(t(id, 'clk'), t(id, 'gnd'), q === 1 || q === 2 ? CLOSED : OPEN, `${id}:a`);
+        R(t(id, 'dt'), t(id, 'gnd'), q === 2 || q === 3 ? CLOSED : OPEN, `${id}:b`);
+        R(t(id, 'sw'), t(id, 'gnd'), pressed.has(id) ? CLOSED : OPEN, id);
+        break;
+      }
+      case 'mpu6050': {
+        R(t(id, 'vcc'), t(id, 'gnd'), 1200, id);
+        // the GY-521 has its own 3.3 V regulator; its I2C pull-ups go to that, not to VCC
+        const reg = node(`${id}#3v3`);
+        const rv = state(id, 'reg');
+        if (rv) S(reg, 0, Number(rv), 5, `${id}:reg`);
+        R(reg, t(id, 'gnd'), 1e6);
+        R(t(id, 'sda'), reg, 2200);
+        R(t(id, 'scl'), reg, 2200);
+        R(t(id, 'ad0'), t(id, 'gnd'), 4700);
+        break;
+      }
+      case 'ds3231':
+        R(t(id, 'vcc'), t(id, 'gnd'), 3300, id);
+        for (const term of ['sda', 'scl', 'sqw', 'k32']) R(t(id, term), t(id, 'vcc'), 4700);
+        break;
+      case 'tm1637':
+        R(t(id, 'vcc'), t(id, 'gnd'), 400, id);
+        R(t(id, 'clk'), t(id, 'vcc'), 10000);
+        R(t(id, 'dio'), t(id, 'vcc'), 10000);
+        break;
+      case 'max7219':
+        R(t(id, 'vcc'), t(id, 'gnd'), 330, id);
+        break;
+      case 'hc595': {
+        R(t(id, 'vcc'), t(id, 'gnd'), 1e5, id);
+        const latch = input.latches?.get(id) ?? 0;
+        if (latch >= 0) {
+          // push-pull outputs: each joins its pin to VCC (1) or GND (0) through about 50 Ω
+          const outs = ['q0', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q7s'];
+          outs.forEach((q, k) => R(t(id, q), (latch >> k) & 1 ? t(id, 'vcc') : t(id, 'gnd'), 50, `${id}:${q}`));
+        }
+        break;
+      }
+      case 'levelshift':
+        R(t(id, 'gnd'), t(id, 'gnd2'), CLOSED);
+        for (const k of [1, 2, 3, 4]) {
+          const lv = t(id, `lv${k}`);
+          const hv = t(id, `hv${k}`);
+          R(lv, t(id, 'lv'), 10000);
+          R(hv, t(id, 'hv'), 10000);
+          // BSS138: gate on LV, source on the LV pin, drain on the HV pin, with its body diode
+          elems.push({ k: 'M', d: hv, g: t(id, 'lv'), s: lv, vth: 1.4, kp: 3, tag: `${id}:${k}` });
+          D(lv, hv, 0.7, 1.5, `${id}:body${k}`);
+        }
+        break;
+      case 'hx711':
+        R(t(id, 'vcc'), t(id, 'gnd'), 3300, id);
+        break;
+      case 'ds18b20':
+        R(t(id, 'vcc'), t(id, 'gnd'), 1e5, id);
+        R(t(id, 'dq'), t(id, 'vcc'), 4700);
+        break;
+      case 'hall': {
+        R(t(id, 'vcc'), t(id, 'gnd'), 2000, id);
+        R(t(id, 'out'), t(id, 'gnd'), P.magnet === 'yes' ? 100 : OPEN);
+        R(t(id, 'out'), t(id, 'vcc'), 10000);
+        break;
+      }
+      case 'water':
+        R(t(id, 'vcc'), t(id, 'gnd'), 5000, id);
+        divider(t(id, 'gnd'), t(id, 'ao'), t(id, 'vcc'), 0.02 + 0.62 * Number(P.level), 10000);
+        break;
+      case 'acs712': {
+        R(t(id, 'ipp'), t(id, 'ipn'), R_WIRE, `${id}:ip`);
+        R(t(id, 'vcc'), t(id, 'gnd'), 500, id);
+        const ov = state(id, 'o');
+        if (ov) S(t(id, 'out'), t(id, 'gnd'), Number(ov), 50, `${id}:out`);
+        else R(t(id, 'out'), t(id, 'gnd'), 1e5);
+        break;
+      }
+      case 'stepper': {
+        // ULN2003 inputs: about 3 kΩ into the transistor bases; each coil that is on draws about 100 mA
+        for (const k of [1, 2, 3, 4]) R(t(id, `in${k}`), t(id, 'gnd'), 3000);
+        const mask = Number(state(id, 'c') ?? 0);
+        const on = [0, 1, 2, 3].filter((k) => (mask >> k) & 1).length;
+        R(t(id, 'vcc'), t(id, 'gnd'), on ? 50 / on : 1e5, id);
+        break;
+      }
+      case 'pump':
+        R(t(id, 'a'), t(id, 'b'), 28, id);
+        break;
+      case 'ams1117': {
+        R(t(id, 'in'), t(id, 'gnd'), 2e4, id);
+        const v = state(id, 'out');
+        if (v) S(t(id, 'out'), t(id, 'gnd'), Number(v), 0.2, `${id}:out`);
+        break;
+      }
+      case 'buck': {
+        R(t(id, 'inp'), t(id, 'inn'), 2e4, id);
+        R(t(id, 'inn'), t(id, 'outn'), CLOSED);
+        const v = state(id, 'out');
+        if (v) S(t(id, 'outp'), t(id, 'outn'), Number(v), 0.05, `${id}:out`);
+        break;
+      }
     }
     // Make sure every terminal has a node, even unconnected ones.
     for (const term of compDef(part.type).terminals) t(id, term.id);
@@ -870,6 +988,97 @@ export function solve(input: SolveInput): SolveResult {
         res.v = vv;
         res.powered = vv >= 1.7 && vv <= 3.8;
         res.overcurrent = vv > 3.8;
+        break;
+      }
+      case 'keypad':
+        res.on = [...pressed].some((k) => k.startsWith(`${id}:`));
+        break;
+      case 'encoder':
+        res.v = tv('vcc') - tv('gnd');
+        res.on = pressed.has(id);
+        break;
+      case 'mpu6050': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 2.4 && vv <= 6;
+        if (vv > 0.5) relaysOn.add(`${id}=reg:${Math.round(Math.min(3.3, vv - 0.1) * 10) / 10}`);
+        break;
+      }
+      case 'ds3231':
+      case 'tm1637':
+      case 'hx711':
+      case 'ds18b20':
+      case 'water': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        const [lo, hi] = part.type === 'ds3231' ? [2.3, 5.5] : part.type === 'hx711' ? [2.6, 5.5] : [3, 5.6];
+        res.powered = vv >= lo && vv <= hi;
+        break;
+      }
+      case 'max7219': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 4 && vv <= 5.6;
+        break;
+      }
+      case 'hc595': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 2 && vv <= 6;
+        break;
+      }
+      case 'hall': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 3 && vv <= 5.6;
+        res.on = res.powered && P.magnet === 'yes';
+        break;
+      }
+      case 'acs712': {
+        const vv = tv('vcc') - tv('gnd');
+        const amps = Math.round(((tv('ipp') - tv('ipn')) / R_WIRE) * 100) / 100;
+        res.i = amps;
+        res.v = vv;
+        res.powered = vv >= 4.5 && vv <= 5.5;
+        if (vv > 1) relaysOn.add(`${id}=o:${Math.max(0, Math.min(vv, vv / 2 + 0.185 * (vv / 5) * amps)).toFixed(3)}`);
+        res.overcurrent = Math.abs(amps) > 5.5;
+        break;
+      }
+      case 'stepper': {
+        const vv = tv('vcc') - tv('gnd');
+        res.v = vv;
+        res.powered = vv >= 4;
+        const g = tv('gnd');
+        const coils = [1, 2, 3, 4].map((k) => (res.powered && tv(`in${k}`) - g > 1.6 ? 1 : 0));
+        res.segs = coils;
+        const mask = coils.reduce((a: number, c, k) => a | (c << k), 0);
+        if (mask) relaysOn.add(`${id}=c:${mask}`);
+        res.i = res.powered ? (coils.filter(Boolean).length * vv) / 50 : 0;
+        break;
+      }
+      case 'pump': {
+        const vv = tv('a') - tv('b');
+        res.v = vv;
+        res.i = vv / 28;
+        res.speed = Math.max(-1.3, Math.min(1.3, vv / 5));
+        break;
+      }
+      case 'ams1117': {
+        const vin = tv('in') - tv('gnd');
+        res.v = vin;
+        const out = Math.round(Math.max(0, Math.min(3.3, vin - 1.1)) * 10) / 10;
+        res.powered = out >= 3.2;
+        if (out > 0.5) relaysOn.add(`${id}=out:${out}`);
+        res.power = Math.max(0, vin - 3.3) * Math.abs(sources[`${id}:out`] ?? 0);
+        break;
+      }
+      case 'buck': {
+        const vin = tv('inp') - tv('inn');
+        const set = Number(P.vout);
+        res.v = vin;
+        const out = Math.round((vin >= set + 1.5 ? set : Math.max(0, vin - 1.5)) * 10) / 10;
+        res.powered = out >= set - 0.05;
+        if (out > 0.5) relaysOn.add(`${id}=out:${out}`);
         break;
       }
       case 'npn':
