@@ -67,6 +67,7 @@ select.empty { border-color: var(--warning); color: var(--warning); }
 .tabs a:hover { color: var(--brand); }
 .tabs a.on { background: var(--paper); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); color: var(--brand); font-weight: 650; }
 .help { justify-self: end; }
+.top-actions { justify-self: end; display: flex; align-items: center; gap: 0.4rem; }
 
 /* ---------- page ---------- */
 .page { max-width: 1320px; margin: 0 auto; padding: 1.6rem clamp(1rem, 3vw, 2rem) 3rem; display: flex; flex-direction: column; gap: 1.1rem; }
@@ -845,3 +846,38 @@ body.studio-is-full { overflow: hidden; }
 .part-info .link { align-self: flex-start; font-size: 0.8rem; }
 .bench-label.board { font-size: 11.5px; padding: 3px 10px 3px 7px; }
 .bench-label.board i { background: #0f5f5c; box-shadow: 0 0 0 2px #0f5f5c33; }
+
+/* ---------- account ---------- */
+.account-btn { font-weight: 600; white-space: nowrap; }
+.account-btn.avatar { position: relative; width: 2.2rem; height: 2.2rem; padding: 0; display: grid; place-items: center; background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.account-btn.avatar:hover { background: var(--brand-2); }
+.av-letter { font-size: 0.95rem; line-height: 1; }
+.av-light { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--ok); vertical-align: middle; }
+.account-btn .av-light { position: absolute; right: -1px; bottom: -1px; border: 2px solid var(--paper); width: 0.75rem; height: 0.75rem; }
+.av-light.saving { background: var(--accent); animation: av-pulse 1s ease-in-out infinite; }
+.av-light.problem { background: var(--warning); }
+@keyframes av-pulse { 50% { opacity: 0.35; } }
+.account { max-width: 460px; }
+.acc-github { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; width: 100%; padding: 0.65rem 1rem; background: #1f2328; border-color: #1f2328; color: #fff; font-weight: 600; }
+.acc-github:hover:not(:disabled) { background: #000; }
+.acc-or { display: flex; align-items: center; gap: 0.7rem; color: var(--muted); font-size: 0.85rem; }
+.acc-or::before, .acc-or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.acc-form { display: flex; flex-direction: column; gap: 0.55rem; }
+.acc-form input { font: inherit; padding: 0.6rem 0.9rem; border-radius: 12px; border: 1px solid var(--line-2); background: #fff; }
+.acc-form input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+.guide-body .acc-form .primary { align-self: stretch; padding: 0.6rem 1rem; }
+.acc-code { width: 9rem; letter-spacing: 0.2em; font-family: var(--mono); }
+.acc-note { border-radius: 12px; padding: 0.55rem 0.85rem; font-size: 0.9rem; }
+.acc-note.error { background: var(--error-bg); color: var(--error); }
+.acc-note.ok { background: var(--ok-bg); color: var(--ok); }
+.acc-note.info { background: var(--info-bg); color: var(--info); }
+.acc-sent { display: flex; flex-direction: column; gap: 0.7rem; }
+.acc-big { font-size: 1.15rem; font-weight: 650; }
+.acc-sync { display: flex; align-items: center; gap: 0.5rem; background: var(--paper-2); border: 1px solid var(--line); border-radius: 12px; padding: 0.55rem 0.8rem; font-size: 0.92rem; }
+.acc-sync .av-light { flex: none; }
+.acc-danger { border-top: 1px solid var(--line); padding-top: 0.8rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.acc-danger summary { cursor: pointer; color: var(--error); font-size: 0.9rem; font-weight: 600; }
+.acc-danger[open] { gap: 0.6rem; }
+.acc-danger > * + * { margin-top: 0.5rem; }
+.saved-where { color: var(--ok); }
+.btn-like { padding: 0.4rem 0.95rem; font-size: 0.9rem; }

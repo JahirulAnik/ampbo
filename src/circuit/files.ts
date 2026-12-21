@@ -1,0 +1,64 @@
+import { boards } from '../data';
+import type { Board } from '../engine';
+import { isProject, newProject, type StudioProject } from './project';
+// Saving projects as files on the learner's computer, and opening them again.
+// A .circuitnest file is the project as JSON (the same as the older .json exports, which still open).
+
+export const PROJECT_FILE_TYPES = '.circuitnest,.json,application/json';
+
+const safeName = (name: string) => name.replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'project';
+
+interface PickerWindow {
+  showSaveFilePicker?: (o: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<{
+    createWritable: () => Promise<{ write: (data: Blob) => Promise<void>; close: () => Promise<void> }>;
+  }>;
+}
+
+/**
+ * Saves a file: in browsers that can (Chrome, Edge) the learner picks the folder and name; elsewhere it is downloaded.
+ * Returns 'saved', 'downloaded' or 'cancelled'.
+ */
+async function saveFile(name: string, blob: Blob, description: string, ext: string): Promise<'saved' | 'downloaded' | 'cancelled'> {
+  const w = window as unknown as PickerWindow;
+  if (w.showSaveFilePicker && window.self === window.top) {
+    try {
+      const handle = await w.showSaveFilePicker({ suggestedName: name, types: [{ description, accept: { [blob.type || 'text/plain']: [ext] } }] });
+      const out = await handle.createWritable();
+      await out.write(blob);
+      await out.close();
+      return 'saved';
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled';
+      // not allowed here: download instead
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return 'downloaded';
+}
+
+export function saveProjectToComputer(p: StudioProject) {
+  return saveFile(`${safeName(p.name)}.circuitnest`, new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }), 'CircuitNest project', '.circuitnest');
+}
+
+/** Saves the code alone: a .ino sketch for the Arduino IDE, or a .py file for MicroPython boards. */
+export function saveCodeToComputer(p: StudioProject, board?: Board) {
+  const py = (board ?? boards.find((b) => b.id === p.boardId))?.language === 'python';
+  const ext = py ? '.py' : '.ino';
+  return saveFile(`${safeName(p.name)}${ext}`, new Blob([p.code], { type: 'text/plain' }), py ? 'MicroPython code' : 'Arduino sketch', ext);
+}
+
+/** Reads a project file. It gets a new id, so opening the same file twice gives two projects. Returns null if it is not a project. */
+export async function readProjectFile(file: File): Promise<StudioProject | null> {
+  try {
+    const data = JSON.parse(await file.text());
+    const now = Date.now();
+    const p = { ...data, id: newProject('x').id, created: now, updated: now };
+    return isProject(p) && boards.some((b) => b.id === p.boardId) ? p : null;
+  } catch {
+    return null;
+  }
+}

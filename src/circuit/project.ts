@@ -38,7 +38,12 @@ export interface StudioProject {
   from?: string;
   /** Canvas layout version: 3 = boards drawn at real-world scale (4.6 px per mm). */
   layout?: number;
+  /** One of the two projects the Workbench makes on a first visit. */
+  starter?: boolean;
 }
+
+/** A starter project nobody has changed: it is not saved in the account (every new computer makes its own). */
+export const isUntouchedStarter = (p: StudioProject) => Boolean(p.starter) && p.updated === p.created;
 
 export const refKey = (r: TermRef): string => ('pin' in r ? `pin:${r.pin}` : `${r.part}.${r.term}`);
 export const sameRef = (a: TermRef, b: TermRef) => refKey(a) === refKey(b);
@@ -119,8 +124,25 @@ export function loadProjects(): StudioProject[] {
   }
 }
 
+/** Sent on window when projects were replaced from elsewhere (the account), so open pages reload them. */
+export const PROJECTS_CHANGED = 'circuitnest:projects-changed';
+const saveListeners = new Set<() => void>();
+
+/** Calls fn after every save of the project list (the account uses it to save online). Returns a function that stops it. */
+export function onProjectsSaved(fn: () => void): () => void {
+  saveListeners.add(fn);
+  return () => saveListeners.delete(fn);
+}
+
 export function saveProjects(list: StudioProject[]) {
   localStorage.setItem(KEY, JSON.stringify(list));
+  for (const fn of saveListeners) fn();
+}
+
+/** Stores projects that came from the account and tells open pages to load them again. */
+export function replaceProjects(list: StudioProject[]) {
+  localStorage.setItem(KEY, JSON.stringify(list));
+  window.dispatchEvent(new Event(PROJECTS_CHANGED));
 }
 
 /** Basic shape check for projects read from storage, files or links. */

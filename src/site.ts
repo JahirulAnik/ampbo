@@ -15,6 +15,15 @@ export const SITE = {
     /** Contact email address. */
     email: '',
   },
+  /**
+   * Accounts and online saving (Supabase). The publishable key is meant to be public: it is built into the app,
+   * and the database rules (supabase/schema.sql) make sure each person reaches only their own projects.
+   * Never put the secret (service_role) key here. Leave both empty to turn accounts off.
+   */
+  supabase: {
+    url: 'https://cfudtlfxsfrfxhhsfebx.supabase.co',
+    key: 'sb_publishable_CS9z50voXFZTTPy4_3ccMw_YgTfWXtY',
+  },
 };
 
 export const legalComplete = () => Boolean(SITE.owner.name && SITE.owner.address.length && SITE.owner.email);

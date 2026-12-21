@@ -27,7 +27,7 @@ export function Home({ onBoard }: { onBoard: (id: string) => void }) {
     <div className="home">
       <section className="hero">
         <div className="hero-text">
-          <p className="eyebrow">Free · no account · works in your browser</p>
+          <p className="eyebrow">Free · no account needed · works in your browser</p>
           <h1>Learn electronics by building.</h1>
           <p className="lead">Explore real boards in 3D, wire LEDs, buttons, sensors and motors, write Arduino code and run it on a virtual board, before you touch real hardware.</p>
           <div className="row-gap">
@@ -38,7 +38,7 @@ export function Home({ onBoard }: { onBoard: (id: string) => void }) {
               🧪 Build your own idea
             </a>
           </div>
-          <p className="muted small">Takes 2 minutes. Your work is saved in this browser.</p>
+          <p className="muted small">Takes 2 minutes. Your work is saved in this browser; log in to keep it in your account.</p>
         </div>
         <div className="hero-demo" aria-hidden>
           <svg viewBox="0 0 320 220">

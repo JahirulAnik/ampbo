@@ -12,6 +12,8 @@ import { BoardPicker } from './ui/BoardPicker';
 import { PartsList, SpecList } from './ui/PartsList';
 import { BoardGuide } from './ui/BoardGuide';
 import { useRoute, type View } from './ui/router';
+import { AccountButton, AccountDialog } from './ui/Account';
+import { startAccount } from './account/account';
 import type { PinStatus, Selection } from './ui/selection';
 
 // Pages load when first opened, so the home page appears quickly.
@@ -104,6 +106,9 @@ export function App() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
   }, [boardId, parts, wiring]);
 
+  // Logged in before, or coming back from a login link: load the account.
+  useEffect(() => startAccount(), []);
+
   // A new page starts with nothing selected or highlighted.
   useEffect(() => {
     setLessonPins([]);
@@ -188,9 +193,12 @@ export function App() {
           ))}
         </nav>
         <SearchBox />
-        <button className="ghost help" onClick={() => setGuideOpen(true)}>
-          Help
-        </button>
+        <div className="top-actions">
+          <button className="ghost help" onClick={() => setGuideOpen(true)}>
+            Help
+          </button>
+          <AccountButton />
+        </div>
       </header>
 
       <main className={`page${route.view === 'workbench' ? ' wide' : ''}`}>
@@ -280,6 +288,7 @@ export function App() {
       </footer>
 
       <GuideDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <AccountDialog />
     </div>
   );
 }

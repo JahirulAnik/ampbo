@@ -6,7 +6,9 @@ import { compDef } from '../../circuit/library';
 import { MISSIONS } from '../../circuit/missions';
 import { StudioEngine } from '../../circuit/engine';
 import { ConfirmButton } from '../ConfirmButton';
-import { EMPTY_SKETCH, encodeProject, loadProjects, newProject, openProject, saveProjects, selectProject, type StudioProject } from '../../circuit/project';
+import { EMPTY_SKETCH, PROJECTS_CHANGED, encodeProject, loadProjects, newProject, openProject, saveProjects, selectProject, type StudioProject } from '../../circuit/project';
+import { PROJECT_FILE_TYPES, readProjectFile, saveProjectToComputer } from '../../circuit/files';
+import { openAccount, useAccount } from '../../account/account';
 import { Stage } from '../Stage';
 
 const arduinoBoards = boards.filter((b) => b.language !== 'python');
@@ -281,6 +283,20 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
   // the last delete, kept so it can be undone
   const [undo, setUndo] = useState<{ items: StudioProject[]; text: string } | null>(null);
   useEffect(() => saveProjects(list), [list]);
+  // projects changed in another tab or came from the account
+  useEffect(() => {
+    const on = (e: Event) => {
+      if (e instanceof StorageEvent && e.key !== 'board-explorer:projects') return;
+      setList(loadProjects());
+    };
+    window.addEventListener('storage', on);
+    window.addEventListener(PROJECTS_CHANGED, on);
+    return () => {
+      window.removeEventListener('storage', on);
+      window.removeEventListener(PROJECTS_CHANGED, on);
+    };
+  }, []);
+  const account = useAccount();
   const remove = (gone: StudioProject[], text: string) => {
     const ids = new Set(gone.map((x) => x.id));
     setList((l) => l.filter((x) => !ids.has(x.id)));
@@ -301,11 +317,14 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
     openWorkbench();
   };
   const exportOne = (p: StudioProject) => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }));
-    a.download = `${p.name.replace(/[^\w-]+/g, '-').toLowerCase() || 'project'}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    void saveProjectToComputer(p).then((r) => r !== 'cancelled' && setToast(r === 'saved' ? `Saved “${p.name}” on your computer.` : `Downloaded “${p.name}”. Find it in your Downloads folder.`));
+  };
+  const openFile = (file: File) => {
+    void readProjectFile(file).then((p) => {
+      if (!p) return setToast('That file is not a CircuitNest project.');
+      setList((l) => [p, ...l]);
+      setToast(`Opened “${p.name}” from your computer. It is in your projects now.`);
+    });
   };
   const share = async (p: StudioProject) => {
     const url = `${location.origin}${location.pathname}#/workbench/${await encodeProject(p)}`;
@@ -320,7 +339,22 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
   return (
     <>
       <div className="row-between mine-head">
-        <p className="lead">Everything you made: your own ideas, copies of examples and your mission builds. Saved in this browser.</p>
+        <p className="lead">
+          Everything you made: your own ideas, copies of examples and your mission builds.{' '}
+          {account.status === 'in' ? (
+            <span className="saved-where">☁️ Saved in your account, so they open on any computer where you log in.</span>
+          ) : account.status === 'off' ? (
+            'Saved in this browser.'
+          ) : (
+            <>
+              Saved in this browser.{' '}
+              <button className="link" onClick={openAccount}>
+                Log in
+              </button>{' '}
+              to keep them safe in your account and open them on any computer.
+            </>
+          )}
+        </p>
         <div className="row-gap">
           <button
             className="primary"
@@ -332,6 +366,14 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
             ＋ New blank project
           </button>
           <button onClick={onBrowse}>📚 Start from an example</button>
+          <label className="file-btn btn-like" title="Open a .circuitnest file saved on your computer">
+            📂 Open from computer
+            <input type="file" accept={PROJECT_FILE_TYPES} onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) openFile(f);
+              }} hidden />
+          </label>
         </div>
       </div>
       <div className="chips" role="group" aria-label="Show">
@@ -430,8 +472,8 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
                 <button className="small-btn" onClick={() => void share(p)}>
                   Share link
                 </button>
-                <button className="small-btn" onClick={() => exportOne(p)}>
-                  Export
+                <button className="small-btn" onClick={() => exportOne(p)} title="Save as a .circuitnest file">
+                  💾 Save to computer
                 </button>
                 <ConfirmButton label={`Delete ${p.name}`} confirmText={`Delete “${p.name}”?`} onConfirm={() => remove([p], `Deleted “${p.name}”.`)}>
                   🗑 Delete

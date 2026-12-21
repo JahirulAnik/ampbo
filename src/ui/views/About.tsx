@@ -102,10 +102,20 @@ export function About({ section }: { section?: string }) {
       <section className="panel" id="privacy">
         <h2>Privacy</h2>
         <ul>
-          <li>{SITE.name} has no user accounts, sets no cookies and uses no analytics or advertising.</li>
+          <li>{SITE.name} sets no cookies and uses no analytics or advertising. You can use all of it without an account.</li>
           <li>
-            Your projects, mission progress and settings are stored only in your own browser (local storage). They are never sent to us. Clearing your browser data deletes
-            them; use Export in My projects to keep a copy.
+            Without an account, your projects, mission progress and settings are stored only in your own browser (local storage). They are never sent to us. Clearing your
+            browser data deletes them; use <strong>💾 Save to computer</strong> in My projects to keep a copy as a file.
+          </li>
+          <li>
+            <strong>If you log in</strong> (with an email link or with GitHub), we store your email address, the name GitHub shares (when you use GitHub) and the projects you
+            save: board, parts, wires, notes and code. We use them only to log you in and to give you your projects on any computer. Nobody else can see your projects.
+            The login is kept in your browser's local storage, not in a cookie. The data is stored by Supabase, our hosting provider for accounts, on servers in the EU
+            (Frankfurt, Germany); see the <a href="https://supabase.com/privacy">Supabase privacy policy</a>.
+          </li>
+          <li>
+            <strong>Delete my account</strong> (in the account window, top right) deletes your account and every project saved in it right away. Logging out removes your
+            projects from that browser; they stay in your account.
           </li>
           <li>
             A share link contains the project itself, encoded in the address. Anyone you give the link to can open a copy; nothing is stored on a server.

@@ -3,7 +3,9 @@ import { boards } from '../../data';
 import { CATEGORIES, LIBRARY, compDef, defaultProps } from '../../circuit/library';
 import { checkCircuit } from '../../circuit/checks';
 import { StudioEngine } from '../../circuit/engine';
-import { decodeProject, encodeProject, isProject, loadProjects, sameRef, saveProjects, type StudioProject, type TermRef } from '../../circuit/project';
+import { PROJECTS_CHANGED, decodeProject, encodeProject, loadProjects, sameRef, saveProjects, type StudioProject, type TermRef } from '../../circuit/project';
+import { readProjectFile, saveCodeToComputer, saveProjectToComputer, PROJECT_FILE_TYPES } from '../../circuit/files';
+import { openAccount, useAccount } from '../../account/account';
 import { TEMPLATES } from '../../circuit/templates';
 import { switchBoard } from '../../circuit/switchBoard';
 import { compileSketch } from '../../sim/compile';
@@ -36,7 +38,10 @@ export function beginnerProjects(): StudioProject[] {
   const uno = boards.find((b) => b.id === 'arduino-uno-r3')!;
   const led = TEMPLATES.find((t) => t.id === 'led')!.build(uno);
   const button = TEMPLATES.find((t) => t.id === 'button')!.build(uno);
-  return [led, { ...button, id: `${button.id}b`, created: led.created + 1 }];
+  return [
+    { ...led, starter: true, updated: led.created },
+    { ...button, id: `${button.id}b`, created: led.created + 1, updated: led.created + 1, starter: true },
+  ];
 }
 const DONE_KEY = 'board-explorer:missions-done';
 /** A picture for each lesson in the lessons strip. */
@@ -56,6 +61,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     return beginnerProjects();
   });
   const [currentId, setCurrentId] = useState<string>(() => localStorage.getItem(CURRENT_KEY) ?? '');
+  const account = useAccount();
   const project = projects.find((p) => p.id === currentId) ?? projects[0];
   const board = boards.find((b) => b.id === project.boardId) ?? boards[0];
 
@@ -172,10 +178,10 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   }, [projects]);
   // and once more when leaving the page, so the last change is never lost
   useEffect(() => () => saveProjects(latest.current), []);
-  // Another browser tab saved: take its projects, keeping the newer copy of each, so tabs never erase each other's work.
+  // Another browser tab saved, or projects came from the account: take them, keeping the newer copy of each, so nothing erases newer work.
   useEffect(() => {
-    const on = (e: StorageEvent) => {
-      if (e.key !== 'board-explorer:projects' || !e.newValue) return;
+    const on = (e: Event) => {
+      if (e instanceof StorageEvent && (e.key !== 'board-explorer:projects' || !e.newValue)) return;
       const theirs = loadProjects();
       setProjects((mine) => {
         const byId = new Map(mine.map((p) => [p.id, p]));
@@ -185,11 +191,16 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
         });
         // keep projects made here that the other tab has not seen yet (newer than its save)
         const fresh = mine.filter((m) => !theirs.some((t) => t.id === m.id) && (m.created ?? m.updated ?? 0) > Date.now() - 2000);
-        return [...fresh, ...merged];
+        const next = [...fresh, ...merged];
+        return next.length ? next : beginnerProjects();
       });
     };
     window.addEventListener('storage', on);
-    return () => window.removeEventListener('storage', on);
+    window.addEventListener(PROJECTS_CHANGED, on);
+    return () => {
+      window.removeEventListener('storage', on);
+      window.removeEventListener(PROJECTS_CHANGED, on);
+    };
   }, []);
   useEffect(() => localStorage.setItem(CURRENT_KEY, project.id), [project.id]);
 
@@ -672,24 +683,13 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     setToast(parts.filter(Boolean).join(' '));
   };
   const exportFile = () => {
-    const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${project.name.replace(/[^\w-]+/g, '-').toLowerCase() || 'project'}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    void saveProjectToComputer(project).then((r) => r !== 'cancelled' && setToast(r === 'saved' ? `Saved “${project.name}” on your computer.` : `Downloaded “${project.name}”. Find it in your Downloads folder.`));
   };
   const importFile = (file: File) => {
-    void file.text().then((text) => {
-      try {
-        const data = JSON.parse(text);
-        const p = { ...data, id: `p${Date.now().toString(36)}`, updated: Date.now() };
-        if (!isProject(p) || !boards.some((b) => b.id === p.boardId)) throw new Error('bad');
-        addProject(p);
-        setToast(`Imported "${p.name}".`);
-      } catch {
-        setToast('That file is not a CircuitNest project.');
-      }
+    void readProjectFile(file).then((p) => {
+      if (!p) return setToast('That file is not a CircuitNest project.');
+      addProject(p);
+      setToast(`Opened "${p.name}" from your computer.`);
     });
   };
   const share = async () => {
@@ -905,15 +905,33 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
               </label>
               <div className="row-gap">
                 <button className="small-btn" onClick={() => void share()}>🔗 Copy share link</button>
-                <button className="small-btn" onClick={exportFile}>⬇ Export</button>
+                <button className="small-btn" onClick={exportFile} title="Save this project as a .circuitnest file">💾 Save to computer</button>
+                <button className="small-btn" onClick={() => void saveCodeToComputer(project, board)} title="Save the code as a file for the Arduino IDE">⬇ Code file</button>
                 <label className="small-btn file-btn">
-                  ⬆ Import
-                  <input type="file" accept="application/json,.json" onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} hidden />
+                  📂 Open from computer
+                  <input type="file" accept={PROJECT_FILE_TYPES} onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) importFile(f);
+                    }} hidden />
                 </label>
                 <button className="small-btn" onClick={() => addProject({ ...project, id: `p${Date.now().toString(36)}`, name: `${project.name} (copy)`, created: Date.now() })}>Duplicate</button>
               </div>
               <p className="muted small">
-                {project.parts.length} parts · {project.wires.length} wires · saved in this browser
+                {project.parts.length} parts · {project.wires.length} wires ·{' '}
+                {account.status === 'in' ? (
+                  'saved in your account'
+                ) : account.status === 'off' ? (
+                  'saved in this browser'
+                ) : (
+                  <>
+                    saved in this browser.{' '}
+                    <button className="link" onClick={openAccount}>
+                      Log in
+                    </button>{' '}
+                    to keep it in your account.
+                  </>
+                )}
               </p>
             </div>
           )}
