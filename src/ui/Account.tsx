@@ -1,19 +1,47 @@
 import { useEffect, useRef, useState } from 'react';
-import { closeAccount, deleteAccount, loginWithGitHub, logOut, openAccount, sendEmailLink, syncNow, useAccount, verifyCode, type AccountState } from '../account/account';
-import { ConfirmButton } from './ConfirmButton';
+import { closeAccount, hideToast, loginWithGitHub, logOut, openAccount, sendEmailLink, syncNow, useAccount, verifyCode, type AccountState } from '../account/account';
+import { allowFolder, connectFolder, useFolder } from '../account/folder';
+import { isUntouchedStarter, loadProjects } from '../circuit/project';
+import { ago } from './agoText';
 
-const ago = (t?: number) => {
-  if (!t) return '';
-  const s = Math.round((Date.now() - t) / 1000);
-  if (s < 10) return 'just now';
-  if (s < 60) return `${s} s ago`;
-  const m = Math.round(s / 60);
-  return m < 60 ? `${m} min ago` : new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-};
+/** Initials for the round avatar: from the name, else the email. */
+export function initials(a: AccountState): string {
+  const words = (a.name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (words.length) return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
+  return (a.email ?? a.username ?? '?').trim()[0]?.toUpperCase() ?? '?';
+}
 
-/** The button at the top right: "Log in", or the first letter of the account with a small saving light. */
+function syncInfo(a: AccountState): { cls: 'ok' | 'saving' | 'problem'; text: string } {
+  if (a.sync === 'saving') return { cls: 'saving', text: 'Saving your projects…' };
+  if (a.sync === 'offline') return { cls: 'problem', text: 'Offline: changes wait in this browser' };
+  if (a.sync === 'error') return { cls: 'problem', text: a.syncError ?? 'Could not save online. It tries again by itself.' };
+  const n = loadProjects().filter((p) => !isUntouchedStarter(p)).length;
+  return { cls: 'ok', text: `${n === 1 ? '1 project' : `${n} projects`} saved online${a.syncedAt ? ` · ${ago(a.syncedAt)}` : ''}` };
+}
+
+/** The button at the top right: "Log in", or the account's initials, which open the account menu. */
 export function AccountButton() {
   const a = useAccount();
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => wrap.current && !wrap.current.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const nav = () => setOpen(false);
+    window.addEventListener('pointerdown', down);
+    window.addEventListener('keydown', key);
+    window.addEventListener('hashchange', nav);
+    return () => {
+      window.removeEventListener('pointerdown', down);
+      window.removeEventListener('keydown', key);
+      window.removeEventListener('hashchange', nav);
+    };
+  }, [open]);
+  useEffect(() => {
+    if (a.status !== 'in') setOpen(false);
+  }, [a.status]);
+
   if (a.status === 'off') return null;
   if (a.status !== 'in')
     return (
@@ -21,47 +49,162 @@ export function AccountButton() {
         {a.status === 'starting' ? 'Logging in…' : 'Log in'}
       </button>
     );
-  const letter = (a.email ?? '?').trim()[0]?.toUpperCase() ?? '?';
-  const light = a.sync === 'saving' ? 'saving' : a.sync === 'offline' || a.sync === 'error' ? 'problem' : 'ok';
-  const title = a.sync === 'saving' ? 'Saving to your account…' : a.sync === 'offline' ? 'Offline: changes are kept in this browser' : a.sync === 'error' ? 'Could not save online' : 'Saved in your account';
+  const s = syncInfo(a);
   return (
-    <button className="account-btn avatar" onClick={openAccount} aria-label={`Your account (${a.email ?? ''}). ${title}`} title={`${a.email ?? ''}\n${title}`}>
-      <span className="av-letter">{letter}</span>
-      <i className={`av-light ${light}`} aria-hidden />
-    </button>
+    <div className="acc-anchor" ref={wrap}>
+      <button
+        className={`account-btn avatar${open ? ' on' : ''}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Your account (${a.email ?? ''}). ${s.text}`}
+        title={`${a.name ?? a.email ?? ''}\n${s.text}`}
+      >
+        <span className="av-letter">{initials(a)}</span>
+        <i className={`av-light ${s.cls}`} aria-hidden />
+      </button>
+      {open && <AccountMenu a={a} onClose={() => setOpen(false)} />}
+    </div>
   );
 }
 
-/** The account window: log in, or see where projects are saved, log out and delete the account. */
+function AccountMenu({ a, onClose }: { a: AccountState; onClose: () => void }) {
+  const f = useFolder();
+  const s = syncInfo(a);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="acc-menu" role="menu" aria-label="Your account">
+      <div className="am-head">
+        <span className="am-avatar" aria-hidden>
+          {initials(a)}
+        </span>
+        <span className="am-who">
+          <strong>{a.name ?? a.email}</strong>
+          <span className="muted small">
+            {a.provider === 'github' && a.username ? (
+              <>
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden>
+                  <path fill="currentColor" d={GITHUB_PATH} />
+                </svg>
+                <span className="am-line">
+                  {a.username}
+                  {a.name && a.email ? ` · ${a.email}` : ''}
+                </span>
+              </>
+            ) : (
+              <span className="am-line">{a.email}</span>
+            )}
+          </span>
+        </span>
+      </div>
+      <div className={`am-status ${s.cls}`}>
+        <span className="am-ico" aria-hidden>
+          ☁️
+        </span>
+        <span className="am-text">{s.text}</span>
+        <button className="icon" onClick={() => void syncNow()} title="Save now" aria-label="Save now">
+          ⟳
+        </button>
+      </div>
+      {f.status !== 'unsupported' && (
+        <div className={`am-status folder ${f.status === 'on' ? 'ok' : ''}`}>
+          <span className="am-ico" aria-hidden>
+            📁
+          </span>
+          {f.status === 'on' ? (
+            <span className="am-text">
+              Also saving in <strong>“{f.name}”</strong> on this PC
+            </span>
+          ) : f.status === 'ask' ? (
+            <>
+              <span className="am-text">
+                Folder <strong>“{f.name}”</strong> needs your OK
+              </span>
+              <button className="small-btn" onClick={() => void allowFolder()}>
+                Allow
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="am-text">Save projects in a folder on this PC</span>
+              <button className="small-btn" onClick={() => void connectFolder()}>
+                Choose
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      <nav className="am-links">
+        <a href="#/projects/mine" role="menuitem" onClick={onClose}>
+          <span aria-hidden>▦</span> Your projects
+        </a>
+        <a href="#/account" role="menuitem" onClick={onClose}>
+          <span aria-hidden>⚙</span> Account, folder and data
+        </a>
+      </nav>
+      <div className="am-foot">
+        <button
+          className="am-logout"
+          role="menuitem"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await logOut();
+            setBusy(false);
+            onClose();
+          }}
+        >
+          <span aria-hidden>↪</span> {busy ? 'Logging out…' : 'Log out'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** The login window (for people who are not logged in), and the short messages after logging out. */
 export function AccountDialog() {
   const a = useAccount();
   const ref = useRef<HTMLDialogElement>(null);
+  const show = a.open && a.status !== 'in';
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (a.open && !d.open) d.showModal();
-    if (!a.open && d.open) d.close();
-  }, [a.open]);
+    if (show && !d.open) d.showModal();
+    if (!show && d.open) d.close();
+  }, [show]);
   if (a.status === 'off') return null;
   return (
-    <dialog ref={ref} className="guide account" onClose={closeAccount} onClick={(e) => e.target === ref.current && closeAccount()} aria-labelledby="account-title">
-      <div className="guide-body">
-        <div className="row-between">
-          <h2 id="account-title">{a.status === 'in' ? 'Your account' : 'Log in to CircuitNest'}</h2>
-          <button className="icon" onClick={closeAccount} aria-label="Close">
+    <>
+      <dialog ref={ref} className="guide account" onClose={closeAccount} onClick={(e) => e.target === ref.current && closeAccount()} aria-labelledby="account-title">
+        <div className="guide-body">
+          <div className="row-between">
+            <h2 id="account-title">Log in to CircuitNest</h2>
+            <button className="icon" onClick={closeAccount} aria-label="Close">
+              ✕
+            </button>
+          </div>
+          {a.note && (
+            <p className={`acc-note ${a.note.kind}`} role="status">
+              {a.note.text}
+            </p>
+          )}
+          {a.status === 'starting' ? <p className="muted">Logging in…</p> : <SignIn />}
+        </div>
+      </dialog>
+      {a.toast && (
+        <div className="acc-toast" role="status">
+          <span>{a.toast}</span>
+          <button className="icon" onClick={hideToast} aria-label="Close">
             ✕
           </button>
         </div>
-        {a.note && (
-          <p className={`acc-note ${a.note.kind}`} role="status">
-            {a.note.text}
-          </p>
-        )}
-        {a.status === 'in' ? <SignedIn a={a} /> : a.status === 'starting' ? <p className="muted">Logging in…</p> : <SignIn />}
-      </div>
-    </dialog>
+      )}
+    </>
   );
 }
+
+const GITHUB_PATH =
+  'M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z';
 
 function SignIn() {
   const [email, setEmail] = useState('');
@@ -135,10 +278,7 @@ function SignIn() {
       <p>Keep your projects in your account and open them on any computer. Logging in is optional: everything works without it.</p>
       <button className="acc-github" onClick={() => void github()} disabled={busy}>
         <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden>
-          <path
-            fill="currentColor"
-            d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"
-          />
+          <path fill="currentColor" d={GITHUB_PATH} />
         </svg>
         Continue with GitHub
       </button>
@@ -165,74 +305,6 @@ function SignIn() {
       <p className="muted small">
         No password needed. We store your email address and the projects you save; see <a href="#/about/privacy" onClick={closeAccount}>Privacy</a>.
       </p>
-    </>
-  );
-}
-
-function SignedIn({ a }: { a: AccountState }) {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => tick((n) => n + 1), 15000);
-    return () => clearInterval(t);
-  }, []);
-  const status =
-    a.sync === 'saving'
-      ? { cls: 'saving', text: 'Saving your projects…' }
-      : a.sync === 'offline'
-        ? { cls: 'problem', text: 'You are offline. Your changes are kept in this browser and saved online when you are back.' }
-        : a.sync === 'error'
-          ? { cls: 'problem', text: a.syncError ?? 'Could not save online. It tries again by itself.' }
-          : { cls: 'ok', text: `All your projects are saved in your account${a.syncedAt ? ` · ${ago(a.syncedAt)}` : ''}.` };
-
-  return (
-    <>
-      <p>
-        Logged in as <strong>{a.email}</strong>
-        {a.provider === 'github' ? ' (with GitHub)' : ''}.
-      </p>
-      <p className={`acc-sync ${status.cls}`}>
-        <i className={`av-light ${status.cls}`} aria-hidden /> {status.text}
-      </p>
-      <p className="muted small">Projects save by themselves a moment after each change. Log in on another computer to find them there.</p>
-      <div className="row-gap">
-        <button onClick={() => void syncNow()} disabled={a.sync === 'saving'}>
-          ⟳ Save now
-        </button>
-        <button
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            await logOut();
-            setBusy(false);
-          }}
-        >
-          {busy ? 'Logging out…' : 'Log out'}
-        </button>
-      </div>
-      <p className="muted small">Logging out removes your projects from this browser. They stay safe in your account.</p>
-      <details className="acc-danger">
-        <summary>Delete my account</summary>
-        <p className="small">This deletes your account and every project saved in it, right away. It cannot be undone. The copies in this browser stay until you delete them.</p>
-        <ConfirmButton
-          label="Delete my account"
-          confirmText="Delete your account and all its projects?"
-          yesText="Yes, delete my account"
-          onConfirm={async () => {
-            setProblem(null);
-            const err = await deleteAccount();
-            if (err) setProblem(err);
-          }}
-        >
-          Delete my account
-        </ConfirmButton>
-        {problem && (
-          <p className="acc-note error" role="alert">
-            {problem}
-          </p>
-        )}
-      </details>
     </>
   );
 }

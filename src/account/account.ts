@@ -23,6 +23,9 @@ export interface AccountState {
   status: 'off' | 'guest' | 'starting' | 'in';
   userId?: string;
   email?: string;
+  /** Name and username from GitHub (empty for email logins). */
+  name?: string;
+  username?: string;
   /** How they logged in: 'github' or 'email'. */
   provider?: string;
   sync: SyncState;
@@ -30,11 +33,14 @@ export interface AccountState {
   syncError?: string;
   /** A message for the account window: a login problem, or what happened on logging out. */
   note?: Note;
-  /** The account window is open. */
+  /** The login window is open. */
   open: boolean;
+  /** A short message at the bottom of the page (after logging out, for example). */
+  toast?: string;
 }
 
 const configured = () => Boolean(SITE.supabase.url && SITE.supabase.key);
+const LOGGED_OUT = { status: 'guest', userId: undefined, email: undefined, name: undefined, username: undefined, provider: undefined, sync: 'idle', syncError: undefined } as const;
 let state: AccountState = { status: configured() ? 'guest' : 'off', sync: 'idle', open: false };
 const listeners = new Set<() => void>();
 function set(patch: Partial<AccountState>) {
@@ -52,6 +58,13 @@ export function useAccount(): AccountState {
 
 export const openAccount = () => set({ open: true });
 export const closeAccount = () => set({ open: false, note: undefined });
+let toastTimer = 0;
+export function showToast(text: string) {
+  clearTimeout(toastTimer);
+  set({ toast: text });
+  toastTimer = window.setTimeout(() => set({ toast: undefined }), 6000);
+}
+export const hideToast = () => set({ toast: undefined });
 
 // ---------- the Supabase client (loaded on demand) ----------
 
@@ -154,18 +167,29 @@ async function boot(fromLink: boolean) {
     }
     applySession(data.session);
   } catch {
-    set({ status: 'guest', note: { kind: 'error', text: friendlyError('Failed to fetch') } });
+    set({ ...LOGGED_OUT, note: { kind: 'error', text: friendlyError('Failed to fetch') } });
   }
 }
 
 function applySession(session: Session | null) {
   if (!session) {
-    if (state.status !== 'guest') set({ status: 'guest', userId: undefined, email: undefined, provider: undefined, sync: 'idle', syncError: undefined });
+    if (state.status !== 'guest') set({ ...LOGGED_OUT });
     return;
   }
   const u = session.user;
+  const m = (u.user_metadata ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
   const fresh = state.userId !== u.id;
-  set({ status: 'in', userId: u.id, email: u.email || (u.user_metadata?.user_name as string | undefined), provider: u.app_metadata?.provider as string | undefined });
+  set({
+    status: 'in',
+    userId: u.id,
+    email: u.email || str(m.email),
+    name: str(m.full_name) ?? str(m.name),
+    username: str(m.user_name) ?? str(m.preferred_username),
+    provider: str(u.app_metadata?.provider),
+    open: false,
+    note: undefined,
+  });
   if (!fresh) return;
   void run('full');
   restorePage();
@@ -226,15 +250,15 @@ export async function logOut() {
   await run('push');
   const base = readBase(uid);
   const keep = loadProjects().filter((p) => base[p.id] !== fingerprint(p));
-  set({ status: 'guest', userId: undefined, email: undefined, provider: undefined, sync: 'idle', syncError: undefined });
+  set({ ...LOGGED_OUT });
   replaceProjects(keep);
   localStorage.removeItem(BASE_KEY);
   await c.auth.signOut({ scope: 'local' }).catch(() => undefined);
-  set({
-    note: keep.length
-      ? { kind: 'info', text: `Logged out. ${keep.length === 1 ? 'One project' : `${keep.length} projects`} could not be saved online yet, so ${keep.length === 1 ? 'it stays' : 'they stay'} in this browser.` }
-      : { kind: 'ok', text: 'Logged out. Your projects are safe in your account and come back when you log in.' },
-  });
+  showToast(
+    keep.length
+      ? `Logged out. ${keep.length === 1 ? 'One project' : `${keep.length} projects`} could not be saved online yet, so ${keep.length === 1 ? 'it stays' : 'they stay'} in this browser.`
+      : 'Logged out. Your projects are safe in your account and come back when you log in.',
+  );
 }
 
 /** Deletes the account and every project saved in it. The copies in this browser stay. */
@@ -246,10 +270,10 @@ export async function deleteAccount(): Promise<string | null> {
   await settle();
   const { error } = await c.rpc('delete_my_account');
   if (error) return friendlyError(error.message, error.code);
-  set({ status: 'guest', userId: undefined, email: undefined, provider: undefined, sync: 'idle', syncError: undefined });
+  set({ ...LOGGED_OUT });
   localStorage.removeItem(BASE_KEY);
   await c.auth.signOut({ scope: 'local' }).catch(() => undefined);
-  set({ note: { kind: 'ok', text: 'Your account and the projects saved in it are deleted. The copies in this browser stay here until you delete them.' } });
+  showToast('Your account and the projects saved in it are deleted. The copies in this browser stay here until you delete them.');
   return null;
 }
 

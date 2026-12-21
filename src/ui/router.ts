@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export const VIEWS = ['home', 'boards', 'parts', 'projects', 'workbench', 'learn', 'compare', 'about'] as const;
+export const VIEWS = ['home', 'boards', 'parts', 'projects', 'workbench', 'learn', 'compare', 'about', 'account'] as const;
 export type View = (typeof VIEWS)[number];
 export interface Route {
   view: View;

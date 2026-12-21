@@ -40,6 +40,11 @@ async function saveFile(name: string, blob: Blob, description: string, ext: stri
   return 'downloaded';
 }
 
+/** Saves any data as a .json file (used for "Download all my data"). */
+export function saveJsonToComputer(name: string, data: unknown) {
+  return saveFile(name, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'JSON file', '.json');
+}
+
 export function saveProjectToComputer(p: StudioProject) {
   return saveFile(`${safeName(p.name)}.circuitnest`, new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }), 'CircuitNest project', '.circuitnest');
 }

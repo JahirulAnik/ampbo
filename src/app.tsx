@@ -14,6 +14,7 @@ import { BoardGuide } from './ui/BoardGuide';
 import { useRoute, type View } from './ui/router';
 import { AccountButton, AccountDialog } from './ui/Account';
 import { startAccount } from './account/account';
+import { startFolder } from './account/folder';
 import type { PinStatus, Selection } from './ui/selection';
 
 // Pages load when first opened, so the home page appears quickly.
@@ -23,6 +24,7 @@ const About = lazy(() => import('./ui/views/About').then((m) => ({ default: m.Ab
 const Parts = lazy(() => import('./ui/views/Parts').then((m) => ({ default: m.Parts })));
 const Learn = lazy(() => import('./ui/views/Learn').then((m) => ({ default: m.Learn })));
 const Compare = lazy(() => import('./ui/views/Compare').then((m) => ({ default: m.Compare })));
+const AccountPage = lazy(() => import('./ui/views/AccountPage').then((m) => ({ default: m.AccountPage })));
 
 interface Saved {
   boardId: string;
@@ -83,6 +85,7 @@ const HEADS: Record<View, { title: (name: string) => string; text: string } | nu
   learn: { title: () => 'Learn the basics', text: 'Short lessons that use your board. Tap any pin in a lesson to see it on the 3D board.' },
   about: { title: () => 'About & legal', text: 'Who makes CircuitNest, licences, privacy and the legal notice.' },
   compare: { title: () => 'Compare boards', text: 'Every board side by side, to help you choose the right one for your project.' },
+  account: { title: () => 'Account, folder and data', text: 'Where your projects are saved: this browser, your account and a folder on this PC. Download or delete your data.' },
 };
 
 export function App() {
@@ -107,7 +110,10 @@ export function App() {
   }, [boardId, parts, wiring]);
 
   // Logged in before, or coming back from a login link: load the account.
-  useEffect(() => startAccount(), []);
+  useEffect(() => {
+    startAccount();
+    startFolder();
+  }, []);
 
   // A new page starts with nothing selected or highlighted.
   useEffect(() => {
@@ -261,6 +267,8 @@ export function App() {
 
 
         {route.view === 'about' && <About section={route.sub} />}
+
+        {route.view === 'account' && <AccountPage />}
 
         {route.view === 'compare' && (
           <Compare

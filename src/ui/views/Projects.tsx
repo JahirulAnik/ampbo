@@ -9,6 +9,7 @@ import { ConfirmButton } from '../ConfirmButton';
 import { EMPTY_SKETCH, PROJECTS_CHANGED, encodeProject, loadProjects, newProject, openProject, saveProjects, selectProject, type StudioProject } from '../../circuit/project';
 import { PROJECT_FILE_TYPES, readProjectFile, saveProjectToComputer } from '../../circuit/files';
 import { openAccount, useAccount } from '../../account/account';
+import { FolderControls } from '../FolderControls';
 import { Stage } from '../Stage';
 
 const arduinoBoards = boards.filter((b) => b.language !== 'python');
@@ -376,6 +377,7 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
           </label>
         </div>
       </div>
+      <FolderControls variant="bar" />
       <div className="chips" role="group" aria-label="Show">
         {(
           [

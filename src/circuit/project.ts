@@ -139,9 +139,9 @@ export function saveProjects(list: StudioProject[]) {
   for (const fn of saveListeners) fn();
 }
 
-/** Stores projects that came from the account and tells open pages to load them again. */
+/** Stores projects that came from elsewhere (the account, the folder on the PC) and tells open pages to load them again. */
 export function replaceProjects(list: StudioProject[]) {
-  localStorage.setItem(KEY, JSON.stringify(list));
+  saveProjects(list);
   window.dispatchEvent(new Event(PROJECTS_CHANGED));
 }
 

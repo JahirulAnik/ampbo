@@ -114,7 +114,11 @@ export function About({ section }: { section?: string }) {
             (Frankfurt, Germany); see the <a href="https://supabase.com/privacy">Supabase privacy policy</a>.
           </li>
           <li>
-            <strong>Delete my account</strong> (in the account window, top right) deletes your account and every project saved in it right away. Logging out removes your
+            <strong>A folder on your PC</strong> (Chrome and Edge): if you choose one, {SITE.name} saves your projects there as files and reads the project and code
+            files in it. Only that folder, only in your browser; nothing from it is sent anywhere, except the projects themselves when you are logged in.
+          </li>
+          <li>
+            <strong>Delete my account</strong> (on the Account page: click your initials at the top right) deletes your account and every project saved in it right away. Logging out removes your
             projects from that browser; they stay in your account.
           </li>
           <li>
