@@ -93,7 +93,7 @@ export default function Board3D(props: Board3DProps) {
       key={props.board.id}
       shadows
       dpr={[1, 2]}
-      camera={{ position: viewPosition('angle', size), fov: 35, near: 1, far: 3000 }}
+      camera={{ position: viewPosition('angle', size, 1, Boolean(props.bench)), fov: 35, near: 1, far: 3000 }}
       gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.85 }}
     >
       <EnvironmentLight />
@@ -134,19 +134,21 @@ export default function Board3D(props: Board3DProps) {
         )}
         {props.bench && (
           <group position={[-pcb.width / 2, 0, -pcb.depth / 2]}>
-            <BenchParts board={props.board} bench={props.bench} desk={desk} />
+            <BenchParts board={props.board} bench={props.bench} desk={desk} labels={props.showLabels} />
           </group>
         )}
       </group>
       <Desk size={size} y={desk} />
-      <CameraRig size={size} desk={desk} view={props.view} nonce={props.viewNonce} autoRotate={props.autoRotate} panMode={Boolean(props.panMode)} />
+      <CameraRig size={size} desk={desk} view={props.view} nonce={props.viewNonce} autoRotate={props.autoRotate} panMode={Boolean(props.panMode)} iso={Boolean(props.bench)} />
     </Canvas>
   );
 }
 
-function viewPosition(view: ViewName, size: number, k = 1): [number, number, number] {
+function viewPosition(view: ViewName, size: number, k = 1, iso = false): [number, number, number] {
   if (view === 'top') return [0, size * 1.9 * k, size * 0.05 + 0.5];
   if (view === 'front') return [0, size * 0.32 * k, size * 1.6 * k];
+  // the Workbench desk is seen more from the corner, like an isometric drawing
+  if (iso) return [size * 0.72 * k, size * 1.12 * k, size * 1.18 * k];
   return [size * 0.38 * k, size * 1.15 * k, size * 1.3 * k];
 }
 
@@ -170,18 +172,18 @@ function EnvironmentLight() {
 }
 
 /** Orbit controls plus smooth moves to the preset views. */
-function CameraRig({ size, desk, view, nonce, autoRotate, panMode }: { size: number; desk: number; view: ViewName; nonce: number; autoRotate: boolean; panMode: boolean }) {
+function CameraRig({ size, desk, view, nonce, autoRotate, panMode, iso = false }: { size: number; desk: number; view: ViewName; nonce: number; autoRotate: boolean; panMode: boolean; iso?: boolean }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const goal = useRef<THREE.Vector3 | null>(null);
   const { camera, size: viewport } = useThree();
   const k = fitScale(viewport.width / Math.max(1, viewport.height));
   const center = useMemo(() => new THREE.Vector3(0, desk / 3, size * 0.04), [desk, size]);
   useEffect(() => {
-    if (nonce > 0) goal.current = new THREE.Vector3(...viewPosition(view, size, k));
-  }, [view, nonce, size, k]);
+    if (nonce > 0) goal.current = new THREE.Vector3(...viewPosition(view, size, k, iso));
+  }, [view, nonce, size, k, iso]);
   useEffect(() => {
     if (nonce === 0) {
-      camera.position.set(...viewPosition('angle', size, k));
+      camera.position.set(...viewPosition('angle', size, k, iso));
       controls.current?.update();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -247,8 +249,11 @@ function Desk({ size, y }: { size: number; y: number }) {
   const mat = useMemo(() => {
     const t = matTexture().clone();
     t.repeat.set(matW / 320, matD / 320);
+    // keep the grid lines crisp when the desk is seen at a low angle
+    t.anisotropy = 8;
     t.needsUpdate = true;
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
+    // a touch darker than white, so the bright lights do not wash the grid out
+    return new THREE.MeshStandardMaterial({ map: t, color: '#ebe6dc', roughness: 0.9 });
   }, [matW, matD]);
   return (
     <group position={[0, y, 0]}>
@@ -256,7 +261,13 @@ function Desk({ size, y }: { size: number; y: number }) {
         <planeGeometry args={[size * 30, size * 30]} />
         <meshStandardMaterial color="#e9e2d2" roughness={0.95} />
       </mesh>
-      <RoundedBox args={[matW, 1.2, matD]} radius={0.5} smoothness={2} position={[size * 0.12, -0.6, size * 0.1]} material={mat} receiveShadow />
+      <RoundedBox args={[matW, 1.2, matD]} radius={0.5} smoothness={2} position={[size * 0.12, -0.6, size * 0.1]} receiveShadow>
+        <meshStandardMaterial color="#e4ddcf" roughness={0.9} />
+      </RoundedBox>
+      {/* the squared top of the mat: a flat sheet, whose texture coordinates run 0 to 1 across it */}
+      <mesh position={[size * 0.12, 0.01, size * 0.1]} rotation={[-Math.PI / 2, 0, 0]} material={mat} receiveShadow>
+        <planeGeometry args={[matW - 1, matD - 1]} />
+      </mesh>
     </group>
   );
 }

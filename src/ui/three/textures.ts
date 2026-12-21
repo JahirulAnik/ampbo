@@ -396,11 +396,16 @@ export function matTexture(): THREE.CanvasTexture {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 1024;
   const g = cv.getContext('2d')!;
-  // plain cream with soft dots, the same look as the 2D work area
+  // plain cream with a fine square grid (a stronger line every 4 squares), like squared paper
   g.fillStyle = '#f6f1e6';
   g.fillRect(0, 0, 1024, 1024);
-  g.fillStyle = '#d6cdb9';
-  for (let y = 8; y < 1024; y += 16) for (let x = 8; x < 1024; x += 16) g.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
+  for (let i = 0; i <= 1024; i += 32) {
+    const major = i % 128 === 0;
+    g.fillStyle = major ? '#dcd2bd' : '#e9e2d3';
+    const w = major ? 4 : 3;
+    g.fillRect(i - w / 2, 0, w, 1024);
+    g.fillRect(0, i - w / 2, 1024, w);
+  }
   const t = canvasTexture(cv);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   cache.set('mat', t);

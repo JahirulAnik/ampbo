@@ -48,7 +48,28 @@ export interface BenchEdit {
   /** A part type chosen in the parts list: the next click on the desk or a breadboard places it there. */
   placing: string | null;
   onPlace: (x: number, y: number) => void;
+  /** The small toolbar above the selected part. */
+  onDetails?: (id: string) => void;
+  onRotate?: (id: string) => void;
+  onRemove?: (id: string) => void;
+  /** "Wire it for me", for parts that can be wired automatically. */
+  onAutoWire?: (id: string) => void;
+  canAutoWire?: (type: string) => boolean;
 }
+
+/** Colour of each part group, for the dots on the labels and the part card. */
+export const CATEGORY_COLOR: Record<string, string> = {
+  'Easy modules': '#639922',
+  Basics: '#878787',
+  Lights: '#d4537e',
+  Displays: '#378add',
+  'Switches & inputs': '#d85a30',
+  Sensors: '#1d9e75',
+  'Motion & sound': '#ba7517',
+  Transistors: '#5e5e5e',
+  'Chips & modules': '#7f77dd',
+  Power: '#e24b4a',
+};
 
 /** Parts are drawn bigger in 3D than their 2D footprint, so modules are easy to see (cables follow). */
 export const PART_3D = 1.9;
@@ -90,6 +111,11 @@ export function benchBounds(board: Board, project: StudioProject) {
     x1 = Math.max(x1, x + r);
     z1 = Math.max(z1, z + r);
   }
+  // keep free desk to the right of the board in view, where new parts go
+  x1 = Math.max(x1, width * 1.9);
+  z0 = Math.min(z0, -depth * 0.12);
+  // and a strip at the front, so the view buttons at the bottom do not cover the nearest parts
+  z1 = Math.max(z1 + 12, depth * 1.12);
   return { x0, z0, x1, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, size: Math.max(x1 - x0, z1 - z0) };
 }
 
@@ -148,7 +174,7 @@ function termPoint(board: Board, part: StudioPart, term: string, desk: number, p
   return new THREE.Vector3(mx + ox * PART_3D, desk + 3.2 * PART_3D - 0.6, mz + oz * PART_3D);
 }
 
-export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchState; desk: number }) {
+export function BenchParts({ board, bench, desk, labels = true }: { board: Board; bench: BenchState; desk: number; labels?: boolean }) {
   const anchors = useMemo(() => pinAnchors(board), [board]);
   const { project, result } = bench;
   const plugged = useMemo(() => onBreadboard(project), [project]);
@@ -311,6 +337,45 @@ export function BenchParts({ board, bench, desk }: { board: Board; bench: BenchS
           <Part3D key={p.id} board={board} part={p} desk={desk} bench={bench} plugged={plugged.has(p.id)} selected={edit?.selected === p.id} onDown={edit ? (e) => pressPart(e, p) : undefined} />
         ),
       )}
+      {/* The board's name at its back edge */}
+      {labels && (
+        <Html position={[board.model3d.pcb.width * 0.5, desk + 14, -3]} center zIndexRange={[3, 1]} style={{ pointerEvents: 'none' }}>
+          <span className="bench-label board">
+            <i aria-hidden /> {board.name}
+          </span>
+        </Html>
+      )}
+      {/* Name labels, and the toolbar of the selected part */}
+      {project.parts.map((p) => {
+        if (p.type === 'breadboard' && !(edit && edit.selected === p.id)) return null;
+        const def = compDef(p.type);
+        const [x, z] = toMM(board, p.x, p.y);
+        const on = plugged.has(p.id);
+        const k = on || p.type === 'breadboard' ? 1 : PART_3D;
+        const y = desk + (on ? BB_TOP : 0) + (p.type === 'breadboard' ? 6 : 9 * k);
+        const sel = Boolean(edit && edit.selected === p.id && !dragging && !edit.placing);
+        if (!sel && !labels) return null;
+        const short = def.name.replace(/\s*\(.*\)$/, '');
+        return (
+          <Html key={`o:${p.id}`} position={[x, y, z - ((def.h / PX_PER_MM) * k) / 2]} center zIndexRange={sel ? [4, 4] : [3, 1]} style={{ pointerEvents: sel ? 'auto' : 'none' }}>
+            <div className={`bench-over${sel ? ' sel' : ''}`}>
+              {sel && edit && (
+                <div className="bench-tools" role="toolbar" aria-label={`${p.id} tools`} onPointerDown={(e) => e.stopPropagation()}>
+                  {edit.onDetails && <button onClick={() => edit.onDetails!(p.id)} title="Settings and connections of this part">ⓘ Details</button>}
+                  {edit.onRotate && p.type !== 'breadboard' && <button onClick={() => edit.onRotate!(p.id)} title="Turn it a quarter (R)">⟳ Turn</button>}
+                  {edit.onAutoWire && edit.canAutoWire?.(p.type) && <button onClick={() => edit.onAutoWire!(p.id)} title="Connect its pins to free board pins">⚡ Wire it</button>}
+                  {edit.onRemove && <button className="danger" onClick={() => edit.onRemove!(p.id)} title="Remove this part and its wires (Delete)">🗑 Remove</button>}
+                </div>
+              )}
+              {labels && p.type !== 'breadboard' && (
+                <span className="bench-label">
+                  <i aria-hidden style={{ background: CATEGORY_COLOR[def.category], boxShadow: `0 0 0 2px ${CATEGORY_COLOR[def.category]}33` }} /> {p.id} · {short}
+                </span>
+              )}
+            </div>
+          </Html>
+        );
+      })}
       {/* Edit mode: every part leg can start or end a wire */}
       {edit &&
         project.parts.map((p) =>

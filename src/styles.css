@@ -798,3 +798,50 @@ body.studio-is-full { overflow: hidden; }
 .ask-preview { font-family: var(--mono); font-size: 0.78rem; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem; }
 .connector-url { background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; padding: 0.1rem 0.4rem; word-break: break-all; }
 .about .panel { scroll-margin-top: 5rem; }
+
+/* 3D bench: part name labels and the toolbar above the selected part */
+.bench-over { display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translateY(-50%); user-select: none; }
+.bench-label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; color: #1d221f; background: #fffdf8ee; border: 1px solid #1d221f22; border-radius: 999px; padding: 2px 8px 2px 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
+.bench-label i { width: 7px; height: 7px; border-radius: 50%; background: #f97316; box-shadow: 0 0 0 2px #fde4cf; }
+.bench-over.sel .bench-label { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+.bench-over.sel .bench-label i { background: #fff; box-shadow: none; }
+.bench-tools { display: flex; gap: 2px; padding: 3px; background: #fffdf8; border: 1px solid #1d221f22; border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22); }
+.bench-tools button { border: 0; background: transparent; padding: 5px 9px; border-radius: 7px; font-size: 12px; font-weight: 600; color: #1d221f; cursor: pointer; white-space: nowrap; }
+.bench-tools button:hover { background: #eef2f7; }
+.bench-tools button.danger { color: #b91c1c; }
+.bench-tools button.danger:hover { background: #fee2e2; }
+
+/* Lessons: progress pill in the top bar and the strip in the bottom panel */
+.lessons-pill { display: inline-flex; align-items: center; gap: 0.45rem; border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.85rem; font-weight: 600; color: var(--ink); }
+.lessons-pill:hover, .lessons-pill.on { border-color: #e0763a; }
+.lessons-bar { position: relative; width: 64px; height: 6px; border-radius: 3px; background: #e8e0cf; overflow: hidden; }
+.lessons-bar i { position: absolute; inset: 0 auto 0 0; background: #e0763a; border-radius: 3px; }
+.lessons-count { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+.dock-tabs { flex: none; }
+.dock-tabs button { font-size: 0.82rem; padding: 0.28rem 0.75rem; }
+.lessons-strip { gap: 0.5rem; padding: 0.15rem 0.1rem 0.4rem; }
+.lesson-card { flex: 0 0 210px; display: flex; align-items: center; gap: 0.6rem; text-align: left; background: var(--paper-2); border: 1.5px solid var(--line-2); border-radius: 14px; padding: 0.5rem 0.6rem; }
+.lesson-card:hover { border-color: #e0a27a; }
+.lesson-card.on { border-color: #e0763a; box-shadow: 0 0 0 2px #fbd9c4; background: #fffaf4; }
+.lesson-card-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: #f1ebdd; font-size: 1.5rem; }
+.lesson-card.done .lesson-card-icon { background: #e3f3e8; }
+.lesson-card-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; flex: 1; }
+.lesson-card-text strong { font-size: 0.85rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lesson-card-text span { font-size: 0.72rem; color: var(--muted); }
+.lesson-card-check { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-2); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; color: #fff; }
+.lesson-card-check.on { background: #1d9e75; border-color: #1d9e75; }
+/* the top bar stays on one row: on narrower screens the pill shrinks to the icon and the count */
+@media (max-width: 1280px) { .lessons-pill .lessons-bar, .lessons-pill .lessons-word { display: none; } .lessons-pill { padding: 0.3rem 0.6rem; } }
+@media (max-width: 760px) { .lessons-pill { display: none; } }
+
+/* 3D: the small card about the selected part */
+.part-info { position: absolute; left: 0.6rem; top: 3.2rem; width: min(290px, 42%); background: var(--paper); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 28px rgba(40, 32, 16, 0.14); padding: 0.8rem 1rem 0.7rem; z-index: 6; display: flex; flex-direction: column; gap: 0.3rem; }
+.part-info h4 { font-size: 0.98rem; margin: 0; padding-right: 1.4rem; }
+.part-info p { margin: 0; font-size: 0.8rem; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.part-info-cat { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.part-info-cat i { width: 8px; height: 8px; border-radius: 50%; }
+.part-info p.part-info-pins { color: #b45309; font-weight: 600; font-size: 0.76rem; }
+.part-info p.part-info-pins.ok { color: #1d7a5a; }
+.part-info .link { align-self: flex-start; font-size: 0.8rem; }
+.bench-label.board { font-size: 11.5px; padding: 3px 10px 3px 7px; }
+.bench-label.board i { background: #0f5f5c; box-shadow: 0 0 0 2px #0f5f5c33; }

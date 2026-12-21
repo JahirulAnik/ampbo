@@ -16,7 +16,8 @@ import { ConfirmButton } from '../ConfirmButton';
 import { autoBreadboard } from '../../circuit/autoBreadboard';
 import { aiQuestion } from '../../circuit/describe';
 import { AskAI } from '../studio/AskAI';
-import { Canvas, autoColor, clearOfBoard, fitView, nextId, removePart, rotatePart, snap, type StudioSelection, type View } from '../studio/Canvas';
+import { Canvas, autoColor, clearOfBoard, fitView, freeSpot, nextId, removePart, rotatePart, snap, type StudioSelection, type View } from '../studio/Canvas';
+import { CATEGORY_COLOR, PART_3D } from '../three/BenchParts';
 import { magnet, partsOn } from '../../circuit/breadboard';
 import type { BenchEdit } from '../three/BenchParts';
 import { Inspector } from '../studio/Inspector';
@@ -38,6 +39,8 @@ export function beginnerProjects(): StudioProject[] {
   return [led, { ...button, id: `${button.id}b`, created: led.created + 1 }];
 }
 const DONE_KEY = 'board-explorer:missions-done';
+/** A picture for each lesson in the lessons strip. */
+const LESSON_ICON: Record<string, string> = { 'blink-builtin': '💡', 'first-led': '🔴', 'button-led': '🔘', dimmer: '🎛️', alarm: '🔔', 'servo-sweep': '🦾', distance: '📏', oled: '🖥️', traffic: '🚦' };
 
 /** Share links already imported in this page visit. */
 const importedLinks = new Set<string>();
@@ -67,6 +70,9 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   }, [showStart]);
   const [mode, setMode] = useState<'edit' | 'use'>('edit');
   const [showPalette, setShowPalette] = useState(() => localStorage.getItem('board-explorer:hide-palette') !== '1');
+  // the bottom panel: parts to add, or the lessons (guided missions)
+  const [dockTab, setDockTab] = useState<'parts' | 'lessons'>(() => (localStorage.getItem('board-explorer:dock-tab') === 'lessons' ? 'lessons' : 'parts'));
+  useEffect(() => localStorage.setItem('board-explorer:dock-tab', dockTab), [dockTab]);
   useEffect(() => localStorage.setItem('board-explorer:hide-palette', showPalette ? '0' : '1'), [showPalette]);
   // Full screen: the Workbench covers the whole window (works everywhere), and also asks the browser
   // for real full screen when it allows it (some embedded browsers refuse).
@@ -350,7 +356,21 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
           selected: selection?.kind === 'part' ? selection.id : null,
           wireFrom: wire3d,
           onSelect: (id) => setSelection(id ? { kind: 'part', id } : null),
-          onClickPart: () => setCardOpen(true),
+          // in 3D a click only selects: the toolbar above the part opens its card
+          onClickPart: () => setCardOpen(false),
+          onDetails: (id) => {
+            setSelection({ kind: 'part', id });
+            setCardOpen(true);
+          },
+          onRotate: (id) => update((p) => rotatePart(p, id)),
+          onRemove: (id) => {
+            update((p) => removePart(p, id));
+            setSelection(null);
+            setCardOpen(false);
+            setToast(`Removed ${id}. Press Undo (Ctrl+Z) to bring it back.`);
+          },
+          canAutoWire,
+          onAutoWire: (id) => autoWire(id),
           onTerminal: terminal3d,
           onDrag: (id, x, y, phase) => {
             if (phase === 'start') {
@@ -800,19 +820,21 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       }
       onWireColor={(id, color) => update((p) => ({ ...p, wires: p.wires.map((w) => (w.id === id ? { ...w, color } : w)) }))}
       canAutoWire={canAutoWire}
-      onAutoWire={(id) => {
-        const r = autoWirePart(project, board, id);
-        update(() => r.project);
-        setToast(
-          r.made.length
-            ? `Wired ${id}: ${r.made.join(', ')}.${r.left.length ? ` Connect ${r.left.join(', ')} yourself.` : ''}`
-            : r.left.length
-              ? `No free pin for ${r.left.join(', ')}: connect it yourself.`
-              : `${id} is already wired.`,
-        );
-      }}
+      onAutoWire={(id) => autoWire(id)}
     />
   );
+  /** "Wire it for me": connects a part's pins to free board pins. */
+  function autoWire(id: string) {
+    const r = autoWirePart(project, board, id);
+    update(() => r.project);
+    setToast(
+      r.made.length
+        ? `Wired ${id}: ${r.made.join(', ')}.${r.left.length ? ` Connect ${r.left.join(', ')} yourself.` : ''}`
+        : r.left.length
+          ? `No free pin for ${r.left.join(', ')}: connect it yourself.`
+          : `${id} is already wired.`,
+    );
+  }
   const putOnBreadboard = () => {
     const r = autoBreadboard(project, board);
     if (!r.placed.length) {
@@ -829,9 +851,28 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   };
   const pickPart = (type: string) => {
     if (running) stop();
+    if (view3d) {
+      // in 3D a click puts the part straight onto a free spot of the desk (drag it for a particular spot)
+      setPlacing(null);
+      if (mode === 'use') setMode('edit');
+      const [x, y] = freeSpot(project, board, type, PART_3D);
+      addPartAt(type, x, y);
+      return;
+    }
     setPlacing(placing === type ? null : type);
   };
   const shownParts = lib.filter((d) => palCat === 'all' || d.category === palCat);
+  const lessonsDone = MISSIONS.filter((m) => doneMissions.includes(m.id)).length;
+  const dockTabs = (
+    <div className="seg dock-tabs" role="tablist" aria-label="Bottom panel">
+      <button role="tab" aria-selected={dockTab === 'parts'} className={dockTab === 'parts' ? 'on' : ''} onClick={() => setDockTab('parts')}>
+        Add parts
+      </button>
+      <button role="tab" aria-selected={dockTab === 'lessons'} className={dockTab === 'lessons' ? 'on' : ''} onClick={() => setDockTab('lessons')}>
+        Lessons {lessonsDone}/{MISSIONS.length}
+      </button>
+    </div>
+  );
 
   return (
     <div className={`studio${full ? ' full' : ''}`} ref={studioRef}>
@@ -950,6 +991,23 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
         <button className="ask-ai-btn" onClick={() => setAskOpen(true)} title="Get help from Claude or ChatGPT with your own account">
           🤖 Ask AI
         </button>
+        <button
+          className={`lessons-pill${showPalette && dockTab === 'lessons' ? ' on' : ''}`}
+          onClick={() => {
+            setShowPalette(true);
+            setDockTab('lessons');
+          }}
+          title="Lessons: step-by-step projects that check themselves"
+        >
+          <span aria-hidden>📘</span>
+          <span className="lessons-word">Lessons</span>
+          <span className="lessons-bar" aria-hidden>
+            <i style={{ width: `${(100 * lessonsDone) / MISSIONS.length}%` }} />
+          </span>
+          <span className="lessons-count">
+            {lessonsDone}/{MISSIONS.length}
+          </span>
+        </button>
         <span className="spacer" />
         <select className="board-pick" value={board.id} onChange={(e) => changeBoard(e.target.value)} aria-label="Board" title="The board in your project">
           {boards.map((b) => (
@@ -1038,7 +1096,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                   : wire3d
                   ? `Wire from ${termName(wire3d)}: now click a pin, leg or breadboard hole to connect it · Esc cancels`
                   : mode === 'edit'
-                    ? `Drag parts to move them · click a pin, leg or hole, then another, to add a wire · drag the desk to ${pan3d ? 'move the view' : 'turn'} · scroll to zoom`
+                    ? `Click a part for its tools (Remove, Turn, Wire it) · drag it to move it · click a pin, then another, to add a wire · drag the desk to ${pan3d ? 'move the view' : 'turn'}`
                     : 'Running: click buttons to press them · press ■ Stop to change the circuit'}
               </p>
             </div>
@@ -1063,6 +1121,32 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
               {full ? '✕' : '⛶'}
             </button>
           </div>
+          {view3d && selPart && !cardOpen && !running && (() => {
+            // 3D: a small card about the selected part (its toolbar on the desk has the actions)
+            const d = compDef(selPart.type);
+            const open = eng.unconnected().filter((u) => u.part === selPart.id).length;
+            const total = d.terminals.length;
+            return (
+              <div className="part-info" role="note" aria-label={`About ${selPart.id}`}>
+                <button className="icon card-close" onClick={() => setSelection(null)} aria-label="Close">
+                  ✕
+                </button>
+                <span className="part-info-cat">
+                  <i style={{ background: CATEGORY_COLOR[d.category] }} aria-hidden /> {d.category}
+                </span>
+                <h4>
+                  {selPart.id} · {d.name}
+                </h4>
+                <p>{d.description}</p>
+                {selPart.type !== 'breadboard' && (
+                  <p className={`part-info-pins${open === 0 ? ' ok' : ''}`}>{open === 0 ? `All ${total} pins connected` : open === total ? `Not connected yet: ${total} pins to wire` : `${total - open} of ${total} pins connected`}</p>
+                )}
+                <button className="link" onClick={() => setCardOpen(true)}>
+                  Settings and connections →
+                </button>
+              </div>
+            );
+          })()}
           <div className="float-cards">
             {card === 'steps' && missionCard && (
               <div className="float-card">
@@ -1106,9 +1190,9 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                 <button className="icon card-close" onClick={() => setCard(null)} aria-label="Close">✕</button>
                 <p className="eyebrow">How to build</p>
                 <ol>
-                  <li><strong>Add a part:</strong> drag it from <em>Add parts</em> below onto the {view3d ? 'desk' : 'work area'}, or click it and then click where it goes.</li>
+                  <li><strong>Add a part:</strong> {view3d ? <>click it in <em>Add parts</em> below and it goes onto the desk, or drag it to a spot.</> : <>drag it from <em>Add parts</em> below onto the work area, or click it and then click where it goes.</>}</li>
                   <li><strong>Wire it:</strong> click the part, then <strong>⚡ Wire it for me</strong>. Or click a dot on the part, then a pin on the board.</li>
-                  <li><strong>Move it:</strong> drag it. <kbd>R</kbd> turns it, <kbd>Delete</kbd> removes it, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li>
+                  <li><strong>Move it:</strong> drag it. {view3d ? <>Click it for its toolbar: <em>Remove</em>, <em>Turn</em>, <em>Wire it</em>. </> : null}<kbd>R</kbd> turns it, <kbd>Delete</kbd> removes it, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li>
                   <li><strong>Code it:</strong> open the <strong>💻 Code</strong> page.</li>
                   <li><strong>Run it:</strong> press <strong>▶ Run</strong>. While it runs, click buttons and switches to use them. Press <strong>■ Stop</strong> to change the circuit again.</li>
                 </ol>
@@ -1148,15 +1232,58 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             )}
           </div>
           {!showPalette && (
-            <button className="float-add" onClick={() => setShowPalette(true)}>
+            <button
+              className="float-add"
+              onClick={() => {
+                setShowPalette(true);
+                setDockTab('parts');
+              }}
+            >
               ＋ Add parts
             </button>
           )}
         </div>
         {showPalette && (
-          <section className="parts-dock" aria-label="Add parts">
+          <section className="parts-dock" aria-label={dockTab === 'lessons' ? 'Lessons' : 'Add parts'}>
+            {dockTab === 'lessons' ? (
+              <>
+                <div className="dock-head">
+                  {dockTabs}
+                  <span className="pal-hint">Pick a lesson: it sets up the board, gives you starter code and checks your work as you go.</span>
+                  <span className="spacer" />
+                  <button className="ghost small-btn" onClick={() => setShowPalette(false)} title="Hide the panel for more room">
+                    Hide ▾
+                  </button>
+                </div>
+                <div className="dock-items lessons-strip">
+                  {MISSIONS.map((m, i) => {
+                    const done = doneMissions.includes(m.id);
+                    const on = project.mission === m.id;
+                    return (
+                      <button key={m.id} className={`lesson-card${on ? ' on' : ''}${done ? ' done' : ''}`} onClick={() => startMission(m)} title={m.summary}>
+                        <span className="lesson-card-icon" aria-hidden>
+                          {LESSON_ICON[m.id] ?? '⭐'}
+                        </span>
+                        <span className="lesson-card-text">
+                          <strong>
+                            {i + 1}. {m.title}
+                          </strong>
+                          <span>
+                            {m.level} · {m.minutes} min
+                          </span>
+                        </span>
+                        <span className={`lesson-card-check${done ? ' on' : ''}`} aria-label={done ? 'Done' : 'Not done yet'}>
+                          {done ? '✓' : ''}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+            <>
             <div className="dock-head">
-              <strong>Add parts</strong>
+              {dockTabs}
               <input className="pal-search" placeholder="Search parts…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search parts" />
               <select value={palCat} onChange={(e) => setPalCat(e.target.value)} aria-label="Part group">
                 <option value="all">All parts</option>
@@ -1166,7 +1293,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                   </option>
                 ))}
               </select>
-              <span className="pal-hint">{placing ? `Now click where the ${compDef(placing).name} goes · Esc cancels` : `Drag a part onto the ${view3d ? 'desk' : 'work area'}, or click it and then click where it goes.`}</span>
+              <span className="pal-hint">{placing ? `Now click where the ${compDef(placing).name} goes · Esc cancels` : view3d ? 'Click a part to put it on the desk, or drag it to the spot you want.' : 'Drag a part onto the work area, or click it and then click where it goes.'}</span>
               <span className="spacer" />
               <button className="ghost small-btn" disabled={running || !project.parts.some((p) => p.type !== 'breadboard')} title={running ? 'Stop the simulation first' : 'Move your parts onto a breadboard and wire them like on a real one. You can undo it.'} onClick={putOnBreadboard}>
                 🍞 Put on breadboard
@@ -1197,6 +1324,8 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
               ))}
               {!shownParts.length && <span className="muted small">No part matches “{search}”.</span>}
             </div>
+            </>
+            )}
           </section>
         )}
       </div>

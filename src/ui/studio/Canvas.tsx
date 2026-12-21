@@ -574,6 +574,46 @@ export function clearOfBoard(board: Board, type: string, x: number, y: number): 
   return moves[0];
 }
 
+/**
+ * A free spot for a new part beside the board, where it overlaps nothing: first the column right of the
+ * board, then further right, then below. `scale` is how much bigger loose parts are drawn (3D: PART_3D).
+ */
+export function freeSpot(project: StudioProject, board: Board, type: string, scale = 1): [number, number] {
+  const def = compDef(type);
+  const b = bodyBox(board);
+  const plugged = new Set(plugs(project).map((p) => p.part));
+  const boxes = project.parts.map((p) => {
+    const d = compDef(p.type);
+    const k = p.type === 'breadboard' || plugged.has(p.id) ? 1 : scale;
+    const turned = p.rot % 180 !== 0;
+    const w = (turned ? d.h : d.w) * k;
+    const h = (turned ? d.w : d.h) * k;
+    return { x0: p.x - w / 2, y0: p.y - h / 2, x1: p.x + w / 2, y1: p.y + h / 2 };
+  });
+  // the board, with room for its name and pin labels
+  boxes.push({ x0: b.x - 16, y0: b.y - 30, x1: b.x + b.width + 16, y1: b.y + b.height + 16 });
+  const w = (type === 'breadboard' ? def.w : def.w * scale) + 32;
+  const h = (type === 'breadboard' ? def.h : def.h * scale) + 32;
+  const free = (x: number, y: number) => boxes.every((o) => x + w / 2 <= o.x0 || x - w / 2 >= o.x1 || y + h / 2 <= o.y0 || y - h / 2 >= o.y1);
+  const sx = b.x + b.width + 24 + w / 2;
+  const sy = b.y + h / 2 - 20;
+  let best: [number, number] | null = null;
+  let bestCost = Infinity;
+  for (let gx = 0; gx < 60; gx++) {
+    for (let gy = -10; gy < 60; gy++) {
+      const x = sx + gx * 12;
+      const y = sy + gy * 12;
+      // close to the board wins; down a column (towards the front in 3D) before a new column, up last
+      const cost = gx * 1.4 + (gy >= 0 ? gy * 0.5 : -gy * 1.5);
+      if (cost < bestCost && free(x, y)) {
+        best = [x, y];
+        bestCost = cost;
+      }
+    }
+  }
+  return best ?? [sx, b.y + b.height + h];
+}
+
 export function rotatePart(p: StudioProject, id: string): StudioProject {
   // turned parts that sit on a breadboard click back onto its holes
   return { ...p, parts: p.parts.map((x) => (x.id === id ? seatPart(p, { ...x, rot: ((x.rot + 90) % 360) as StudioPart['rot'] }) : x)) };
