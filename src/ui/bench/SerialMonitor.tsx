@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /** Output of Serial.print(), plus a line to send text to the sketch. */
-export function SerialMonitor({ text, baud, running, onSend, onClear }: { text: string; baud: number; running: boolean; onSend: (t: string) => void; onClear: () => void }) {
+export function SerialMonitor({ text, baud, running, onSend, onClear, extra }: { text: string; baud: number; running: boolean; onSend: (t: string) => void; onClear: () => void; extra?: ReactNode }) {
   const box = useRef<HTMLPreElement>(null);
   const [input, setInput] = useState('');
   const [follow, setFollow] = useState(true);
@@ -14,6 +14,7 @@ export function SerialMonitor({ text, baud, running, onSend, onClear }: { text: 
       <div className="panel-head">
         <h3>Serial Monitor</h3>
         <span className="muted small">{baud ? `${baud} baud` : running ? 'waiting for Serial.begin()' : 'not running'}</span>
+        {extra}
       </div>
       <pre
         ref={box}

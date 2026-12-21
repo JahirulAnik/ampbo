@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from 'react';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import type { BoardComponent } from '../../engine';
-import { antennaTexture, capSleeveTexture, capTopTexture, chipTexture, headerTopTexture, lidTexture, shieldTexture, smdSize } from './textures';
+import { antennaTexture, capSleeveTexture, capTopTexture, chipTexture, glowTexture, headerTopTexture, lidTexture, shade, shieldTexture, smdSize } from './textures';
 
 import { PITCH } from './slots';
 
@@ -433,6 +433,28 @@ function Button({ c, T }: { c: BoardComponent; T: number }) {
   );
 }
 
+/**
+ * The light of an LED that is on while a sketch runs: light spilling onto the board around it and a bright core.
+ * Board LEDs are only about 1.6 mm, so without it a blinking LED is almost impossible to see in the 3D view.
+ * x, z: the LED's centre; floor: the top of the board it sits on.
+ */
+export function LedLight({ x, z, floor, color, level }: { x: number; z: number; floor: number; color: string; level: number }) {
+  if (level <= 0.02) return null;
+  const k = Math.min(1, level);
+  const map = glowTexture();
+  return (
+    <group position={[x, floor, z]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} raycast={() => null} renderOrder={2}>
+        <planeGeometry args={[15, 15]} />
+        <meshBasicMaterial map={map} color={color} transparent opacity={0.9 * k} depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-2} />
+      </mesh>
+      <sprite position={[0, 2.4, 0]} scale={[6.5, 6.5, 1]} raycast={() => null} renderOrder={3}>
+        <spriteMaterial map={map} color={shade(color, 0.45)} transparent opacity={k} depthWrite={false} toneMapped={false} />
+      </sprite>
+    </group>
+  );
+}
+
 function Led({ c, T, level }: { c: BoardComponent; T: number; level?: number }) {
   const rows = c.rows ?? 1;
   const color = c.color ?? '#ffeb3b';
@@ -451,12 +473,13 @@ function Led({ c, T, level }: { c: BoardComponent; T: number; level?: number }) 
             <Block x={c.x - 0.15} y={T} z={z} w={0.35} h={c.h * 0.8} d={c.d!} mat={MAT.tin} />
             <Block x={c.x + c.w! - 0.2} y={T} z={z} w={0.35} h={c.h * 0.8} d={c.d!} mat={MAT.tin} />
             <Block x={c.x + 0.15} y={T} z={z} w={c.w! - 0.3} h={c.h} d={c.d!} mat={mat} />
-            {lit && (
+            {lit && level === undefined && (
               <mesh position={[c.x + c.w! / 2, T + c.h + 0.2, z + c.d! / 2]}>
                 <sphereGeometry args={[1.4, 16, 16]} />
                 <meshBasicMaterial color={color} transparent opacity={0.16} depthWrite={false} />
               </mesh>
             )}
+            {level !== undefined && <LedLight x={c.x + c.w! / 2} z={z + c.d! / 2} floor={T} color={color} level={level} />}
           </group>
         );
       })}

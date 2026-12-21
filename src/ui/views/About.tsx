@@ -118,6 +118,10 @@ export function About({ section }: { section?: string }) {
             files in it. Only that folder, only in your browser; nothing from it is sent anywhere, except the projects themselves when you are logged in.
           </li>
           <li>
+            <strong>PC link</strong> (Workbench): when you connect your board to a program on your PC, what the sketch prints goes to that program, and what it sends goes
+            to the sketch. Only to the address you enter, usually your own PC; nothing goes to us.
+          </li>
+          <li>
             <strong>Delete my account</strong> (on the Account page: click your initials at the top right) deletes your account and every project saved in it right away. Logging out removes your
             projects from that browser; they stay in your account.
           </li>

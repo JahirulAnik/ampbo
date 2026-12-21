@@ -52,7 +52,8 @@ describe('CircuitNest connector', () => {
     expect(plugs(p).length).toBe(4);
     // and the link can be checked again
     expect(textOf(await c.callTool({ name: 'check_project', arguments: { link } }))).toContain('"Blink" on the Arduino Uno R3');
-  });
+    // it simulates twice (build and check): give it time on a busy computer
+  }, 30_000);
 
   it('explains every mistake instead of building something broken', async () => {
     const c = await connect();

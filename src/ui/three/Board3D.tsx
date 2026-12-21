@@ -10,7 +10,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { Board, BoardComponent, Pin } from '../../engine';
 import { PIN_COLORS } from '../colors';
 import { sameSelection, type PinStatus, type Selection, type ViewName } from '../selection';
-import { MAT, PITCH, PartShape, SmdParts, slotPos } from './parts';
+import { LedLight, MAT, PITCH, PartShape, SmdParts, slotPos } from './parts';
 import { chipTexture, matTexture, pcbTextures, shade } from './textures';
 import { Underside } from './underside';
 import { BenchParts, PART_3D, benchBounds, toMM, type BenchState } from './BenchParts';
@@ -336,7 +336,7 @@ function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNam
           <group key={c.id}>
             {!fromModel && !c.bottom && !c.vertical && (
               <group {...h}>
-                <PartShape c={c} T={T} level={live ? (live.leds[c.id] ?? (/power|on/i.test(c.name) ? 1 : 0)) : undefined} />
+                <PartShape c={c} T={T} level={live ? (live.leds[c.id] ?? (/power|on/i.test(c.name) ? 0.3 : 0)) : undefined} />
               </group>
             )}
             {c.vertical && (
@@ -350,7 +350,7 @@ function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNam
               </group>
             )}
             {fromModel && c.kind === 'ic' && (c.w ?? 0) >= 2 && <ChipMarking c={c} T={T} />}
-            {fromModel && c.kind === 'led' && <LedGlow c={c} T={T} level={live ? (live.leds[c.id] ?? 0) : 1} />}
+            {fromModel && c.kind === 'led' && (live ? <LedLight x={c.x + (c.w ?? 0) / 2} z={c.y + (c.d ?? 0) / 2} floor={T} color={c.color ?? '#43a047'} level={live.leds[c.id] ?? (/power|on/i.test(c.name) ? 0.3 : 0)} /> : <LedGlow c={c} T={T} level={1} />)}
             {(isSel || isHover) && <Halo box={box} color={isSel ? PIN_COLORS.selected : '#475569'} />}
             {c.slots?.map((slot, j) => {
               const pin = pins.get(slot);

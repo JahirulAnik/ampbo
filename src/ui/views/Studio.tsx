@@ -6,6 +6,8 @@ import { StudioEngine } from '../../circuit/engine';
 import { PROJECTS_CHANGED, decodeProject, encodeProject, loadProjects, sameRef, saveProjects, type StudioProject, type TermRef } from '../../circuit/project';
 import { readProjectFile, saveCodeToComputer, saveProjectToComputer, PROJECT_FILE_TYPES } from '../../circuit/files';
 import { openAccount, useAccount } from '../../account/account';
+import { attachBoard, detachBoard, usePcLink } from '../../sim/pcLink';
+import { PcLinkButton, PcLinkDialog, PcLinkLine } from '../bench/PcLink';
 import { TEMPLATES } from '../../circuit/templates';
 import { switchBoard } from '../../circuit/switchBoard';
 import { compileSketch } from '../../sim/compile';
@@ -62,6 +64,8 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   });
   const [currentId, setCurrentId] = useState<string>(() => localStorage.getItem(CURRENT_KEY) ?? '');
   const account = useAccount();
+  const pcLink = usePcLink();
+  const [linkOpen, setLinkOpen] = useState(false);
   const project = projects.find((p) => p.id === currentId) ?? projects[0];
   const board = boards.find((b) => b.id === project.boardId) ?? boards[0];
 
@@ -478,6 +482,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
 
   const stop = useCallback(() => {
     cancelAnimationFrame(raf.current);
+    detachBoard();
     sound.current.stopAll();
     eng.stop();
     setRunning(false);
@@ -512,6 +517,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     setRunning(true);
     setMode('use');
     setSerialFrom(0);
+    if (eng.sim) attachBoard(eng.sim.rt);
     observer.current.reset();
     let last = performance.now();
     let lastPaint = 0;
@@ -539,6 +545,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       }
       if (eng.sim?.status === 'running') raf.current = requestAnimationFrame(frame);
       else {
+        detachBoard();
         setTick((x) => x + 1);
         if (eng.sim?.error) setRunError(eng.sim.error);
         sound.current.stopAll();
@@ -585,6 +592,10 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     if (p.type === 'neopixel') pixels[p.id] = eng.pixelColors(p.id);
   }
 
+  /** The project has something to click while it runs (buttons, switches, a keypad…). */
+  const clickable = project.parts.some(
+    (p) => ['button', 'btnmod', 'joystick', 'touch', 'encoder', 'keypad'].includes(p.type) || compDef(p.type).props.some((pd) => pd.live && pd.kind === 'choice' && pd.choices?.length === 2),
+  );
   /** Pin levels and the built-in LED for the 3D board while running. */
   const live3d = () => {
     const pins: Record<string, number> = {};
@@ -1037,6 +1048,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
         <button className="icon" onClick={undo} disabled={!hist(project.id).past.length} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
         <button className="icon" onClick={redo} disabled={!hist(project.id).future.length} title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
         <button className="icon" onClick={() => setMuted(!muted)} aria-label={muted ? 'Sound off' : 'Sound on'} title={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? '🔇' : '🔊'}</button>
+        <PcLinkButton onClick={() => setLinkOpen(true)} />
         <select className="speed-pick" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} aria-label="Speed" title="Simulation speed">
           <option value={0.25}>¼×</option>
           <option value={1}>1×</option>
@@ -1051,6 +1063,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
         )}
       </div>
       {askOpen && <AskAI build={buildAsk} onClose={() => setAskOpen(false)} />}
+      <PcLinkDialog open={linkOpen} onClose={() => setLinkOpen(false)} running={running} />
       {toast && (
         <div className="toast" role="status">
           {toast}
@@ -1115,7 +1128,9 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                   ? `Wire from ${termName(wire3d)}: now click a pin, leg or breadboard hole to connect it · Esc cancels`
                   : mode === 'edit'
                     ? `Click a part for its tools (Remove, Turn, Wire it) · drag it to move it · click a pin, then another, to add a wire · drag the desk to ${pan3d ? 'move the view' : 'turn'}`
-                    : 'Running: click buttons to press them · press ■ Stop to change the circuit'}
+                    : clickable
+                      ? 'Running: click buttons to press them · press ■ Stop to change the circuit'
+                      : 'Running · press ■ Stop to change the circuit'}
               </p>
             </div>
           ) : (
@@ -1242,7 +1257,15 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             </div>
           )}
           <div className={`float-status${running ? ' on' : ''}`}>
-            <span className={`dot ${running ? 'on' : ''}`} /> {running ? `Running · ${((eng.sim?.rt.now ?? 0) / 1000).toFixed(1)} s · click buttons to use them` : 'Board off'}
+            <span className={`dot ${running ? 'on' : ''}`} />{' '}
+            {running ? (
+              <>
+                Running · {((eng.sim?.rt.now ?? 0) / 1000).toFixed(1)} s{pcLink.status === 'on' && <span className="st-pc"> · 🔌 PC</span>}
+                {clickable && <span className="st-more"> · click buttons to use them</span>}
+              </>
+            ) : (
+              'Board off'
+            )}
             {eng.burnt.size > 0 && (
               <button className="small-btn" onClick={() => { eng.resetDamage(); setTick((t) => t + 1); }}>
                 Repair burnt parts
@@ -1373,7 +1396,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
               {canvas2d}
               <button className="small-btn code-open-build" onClick={() => setPage('build')}>🔧 Edit the circuit</button>
             </div>
-                <SerialMonitor text={(eng.sim?.rt.serialOut ?? '').slice(serialFrom)} baud={eng.sim?.rt.baud ?? 0} running={running} onSend={(t) => eng.sim && [...t, '\n'].forEach((c) => eng.sim!.rt.serialIn.push(c.charCodeAt(0)))} onClear={() => setSerialFrom(eng.sim?.rt.serialOut.length ?? 0)} />
+                <SerialMonitor text={(eng.sim?.rt.serialOut ?? '').slice(serialFrom)} baud={eng.sim?.rt.baud ?? 0} running={running} onSend={(t) => eng.sim && [...t, '\n'].forEach((c) => eng.sim!.rt.serialIn.push(c.charCodeAt(0)))} onClear={() => setSerialFrom(eng.sim?.rt.serialOut.length ?? 0)} extra={<PcLinkLine onOpen={() => setLinkOpen(true)} />} />
           </div>
         </div>
       )}

@@ -936,3 +936,36 @@ body.studio-is-full { overflow: hidden; }
 .fb-note { color: var(--ok); }
 .fb-error { flex-basis: 100%; color: var(--error); font-size: 0.85rem; }
 @media (max-width: 760px) { .acc-profile { flex-wrap: wrap; } }
+
+/* a narrow 3D desk: the status and Add parts share the bottom row, the view buttons go above them, the hint above those */
+.canvas-wrap { container: canvas / inline-size; }
+@container canvas (max-width: 1000px) {
+  .bench3d .toolbar { left: 0.5rem; right: 0.5rem; transform: none; bottom: 2.9rem; overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
+  .bench3d .bench3d-hint { bottom: 6.4rem; }
+  .canvas-wrap:has(> .bench3d) > .float-add { left: auto; right: 0.6rem; bottom: 0.45rem; }
+  .canvas-wrap:has(> .bench3d) > .float-status .st-more { display: none; }
+  .canvas-wrap:has(> .bench3d) .float-cards { max-height: min(calc(100% - 10rem), 460px); }
+}
+
+/* PC link: the board talks to the learner's PC */
+.pc-link-btn { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.pl-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--line-2); flex: none; }
+.pc-link-btn.on, .pl-status.on { border-color: #a7e3b9; }
+.pc-link-btn.on .pl-dot, .pl-status.on .pl-dot { background: var(--ok); box-shadow: 0 0 0 3px #1f7a3a22; }
+.pc-link-btn.wait .pl-dot, .pl-status.wait .pl-dot { background: var(--accent); animation: av-pulse 1s ease-in-out infinite; }
+.pc-link { max-width: 620px; }
+.pc-link code { font-size: 0.86em; background: var(--paper-2); padding: 0.05rem 0.35rem; border-radius: 6px; }
+.pl-kind { align-self: flex-start; }
+.pl-form { display: flex; flex-direction: column; gap: 0.45rem; }
+.pl-form input { flex: 1; min-width: 14rem; font: inherit; font-family: var(--mono); font-size: 0.9rem; padding: 0.5rem 0.8rem; border-radius: 12px; border: 1px solid var(--line-2); background: #fff; }
+.pl-status { border: 1px solid var(--line); border-radius: 14px; padding: 0.7rem 0.9rem; background: var(--paper-2); display: flex; flex-direction: column; gap: 0.3rem; }
+.pl-status.on { background: var(--ok-bg); }
+.pl-status.wait { background: var(--warning-bg); border-color: #f1ddb5; }
+.pl-status-head { display: flex; align-items: center; gap: 0.55rem; }
+.pl-help { border-top: 1px solid var(--line); padding-top: 0.7rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.92rem; }
+.pl-help summary { cursor: pointer; font-weight: 600; }
+.pl-help ol { margin: 0.5rem 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.pl-help > * + * { margin-top: 0.5rem; }
+.pl-line.on { color: var(--ok); }
+.pl-line.wait { color: var(--warning); }
+.st-pc { color: var(--ok); font-weight: 600; }

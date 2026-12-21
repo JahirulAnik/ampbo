@@ -340,6 +340,25 @@ export function antennaTexture(): THREE.CanvasTexture {
   return t;
 }
 
+/** A soft round light: white in the middle, fading to nothing at the edge (tinted by the material's colour). */
+export function glowTexture(): THREE.CanvasTexture {
+  const hit = cache.get('glow');
+  if (hit) return hit;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const g = cv.getContext('2d')!;
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.22, 'rgba(255,255,255,0.85)');
+  grd.addColorStop(0.5, 'rgba(255,255,255,0.32)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  const t = canvasTexture(cv);
+  cache.set('glow', t);
+  return t;
+}
+
 /** Top of an aluminium electrolytic capacitor: the scored safety vent. */
 export function capTopTexture(): THREE.CanvasTexture {
   const hit = cache.get('captop');

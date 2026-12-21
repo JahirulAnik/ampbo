@@ -151,6 +151,8 @@ export class Runtime {
   serialBegun = false;
   baud = 0;
   serialIn: number[] = [];
+  /** Gets everything written to the USB serial port (Serial), for the PC link (see pcLink.ts). */
+  usbTap: ((text: string) => void) | null = null;
   notes: Note[] = [];
   servos: ServoObj[] = [];
   oleds: OledObj[] = [];
@@ -455,6 +457,7 @@ export class Runtime {
       this.note('nobegin', 'Serial.print() before Serial.begin(): on a real board nothing would be sent. Add Serial.begin(9600); in setup().');
       return;
     }
+    if (port === 'Serial') this.usbTap?.(text);
     this.serialOut += port === 'Serial' ? text : `[${port}] ${text}`;
     if (this.serialOut.length > SERIAL_LIMIT) this.serialOut = this.serialOut.slice(-SERIAL_LIMIT * 0.8);
   }
