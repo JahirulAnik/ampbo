@@ -1,0 +1,75 @@
+# How Diodebench works
+
+The technical notes. For a short overview, see the [README](../README.md).
+
+- [Data, engine and screen](#data-engine-and-screen)
+- [Boards in 2D and 3D](#boards-in-2d-and-3d)
+- [Circuit simulator](#circuit-simulator)
+- [Code simulator](#code-simulator)
+- [Safety checks](#safety-checks)
+- [PC link](#pc-link)
+- [Accounts](#accounts)
+- [AI help](#ai-help)
+- [Publishing](#publishing)
+- [Rules for the data](#rules-for-the-data)
+
+## Data, engine and screen
+
+```
+data/boards/*.json  ─┐
+data/parts/*.json   ─┼─> src/engine (pure TypeScript) ─> findings, suggested pins, code
+assets/boards/*.svg ─┘            │
+                                  └─> src/ui (React) renders the board, parts and results
+```
+
+- `src/engine/` has no UI imports. `check(board, parts, wiring)` returns `{severity, pin, part, message, sourceUrl}[]`, so the engine can later run in a CLI, a VS Code extension or a PlatformIO plugin.
+- Each rule is one file in `src/engine/rules/` with one test file in `tests/rules/`.
+- Lessons, quiz questions, missions and comparison numbers (`src/learn/`) are computed from the board data, so a new board gets them for free.
+
+## Boards in 2D and 3D
+
+- Board SVGs are generated from the board JSON (`npm run svgs`), so pin ids always match.
+- The 3D board is built from the `model3d` section of each board JSON (React Three Fiber): PCB size, parts with their descriptions, small resistors and capacitors, and pin headers whose slots list the pin ids. The validator checks that every pin sits in exactly one header slot. Textures (solder mask, traces, silkscreen, chip markings) are drawn in the browser; lighting uses a generated studio environment, so nothing is downloaded from a CDN.
+- Where the maker publishes a 3D model under a licence that allows it, the board uses the real geometry: `scripts/convert-step.mjs` turns the STEP file into `assets/models/<board>.glb`, and `model3d.glb` plus each part's `meshes` map the model's solids to board parts. Today this is the Raspberry Pi Pico.
+
+## Circuit simulator
+
+The circuit simulator (`src/circuit/solver.ts`) uses modified nodal analysis with Newton-Raphson iterations, like SPICE: Norton models for supplies and pins (25 Ω output resistance), exponential diode/LED models, Ebers-Moll BJTs and a square-law MOSFET. Board pins are driven by the running sketch, and `digitalRead()`/`analogRead()` read the solved voltages.
+
+## Code simulator
+
+The code simulator (`src/sim/`) is a small compiler for Arduino C++: it turns a sketch into JavaScript generator functions, so `delay()` pauses without freezing the page. Generated code can only reach the virtual board (user names are prefixed and only known functions are allowed). It knows the C++ that sketches use: `#define` and `#ifdef`, `struct`, `enum`, simple classes, references and pointers, default values, `for (x : list)`, `char` arrays with `sprintf()` and `strtok()`, `String`, the bit functions, `attachInterrupt()`, and `EEPROM` (its values stay in the browser, for each project). It models real-board behaviour beginners trip over: 16-bit `int` on AVR boards, floating inputs without a pull-up, nothing printed before `Serial.begin()`, `analogWrite()` on a non-PWM pin, `%f` in `sprintf()` on an Uno, writing past the end of an array. `LIBRARY_NAMES` in `src/sim/builtins.ts` lists the libraries it can run. Not simulated: WiFi and Bluetooth, templates, inheritance, `new`, chip registers, and Python (Raspberry Pi 4).
+
+## Safety checks
+
+While a circuit runs, `src/circuit/checks.ts` looks at the solved voltages and currents. It finds short circuits, supplies and pins that give too much current, pins with too high or negative voltage, burnt and overheated parts, transistors that are only half on, motors without a flyback diode, and parts that are not connected.
+
+`tests/sweep.test.ts` builds every example, template and mission on all 15 boards that run Arduino code, runs it, and expects no error and no warning.
+
+## PC link
+
+The PC link (`src/sim/pcLink.ts`) connects a running board to the user's PC. **Link my PC** uses a small Windows helper (`src/pc-link/helper.ps1`, plain PowerShell 5.1, no installation of other software). The page makes one `.cmd` file of it with its own web address inside; opened once, it copies itself to `%LOCALAPPDATA%\Diodebench PC Link`, registers `diodebench-link:` links, and from then on starts with a click. It listens on `localhost:28765`, answers only that web address and only this computer, tells the song that plays and the PC load, and closes itself after 5 minutes without a link. The page turns this into lines for `Serial` (`src/sim/pcInfo.ts`). When the site gets a new address, users open a new file once. The other two ways are a program of the user's own (WebSocket) and a COM port.
+
+## Accounts
+
+Without an account, people can look at everything and build one project at a time. An account (Supabase, see [supabase/SETUP.md](../supabase/SETUP.md)) keeps all projects and the lesson progress, and opens sharing, files and a folder on the PC. The rules for visitors are in `src/account/guest.ts`.
+
+## AI help
+
+- **Ask AI** (Workbench toolbar): writes a full description of the project and the user's question, copies it, and opens Claude or ChatGPT. The user pastes it, so it runs on their own account; nothing is sent from Diodebench.
+- **Claude connector** (`connector/`): lets people build and test Diodebench projects from inside Claude with their own Claude account. Setup: [connector/README.md](../connector/README.md).
+- **VS Code extension** (`vscode/`): opens a `.diodebench` file as the Workbench, beside the official Claude Code or Codex (ChatGPT) extension, which each person uses with their own account. The file is the shared place: the Workbench writes what the learner builds (`src/circuit/projectFile.ts`, one line per part, wire and code line) and shows at once what the assistant writes. `src/host.ts` is how the Workbench knows it runs inside another program. `vscode/guide.ts` writes the skill for both assistants, `vscode/check.ts` is the test they and the Problems list run. `npm run build:vscode` makes `release/diodebench.vsix`; install it with `code --install-extension release/diodebench.vsix`.
+
+## Publishing
+
+**Recommended: Vercel** (free Hobby plan, works with this private repository, publishes the site and the Claude connector together, and updates on every push). Steps: [connector/DIRECTORY.md](../connector/DIRECTORY.md). Before publishing, fill in `src/site.ts`: the site address and your name, postal address and email for the legal notice ("Impressum", required for a public website in Germany); the About page shows a warning until it is filled in.
+
+`npm run build:vercel` builds exactly what Vercel deploys (`.vercel/output`: the site, plus the connector at `/mcp`).
+
+The GitHub Pages workflow (`.github/workflows/ci.yml`) still checks every push; its publish step runs only when the repository variable `PAGES_ENABLED` is `true`, and GitHub Pages needs a public repository on GitHub's free plan.
+
+All paths are relative and pages use `#/` addresses, so the site works at any address, including a custom domain.
+
+## Rules for the data
+
+Every voltage, current or boot-pin claim cites a datasheet. A wrong value is worse than a missing one. A board is marked `verified` only after every pin is checked against its sources. How to check a board: [ADDING_A_BOARD.md](ADDING_A_BOARD.md).

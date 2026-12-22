@@ -71,7 +71,7 @@ address is `https://<your site>/mcp`. Step-by-step, plus ready-to-paste text for
 
 ### Or host the connector on its own
 
-1. **Publish Diodebench first**, so the links work for everyone (see the main README: hosting).
+1. **Publish Diodebench first**, so the links work for everyone (see [Publishing](../docs/HOW_IT_WORKS.md#publishing)).
 2. **Host the connector** on any service that runs Node 22, for example Render, Railway or Fly.io:
    * Build command: `npm ci && npm run connector:build`
    * Start command: `npm run connector:start`
