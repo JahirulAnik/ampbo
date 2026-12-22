@@ -3,6 +3,7 @@ import { boards } from '../../data';
 import { CATEGORIES, LIBRARY, compDef, defaultProps } from '../../circuit/library';
 import { checkCircuit } from '../../circuit/checks';
 import { StudioEngine } from '../../circuit/engine';
+import { projectEeprom } from '../../circuit/eepromStore';
 import { PROJECTS_CHANGED, encodeProject, flushProjects, isUntouchedStarter, loadProjects, problemText, readShared, sameRef, saveProjectsSoon, selectProject, selectedProject, type StudioProject, type TermRef } from '../../circuit/project';
 import { getItem, setItem } from '../../storage';
 import { markDone, useProgress } from '../../progress';
@@ -519,6 +520,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
 
   const run = () => {
     setRunError(null);
+    eng.eepromStore = projectEeprom(project);
     const err = eng.start(project.code);
     if (err) {
       setRunError(err);

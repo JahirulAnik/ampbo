@@ -85,3 +85,38 @@ export function simProfile(board: Board): SimProfile {
   const adcBits = /^ESP32/.test(board.mcu) ? 12 : 10;
   return { board, avr, intBits: avr ? 16 : 32, adcMax: 2 ** adcBits - 1, constants, pinByNum, numByPin, adcPins, builtin };
 }
+
+/** What each board's Arduino software defines, for #ifdef and #if. The first name is the board's own. */
+const DEFINES: Record<string, string[]> = {
+  'arduino-uno-r3': ['ARDUINO_AVR_UNO', 'ARDUINO_ARCH_AVR', '__AVR__', '__AVR_ATmega328P__'],
+  'arduino-nano': ['ARDUINO_AVR_NANO', 'ARDUINO_ARCH_AVR', '__AVR__', '__AVR_ATmega328P__'],
+  'arduino-mega-2560': ['ARDUINO_AVR_MEGA2560', 'ARDUINO_ARCH_AVR', '__AVR__', '__AVR_ATmega2560__'],
+  'arduino-leonardo': ['ARDUINO_AVR_LEONARDO', 'ARDUINO_ARCH_AVR', '__AVR__', '__AVR_ATmega32U4__', 'USBCON'],
+  'arduino-uno-r4-wifi': ['ARDUINO_UNOR4_WIFI', 'ARDUINO_UNOWIFIR4', 'ARDUINO_ARCH_RENESAS', 'ARDUINO_ARCH_RENESAS_UNO'],
+  'esp32-devkit-v1': ['ARDUINO_ESP32_DEV', 'ESP32', 'ARDUINO_ARCH_ESP32', 'ESP_PLATFORM', 'CONFIG_IDF_TARGET_ESP32'],
+  'esp32-s3-devkitc-1': ['ARDUINO_ESP32S3_DEV', 'ESP32', 'ARDUINO_ARCH_ESP32', 'ESP_PLATFORM', 'CONFIG_IDF_TARGET_ESP32S3'],
+  'xiao-esp32c3': ['ARDUINO_XIAO_ESP32C3', 'ESP32', 'ARDUINO_ARCH_ESP32', 'ESP_PLATFORM', 'CONFIG_IDF_TARGET_ESP32C3'],
+  'nodemcu-esp8266': ['ARDUINO_ESP8266_NODEMCU_ESP12E', 'ESP8266', 'ARDUINO_ARCH_ESP8266'],
+  'wemos-d1-mini': ['ARDUINO_ESP8266_WEMOS_D1MINI', 'ESP8266', 'ARDUINO_ARCH_ESP8266'],
+  'raspberry-pi-pico': ['ARDUINO_RASPBERRY_PI_PICO', 'ARDUINO_ARCH_RP2040', 'PICO_RP2040'],
+  'raspberry-pi-pico-w': ['ARDUINO_RASPBERRY_PI_PICO_W', 'ARDUINO_ARCH_RP2040', 'PICO_RP2040'],
+  'raspberry-pi-pico-2': ['ARDUINO_RASPBERRY_PI_PICO_2', 'ARDUINO_ARCH_RP2040', 'PICO_RP2350'],
+  'stm32-blue-pill': ['ARDUINO_BLUEPILL_F103C8', 'ARDUINO_ARCH_STM32', 'STM32F1xx', 'STM32F103xB'],
+  'stm32-nucleo-f401re': ['ARDUINO_NUCLEO_F401RE', 'ARDUINO_ARCH_STM32', 'STM32F4xx', 'STM32F401xE'],
+};
+
+/** Names a sketch finds already defined on this board, with their value. */
+export function boardDefines(p: SimProfile): Record<string, string> {
+  const out: Record<string, string> = {
+    ARDUINO: '10607',
+    F_CPU: `${p.board.specs.clockMHz}000000L`,
+    // the Uno, Nano, Mega and Leonardo are compiled as C++11, the others as C++17
+    __cplusplus: p.avr ? '201103L' : '201703L',
+    __FlashStringHelper: 'char',
+    PGM_P: 'const char *',
+    ICACHE_FLASH_ATTR: '',
+    RTC_DATA_ATTR: '',
+  };
+  for (const name of DEFINES[p.board.id] ?? []) out[name] = '1';
+  return out;
+}

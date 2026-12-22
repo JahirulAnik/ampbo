@@ -3,6 +3,10 @@
 import type { Connection, PlacedPart } from '../engine';
 import type { SimProfile } from './profile';
 import { callDevice, deviceField, isDevice, makeDevice, waitDevice, type I2CRegs, type Motion, type RtcClock } from './devices';
+import { Eeprom, memoryStore, type EepromStore } from './eeprom';
+import { Interrupts } from './interrupts';
+import { decode, encode, Memory } from './memory';
+import { CText } from './text';
 
 export class SimRuntimeError extends Error {
   constructor(
@@ -60,7 +64,8 @@ export interface Note {
 /** Arduino mode numbers. */
 export const MODES = ['INPUT', 'OUTPUT', 'INPUT_PULLUP', 'INPUT_PULLDOWN'] as const;
 
-type TypeTag = 'i' | 'u' | 'f' | 'c' | 'b' | 's';
+/** Type of a printed value: whole number, unsigned, decimal, char, bool, text; l is a list of bytes. */
+type TypeTag = 'i' | 'u' | 'f' | 'c' | 'b' | 's' | 'l';
 
 class ServoObj {
   cls = 'Servo' as const;
@@ -171,6 +176,17 @@ export class Runtime {
   env = new Map<string, { temp: number; hum: number; pressure: number }>();
   /** Set by the Project Studio: pins read from the circuit simulator instead of the simple wiring. */
   io: PinIO | null = null;
+  /** Pointers and copies. */
+  m = new Memory(this);
+  /** Text functions and String methods. */
+  s = new CText(this);
+  /** attachInterrupt() */
+  irq = new Interrupts(this);
+  /** How often a pin got a new mode. */
+  modeChanges = 0;
+  /** Where the EEPROM keeps its values between two runs. */
+  eepromStore: EepromStore = memoryStore();
+  private eeprom: Eeprom | null = null;
 
   constructor(
     public profile: SimProfile,
@@ -189,6 +205,15 @@ export class Runtime {
     if (this.warned.has(key)) return;
     this.warned.add(key);
     this.notes.push({ line: this.line, message });
+  }
+
+  get eep(): Eeprom {
+    return (this.eeprom ??= new Eeprom(this, this.eepromStore));
+  }
+
+  /** Called when the sketch pauses, so the page can show the next picture. */
+  pause() {
+    this.eeprom?.pause();
   }
 
   /** Convert to an integer of the given size, wrapping around like the real chip. */
@@ -238,7 +263,7 @@ export class Runtime {
 
   str(v: unknown, tag: TypeTag, digits?: number): string {
     if (tag === 's') return String(v);
-    if (tag === 'c') return String.fromCharCode(Number(v));
+    if (tag === 'c') return String.fromCharCode(Number(v) & 255);
     if (tag === 'f') {
       const n = Number(v);
       if (Number.isNaN(n)) return 'nan';
@@ -256,9 +281,40 @@ export class Runtime {
   }
 
   cat(a: unknown, at: TypeTag, b: unknown, bt: TypeTag): string {
-    const text = this.str(a, at) + this.str(b, bt);
+    return this.long(this.str(a, at) + this.str(b, bt));
+  }
+
+  /** Checks that a text did not get too long. */
+  long(text: string): string {
     if (text.length > TEXT_LIMIT) this.fail(`This text got too long (over ${TEXT_LIMIT} characters): a real board would have run out of memory long before.`);
     return text;
+  }
+
+  /** bitSet(), bitClear(), bitToggle() and bitWrite(): the number with bit n changed. */
+  bit(kind: 'Set' | 'Clear' | 'Toggle' | 'Write', x: number, n: number, v = 0): number {
+    if (!(n >= 0 && n < 32)) {
+      this.note(`bit:${this.line}`, `There is no bit ${n}: the bits of a number are counted from 0 (the smallest) to 31.`);
+      return x;
+    }
+    const one = 2 ** Math.trunc(n);
+    const on = Math.floor(x / one) % 2 !== 0;
+    const want = kind === 'Set' || (kind === 'Toggle' && !on) || (kind === 'Write' && Boolean(v));
+    return on === want ? x : want ? x + one : x - one;
+  }
+
+  /** The function a function pointer points to. */
+  fn<F>(f: F | null | undefined): F {
+    return f ?? this.fail('This variable holds no function yet (nullptr), so it cannot be called.');
+  }
+
+  /** The end of a function that should have given back a value. */
+  noReturn(name: string, line: number, value: unknown): unknown {
+    if (value === undefined) this.fail(`${name}() came to its end without return, so it gives nothing back.`);
+    const { line: now } = this;
+    this.line = line;
+    this.note(`noreturn:${name}`, `${name}() came to its end without return. On a real board it then gives back a random value, or the board restarts. Add a return at the end.`);
+    this.line = now;
+    return value;
   }
 
   // ---------- pins ----------
@@ -296,7 +352,15 @@ export class Runtime {
     if (m === 'OUTPUT' && pinDef && !pinDef.functions.includes('digital')) this.fail(`${id} can only be an input: it cannot be set to OUTPUT.`);
     if (m === 'INPUT_PULLUP' && pinDef?.noPullup) this.note(`nopull:${id}`, `${id} has no internal pull-up resistor: INPUT_PULLUP does nothing there. Add an external resistor.`);
     const s = this.state(id);
-    s.mode = m;
+    this.setMode(id, s, m);
+  }
+
+  private setMode(id: string, s: PinState, mode: PinState['mode']) {
+    if (s.mode === mode) return;
+    s.mode = mode;
+    this.modeChanges++;
+    // the level may change by the new mode alone, which is no edge for attachInterrupt()
+    this.irq.forget(id);
   }
 
   digitalWrite(n: number, v: number) {
@@ -305,9 +369,12 @@ export class Runtime {
     const prev = s.pwm !== null ? (s.pwm > 0 ? 1 : 0) : s.value;
     s.pwm = null;
     s.value = v ? 1 : 0;
-    if (s.mode === 'OUTPUT') this.io?.written?.(id, s.value, prev);
+    if (s.mode === 'OUTPUT') {
+      this.io?.written?.(id, s.value, prev);
+      this.irq.level(id, s.value);
+    }
     if (s.mode !== 'OUTPUT' && id !== '@LED') {
-      if (this.profile.avr && s.value) s.mode = 'INPUT_PULLUP';
+      if (this.profile.avr && s.value) this.setMode(id, s, 'INPUT_PULLUP');
       this.note(`nomode:${id}`, `digitalWrite on ${id} without pinMode(${id === '@LED' ? 'LED_BUILTIN' : n}, OUTPUT). The pin is still an input, so an LED on it stays dark or very dim.`);
     }
   }
@@ -427,6 +494,7 @@ export class Runtime {
   /** Called by the scheduler as time passes. */
   update() {
     for (const s of this.pins.values()) if (s.tone && s.toneEnd && this.now >= s.toneEnd) s.tone = 0;
+    this.eeprom?.check();
   }
 
   // ---------- time ----------
@@ -440,6 +508,12 @@ export class Runtime {
   }
 
   *delay(ms: number): Generator<number, void, unknown> {
+    const { running, off } = this.irq;
+    if (running) {
+      this.note(`irqdelay:${running.name}`, `delay() does not work in ${running.name}(), because it is an interrupt function: on a real board it ${this.profile.avr ? 'stops everything' : 'can make the board restart'}. Only set a variable there, and do the rest in loop().`);
+      return;
+    }
+    if (off && this.profile.avr && ms > 0) this.note('irqoff', 'delay() after noInterrupts() never ends on a real board, because its clock stands still. Call interrupts() first.');
     if (ms > 0) yield ms;
     this.update();
   }
@@ -453,6 +527,11 @@ export class Runtime {
   map(x: number, a: number, b: number, c: number, d: number): number {
     if (b === a) this.fail('map(): the "from" range is empty (fromLow equals fromHigh).');
     return Math.trunc(((x - a) * (d - c)) / (b - a) + c);
+  }
+
+  /** round(): 2.5 becomes 3 and -2.5 becomes -3. */
+  round(x: number): number {
+    return x < 0 ? -Math.round(-x) : Math.round(x);
   }
 
   constrain(x: number, lo: number, hi: number): number {
@@ -492,11 +571,14 @@ export class Runtime {
       case 'println':
       case 'write': {
         let text = '';
-        if (args.length) text = method === 'write' && tags[0] !== 's' ? String.fromCharCode(Number(args[0])) : this.str(args[0], tags[0], args[1] as number | undefined);
+        if (tags[0] === 'l') text = decode((args[0] as number[]).slice(0, Math.max(0, Number(args[1]))).map((b) => b & 255));
+        else if (args.length) text = method === 'write' && tags[0] !== 's' ? String.fromCharCode(Number(args[0]) & 255) : this.str(args[0], tags[0], args[1] as number | undefined);
         if (method === 'println') text += '\n';
         this.write(port, text);
         return text.length;
       }
+      case 'availableForWrite':
+        return 63;
       case 'available':
         return port === 'Serial' ? this.serialIn.length : 0;
       case 'read':
@@ -530,6 +612,17 @@ export class Runtime {
       default:
         this.fail(`${port}.${method}() is not available in the simulator.`);
     }
+  }
+
+  /** Serial.readBytes() and readBytesUntil(): moves what has arrived into an array. */
+  readBytes(port: string, list: unknown, n: number, stop: number, isChar: boolean): number {
+    let count = 0;
+    while (count < n && port === 'Serial' && this.serialIn.length) {
+      const c = this.serialIn.shift()!;
+      if (stop >= 0 && c === (stop & 255)) break;
+      this.m.cell(list, count++).v = isChar ? this.m.char(c & 255) : c & 255;
+    }
+    return count;
   }
 
   /** Adds to an OLED's drawing. A sketch that never clears the screen must not fill the memory: the oldest parts go first. */
@@ -900,9 +993,14 @@ export class Runtime {
         this.wireTarget = Number(args[0]);
         this.wireTx = [];
         return undefined;
-      case 'write':
-        this.wireTx.push(Number(args[0]) & 255);
-        return 1;
+      case 'write': {
+        const v = args[0];
+        const bytes = typeof v === 'string' ? encode(v) : Array.isArray(v) ? v.slice(0, Math.max(0, Number(args[1]))) : [Number(v)];
+        // the Wire library sends at most 32 bytes at once
+        const fit = bytes.slice(0, Math.max(0, 32 - this.wireTx.length));
+        for (const b of fit) this.wireTx.push(b & 255);
+        return fit.length;
+      }
       case 'endTransmission': {
         if (!this.i2cAny(this.wireTarget)) return 2;
         const regs = this.io?.i2cRegs?.(this.wireTarget);
@@ -933,42 +1031,6 @@ export class Runtime {
         return this.wireRx.length ? this.wireRx.shift()! : -1;
       default:
         this.fail(`${port}.${method}() is not available in the simulator.`);
-    }
-  }
-
-  /** String methods. */
-  strm(s: string, method: string, args: unknown[]): unknown {
-    switch (method) {
-      case 'length':
-        return s.length;
-      case 'toInt':
-        return parseInt(s, 10) || 0;
-      case 'toFloat':
-        return parseFloat(s) || 0;
-      case 'indexOf':
-        return s.indexOf(typeof args[0] === 'number' ? String.fromCharCode(args[0]) : String(args[0]), Number(args[1] ?? 0));
-      case 'substring':
-        return s.substring(Number(args[0]), args[1] === undefined ? undefined : Number(args[1]));
-      case 'charAt':
-        return s.charCodeAt(Number(args[0])) || 0;
-      case 'equals':
-        return s === String(args[0]) ? 1 : 0;
-      case 'equalsIgnoreCase':
-        return s.toLowerCase() === String(args[0]).toLowerCase() ? 1 : 0;
-      case 'startsWith':
-        return s.startsWith(String(args[0])) ? 1 : 0;
-      case 'endsWith':
-        return s.endsWith(String(args[0])) ? 1 : 0;
-      case 'toUpperCase':
-        return s.toUpperCase();
-      case 'toLowerCase':
-        return s.toLowerCase();
-      case 'trim':
-        return s.trim();
-      case 'c_str':
-        return s;
-      default:
-        this.fail(`String.${method}() is not available in the simulator.`);
     }
   }
 

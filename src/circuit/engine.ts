@@ -1,6 +1,7 @@
 // Runs a Studio project: the sketch on the virtual board and the circuit around it, frame by frame.
 import type { Board } from '../engine';
 import { Simulation, SimError } from '../sim';
+import { memoryStore, type EepromStore } from '../sim/eeprom';
 import type { PinIO } from '../sim/runtime';
 import { localNow, MatrixObj, TmObj, type I2CRegs, type Motion } from '../sim/devices';
 import { compDef } from './library';
@@ -10,14 +11,20 @@ import { solveSettled, type BoardDrive, type PinDrive, type SolveResult } from '
 
 /** Sketch time a click stays down at least, so a loop that checks a button now and then still sees it. */
 const MIN_HOLD_MS = 60;
+/** How often pinMode() can make the circuit be worked out again within one step. */
+const MODE_SOLVES = 20;
 
 export class StudioEngine {
   sim: Simulation | null = null;
   result: SolveResult;
+  /** The EEPROM of the board. It keeps its values between two runs of the sketch. */
+  eepromStore: EepromStore = memoryStore();
   pressed = new Set<string>();
   /** Sketch time when each button or key went down, and the ones let go too soon to have been seen yet. */
   private pressedAt = new Map<string, number>();
   private letGo = new Set<string>();
+  /** Something went down since the last step. */
+  private newPress = false;
   /** LEDs (and BME280s) destroyed by too much current or voltage; cleared by resetDamage(). */
   burnt = new Set<string>();
   private relaysOn = new Set<string>();
@@ -34,6 +41,9 @@ export class StudioEngine {
   private rtcOffset = 0;
   /** Which board pins clock which chips and drive which steppers (rebuilt after every solve). */
   private watchers: Map<string, { chips: { id: string; role: 'shcp' | 'stcp' }[]; steppers: string[] }> | null = null;
+  /** The pin modes the last solve knew (rt.modeChanges), and how often new ones made it solve again in this step. */
+  private solvedModes = 0;
+  private modeSolves = 0;
 
   constructor(
     public project: StudioProject,
@@ -55,6 +65,7 @@ export class StudioEngine {
       return e instanceof SimError ? { line: e.line, message: e.message } : { line: 0, message: e instanceof Error ? e.message : String(e) };
     }
     this.sim.rt.io = this.io;
+    this.sim.rt.eepromStore = this.eepromStore;
     this.result = this.solve();
     return null;
   }
@@ -79,6 +90,7 @@ export class StudioEngine {
     this.pressed.add(id);
     this.letGo.delete(id);
     this.pressedAt.set(id, this.sim?.rt.now ?? 0);
+    this.newPress = true;
   }
 
   /** It is let go. While the code runs, a quick click stays down until the code has run 60 ms with it, so it is never missed. */
@@ -93,6 +105,13 @@ export class StudioEngine {
 
   /** Advances the sketch by `ms` and re-solves the circuit. */
   step(ms: number) {
+    this.modeSolves = 0;
+    if (this.newPress) {
+      // on a slow computer, or at a high speed, one step can be longer than a quick click: the code must see it in this step
+      this.newPress = false;
+      if (this.running) this.sim?.rt.irq.look(); // attachInterrupt() needs the level before the click too
+      this.result = this.solve();
+    }
     if (this.sim?.status === 'running') this.sim.advance(ms);
     for (const id of [...this.letGo]) {
       if (!this.running || (this.sim?.rt.now ?? 0) - (this.pressedAt.get(id) ?? 0) >= MIN_HOLD_MS) {
@@ -127,6 +146,7 @@ export class StudioEngine {
   solve(): SolveResult {
     const pins = new Map<string, PinDrive>();
     const rt = this.sim?.rt;
+    this.solvedModes = rt?.modeChanges ?? 0;
     if (rt) {
       for (const [id, s] of rt.pins) {
         if (id.startsWith('@')) continue;
@@ -174,7 +194,11 @@ export class StudioEngine {
 
   /** What the running sketch sees when it reads pins and sensors. */
   io: PinIO = {
-    read: (pinId) => this.result.pins[pinId] ?? { v: 0, floating: true },
+    read: (pinId) => {
+      // pinMode(2, INPUT_PULLUP) pulls the pin up at once, and the sketch may read it right after that
+      if (this.sim && this.sim.rt.modeChanges !== this.solvedModes && this.modeSolves++ < MODE_SOLVES) this.result = this.solve();
+      return this.result.pins[pinId] ?? { v: 0, floating: true };
+    },
     dht: (pinId) => {
       const part = this.project.parts.find((p) => p.type === 'dht22' && this.sameNet({ part: p.id, term: 'data' }, { pin: pinId }));
       if (!part) return null;
