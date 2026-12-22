@@ -1,6 +1,7 @@
 // Starter projects for the Studio, laid out next to whichever board is chosen.
 import type { Board, Pin } from '../engine';
 import { defaultProps } from './library';
+import { spreadParts } from './arrange';
 import { bodyBox } from './layout';
 import { EMPTY_SKETCH, newProject, type StudioPart, type StudioProject, type StudioWire, type TermRef } from './project';
 
@@ -22,6 +23,8 @@ export const pwmPins = (b: Board) => {
 export const gnd = (b: Board, n = 0) => b.pins.filter((p) => p.functions.includes('gnd'))[n]?.id ?? b.pins.find((p) => p.functions.includes('gnd'))!.id;
 export const rail5 = (b: Board) => (b.pins.find((p) => p.functions.includes('power-5v')) ?? b.pins.find((p) => p.functions.includes('power')))!.id;
 export const railLogic = (b: Board) => (b.logicVoltage === 5 ? rail5(b) : (b.pins.find((p) => p.functions.includes('power-3v3')) ?? b.pins.find((p) => p.functions.includes('power')))!.id);
+/** False on boards without analog inputs, like the Raspberry Pi 4. */
+export const hasAnalog = (b: Board) => b.pins.some((p) => p.functions.includes('adc'));
 export const adcPin = (b: Board) => (b.pins.find((p) => p.functions.includes('adc') && !p.adc2 && !p.boot) ?? b.pins.find((p) => p.functions.includes('adc')))!;
 export const adcMax = (b: Board) => (/^ESP32/.test(b.mcu) ? 4095 : 1023);
 
@@ -40,7 +43,7 @@ export const RED = '#e53935';
 export const BLACK = '#212121';
 export const SIG = ['#f59e0b', '#22c55e', '#3b82f6', '#a855f7'];
 
-export const make = (board: Board, name: string, description: string, parts: StudioPart[], wires: StudioWire[], code: string): StudioProject => ({ ...newProject(board.id, name), description, parts, wires, code });
+export const make = (board: Board, name: string, description: string, parts: StudioPart[], wires: StudioWire[], code: string): StudioProject => spreadParts({ ...newProject(board.id, name), description, parts, wires, code }, board);
 
 export const TEMPLATES: Template[] = [
   {

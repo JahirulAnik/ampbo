@@ -7,15 +7,15 @@ import type { Board } from '../src/engine';
 import { boards } from '../src/data';
 import { CATEGORIES, LIBRARY, compDef, defaultProps } from '../src/circuit/library';
 import { readShared, encodeProject, type StudioPart, type StudioProject, type StudioWire, type TermRef } from '../src/circuit/project';
-import { StudioEngine } from '../src/circuit/engine';
-import { checkCircuit } from '../src/circuit/checks';
+import { PART_3D } from '../src/circuit/arrange';
+import { boardText, findBoard, parseEnd, partText, pinsText } from '../src/circuit/catalog';
+import { testProject, type TestRun } from '../src/circuit/testRun';
 import { autoBreadboard } from '../src/circuit/autoBreadboard';
-import { describeProject } from '../src/circuit/describe';
 import { BLACK, RED, SIG, frame, make } from '../src/circuit/templates';
 import { EXAMPLES } from '../src/circuit/examples';
 // the Diodebench logo, built into the connector so every Claude app can show it
 import { LOGO_PNG } from './logo';
-import { LIBRARY_NAMES } from '../src/sim/compile';
+import { CODE_RULES } from '../src/sim/rules';
 
 export const ICONS = [{ src: LOGO_PNG, mimeType: 'image/png', sizes: ['128x128'] }];
 
@@ -24,48 +24,15 @@ Use these tools to design a working project for the user and give them a link th
 How to work:
 1. Pick a board with list_boards (default: arduino-uno-r3) and read its pins with get_board. Use the pin ids for wires and the pin's "in code" name in the sketch.
 2. Pick parts with list_parts. For beginners prefer the "Easy modules" (they have their resistor built in). A bare LED always needs a resistor (220–470 Ω). On 3.3 V boards, power sensors from 3V3 unless they need 5 V.
-3. Call build_project with the parts, the wires and the full Arduino code. The simulator runs these libraries: ${LIBRARY_NAMES}. The sketch can use normal Arduino C++: struct, enum, simple classes, references, char arrays with sprintf(), String, attachInterrupt() and EEPROM. It cannot use WiFi, Bluetooth, other libraries, templates, inheritance, lambdas, new, or chip registers like PORTB. build_project tests the project in the simulator and reports problems: fix them and call it again until it reports none.
+3. Call build_project with the parts, the wires and the full Arduino code. ${CODE_RULES} build_project tests the project in the simulator and reports problems: fix them and call it again until it reports none.
 4. Always give the user the link from build_project and tell them to open it, then press ▶ Run.
+PC link: the board can show what the user's real PC knows, for example the song that plays (YouTube in the browser, Spotify). Use Serial.begin(9600) and read whole lines with Serial.readStringUntil('\\n'). These lines arrive when something changes, and all of them when the board starts: SONG=title, ARTIST=name, PLAYING=1 or 0, TIME=17:05, LOAD=0 to 100 (how busy the PC is, percent). Only plain letters arrive. build_project tests without a PC, so nothing arrives there: show a waiting text first. Tell the user to press 🔌 PC link and then Link my PC in the Workbench (Windows; the first time it asks them to open a small helper file), then ▶ Run.
 If the user shares a Diodebench link, call check_project to see their project and what the simulator says about it.`;
 
 const site = (base: string) => (base.endsWith('/') ? base : `${base}/`);
 const linkFor = async (base: string, p: StudioProject) => `${site(base)}#/workbench/${await encodeProject(p)}`;
 const text = (t: string) => ({ content: [{ type: 'text' as const, text: t }] });
 const fail = (t: string) => ({ content: [{ type: 'text' as const, text: t }], isError: true });
-
-const findBoard = (id: string): Board | undefined => boards.find((b) => b.id === id.trim().toLowerCase()) ?? boards.find((b) => b.name.toLowerCase() === id.trim().toLowerCase());
-
-/** One line per kind of pin, so Claude sees the whole board at a glance. */
-function pinSummary(b: Board): string {
-  const by = (f: (fns: string[]) => boolean) => b.pins.filter((p) => f(p.functions)).map((p) => p.id);
-  const list = (ids: string[]) => (ids.length ? ids.join(', ') : 'none');
-  return [
-    `digital: ${list(by((f) => f.includes('digital')))}`,
-    `PWM (analogWrite): ${list(by((f) => f.includes('pwm')))}`,
-    `analog in (analogRead): ${list(by((f) => f.includes('adc')))}`,
-    `I2C: ${list(by((f) => f.some((x) => /^i2c\d?-(sda|scl)$/.test(x))))}`,
-    `power: ${list(by((f) => f.some((x) => x.startsWith('power'))))}; ground: ${list(by((f) => f.includes('gnd')))}`,
-  ].join('\n  ');
-}
-
-/** "D9" / "pin:D9" / "9" → a pin of the board; "R1.a" → a part terminal. */
-function parseEnd(s: string, board: Board, parts: StudioPart[]): TermRef | string {
-  const raw = s.trim();
-  const dot = raw.indexOf('.');
-  if (dot > 0 && !raw.toLowerCase().startsWith('pin:')) {
-    const id = raw.slice(0, dot);
-    const term = raw.slice(dot + 1);
-    const part = parts.find((p) => p.id === id);
-    if (!part) return `"${raw}": there is no part called ${id}. Parts: ${parts.map((p) => p.id).join(', ') || 'none'}.`;
-    const t = compDef(part.type).terminals.find((x) => x.id === term) ?? compDef(part.type).terminals.find((x) => x.label.toLowerCase().startsWith(term.toLowerCase()));
-    if (!t) return `"${raw}": ${id} (${compDef(part.type).name}) has no terminal "${term}". Its terminals: ${compDef(part.type).terminals.map((x) => `${x.id} (${x.label})`).join(', ')}.`;
-    return { part: id, term: t.id };
-  }
-  const name = raw.replace(/^pin:/i, '');
-  const pin = board.pins.find((p) => p.id.toLowerCase() === name.toLowerCase()) ?? board.pins.find((p) => (p.code ?? '').toLowerCase() === name.toLowerCase());
-  if (!pin) return `"${raw}": the ${board.name} has no pin "${name}". Call get_board to see its pins.`;
-  return { pin: pin.id };
-}
 
 const colorFor = (board: Board, a: TermRef, b: TermRef, n: number) => {
   const fns = [a, b].flatMap((r) => ('pin' in r ? (board.pins.find((p) => p.id === r.pin)?.functions ?? []) : []));
@@ -74,35 +41,7 @@ const colorFor = (board: Board, a: TermRef, b: TermRef, n: number) => {
   return SIG[n % SIG.length];
 };
 
-/** Runs the project for a few seconds of simulated time and reports what happened, including what changed. */
-function simulate(project: StudioProject, board: Board, seconds = 3) {
-  const eng = new StudioEngine(project, board);
-  const error = board.language === 'python' ? null : eng.start(project.code);
-  const seen = new Map<string, { lo: number; hi: number; what: string }>();
-  const note = (id: string, what: string, v: number) => {
-    const s = seen.get(id) ?? { lo: v, hi: v, what };
-    s.lo = Math.min(s.lo, v);
-    s.hi = Math.max(s.hi, v);
-    seen.set(id, s);
-  };
-  if (!error && eng.sim) {
-    for (let t = 0; t < seconds * 1000; t += 20) {
-      eng.step(20);
-      for (const [id, r] of Object.entries(eng.result.parts)) {
-        if (r.brightness !== undefined) note(id, 'brightness', r.brightness);
-        if (r.on !== undefined) note(id, 'on', r.on ? 1 : 0);
-        if (r.speed !== undefined) note(id, 'speed', r.speed);
-      }
-    }
-  }
-  const findings = checkCircuit(project, board, eng.result, eng.burnt, Boolean(eng.sim));
-  const changes = [...seen].filter(([, s]) => s.hi - s.lo > 0.05).map(([id, s]) => (s.what === 'on' ? `${id} switched on and off` : `${id} ${s.what} changed between ${Math.round(s.lo * 100)}% and ${Math.round(s.hi * 100)}%`));
-  const description = describeProject(project, board, { result: eng.result, running: Boolean(eng.sim), findings, serial: eng.sim?.rt.serialOut ?? '', error, burnt: eng.burnt });
-  const problems = findings.filter((f) => f.severity !== 'info').length + (error ? 1 : 0) + eng.burnt.size;
-  return { description, changes, problems, error };
-}
-
-function report(title: string, link: string, s: ReturnType<typeof simulate>, seconds: number): string {
+function report(title: string, link: string, s: TestRun, seconds: number): string {
   return [
     title,
     `Open in Diodebench: ${link}`,
@@ -135,7 +74,7 @@ export function createServer(baseUrl: string): McpServer {
     async () =>
       text(
         boards
-          .map((b) => `${b.id}: ${b.name}, ${b.logicVoltage} V logic${b.language === 'python' ? ' (runs Python: the simulator cannot run its code, circuits with batteries still work)' : ''}\n  ${pinSummary(b)}`)
+          .map(boardText)
           .join('\n\n'),
       ),
   );
@@ -151,11 +90,7 @@ export function createServer(baseUrl: string): McpServer {
     async ({ board_id }) => {
       const b = findBoard(board_id);
       if (!b) return fail(`No board "${board_id}". Boards: ${boards.map((x) => x.id).join(', ')}.`);
-      const lines = b.pins.map((p) => {
-        const warn = [p.boot ? `careful: ${p.boot.message}` : '', p.maxCurrentMa ? `max ${p.maxCurrentMa} mA` : ''].filter(Boolean).join('; ');
-        return `- ${p.id} (in code: ${p.code ?? p.id}): ${p.label}; ${p.functions.join(', ')}${warn ? `; ${warn}` : ''}`;
-      });
-      return text(`${b.name}, ${b.logicVoltage} V logic. Pins:\n${lines.join('\n')}`);
+      return text(`${b.name}, ${b.logicVoltage} V logic. Pins:\n${pinsText(b)}`);
     },
   );
 
@@ -170,14 +105,7 @@ export function createServer(baseUrl: string): McpServer {
     async ({ category }) => {
       const list = LIBRARY.filter((d) => !category || d.category.toLowerCase() === category.toLowerCase());
       if (!list.length) return fail(`No group "${category}". Groups: ${CATEGORIES.join(', ')}.`);
-      return text(
-        list
-          .map((d) => {
-            const props = d.props.map((p) => `${p.key}=${p.choices ? p.choices.map((c) => c.value).join('|') : `${p.min ?? ''}..${p.max ?? ''}${p.unit ? ` ${p.unit}` : ''}`} (default ${p.value})`);
-            return `${d.type}: ${d.name} [${d.category}] — ${d.description}\n  terminals: ${d.terminals.map((t) => `${t.id} (${t.label})`).join(', ')}${props.length ? `\n  settings: ${props.join('; ')}` : ''}`;
-          })
-          .join('\n'),
-      );
+      return text(list.map(partText).join('\n'));
     },
   );
 
@@ -245,28 +173,30 @@ export function createServer(baseUrl: string): McpServer {
           }
           props[k] = pd.kind === 'choice' && typeof pd.value === 'string' ? String(v) : Number(v);
         }
-        // lay the parts out in rows beside the board
-        if (x > x0 + 520) {
+        // lay the parts out in rows beside the board, with room for their size in 3D
+        const w = def.w * PART_3D;
+        const h = def.h * PART_3D;
+        if (x > x0 && x + w > x0 + 700) {
           x = x0;
-          y += rowH + 60;
+          y += rowH + 50;
           rowH = 0;
         }
-        parts.push({ id: p.id, type: p.type, x: Math.round(x + def.w / 2), y: Math.round(y + def.h / 2), rot: 0, props });
-        x += def.w + 50;
-        rowH = Math.max(rowH, def.h);
+        parts.push({ id: p.id, type: p.type, x: Math.round(x + w / 2), y: Math.round(y + h / 2), rot: 0, props });
+        x += w + 45;
+        rowH = Math.max(rowH, h);
       }
       const wires: StudioWire[] = [];
       args.wires.forEach((w, i) => {
         const a = parseEnd(w.from, board, parts);
         const b = parseEnd(w.to, board, parts);
-        if (typeof a === 'string') errors.push(`Wire ${i + 1}: ${a}`);
-        if (typeof b === 'string') errors.push(`Wire ${i + 1}: ${b}`);
-        if (typeof a !== 'string' && typeof b !== 'string') wires.push({ id: `w${i}`, a, b, color: colorFor(board, a, b, i) });
+        if ('problem' in a) errors.push(`Wire ${i + 1}: ${a.problem}`);
+        if ('problem' in b) errors.push(`Wire ${i + 1}: ${b.problem}`);
+        if (!('problem' in a) && !('problem' in b)) wires.push({ id: `w${i}`, a, b, color: colorFor(board, a, b, i) });
       });
       if (errors.length) return fail(`Nothing was built. Please fix:\n- ${errors.join('\n- ')}`);
       let project = make(board, args.name, args.description ?? '', parts, wires, args.code);
       if (args.breadboard) project = autoBreadboard(project, board).project;
-      const s = simulate(project, board, args.seconds);
+      const s = testProject(project, board, args.seconds);
       return text(report(`Built "${args.name}" on the ${board.name}.`, await linkFor(baseUrl, project), s, args.seconds));
     },
   );
@@ -289,7 +219,7 @@ export function createServer(baseUrl: string): McpServer {
       if (!project) return fail('That does not look like a Diodebench share link. In Diodebench, open the project menu (☰ next to the project name) and choose Copy share link.');
       const board = boards.find((b) => b.id === project.boardId);
       if (!board) return fail(`The project uses a board this connector does not know (${project.boardId}).`);
-      const s = simulate(project, board, seconds);
+      const s = testProject(project, board, seconds);
       return text(report(`"${project.name}" on the ${board.name}.`, await linkFor(baseUrl, project), s, seconds));
     },
   );
@@ -305,10 +235,10 @@ export function createServer(baseUrl: string): McpServer {
     async ({ board_id }) => {
       const board = findBoard(board_id);
       if (!board) return fail(`No board "${board_id}".`);
+      if (board.language === 'python') return fail(`The ${board.name} runs Python, and the examples are Arduino projects. Pick an Arduino-style board, for example arduino-uno-r3.`);
       const lines: string[] = [];
       for (const e of EXAMPLES) {
         const p = e.build(board);
-        if (!p) continue;
         lines.push(`- ${e.title} (${e.difficulty}, ${e.minutes} min): ${e.summary}\n  ${await linkFor(baseUrl, p)}`);
       }
       return text(lines.join('\n'));

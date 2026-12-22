@@ -13,9 +13,8 @@ import { sameSelection, type PinStatus, type Selection, type ViewName } from '..
 import { LedLight, MAT, PITCH, PartShape, SmdParts, slotPos } from './parts';
 import { chipTexture, matTexture, pcbTextures, shade } from './textures';
 import { Underside } from './underside';
-import { BenchParts, PART_3D, benchBounds, toMM, type BenchState } from './BenchParts';
-import { compDef } from '../../circuit/library';
-import { PX_PER_MM } from '../../circuit/layout';
+import { PART_3D, partBox, type Box } from '../../circuit/arrange';
+import { BenchParts, benchBounds, toMM, type BenchState } from './BenchParts';
 
 const MODEL_URLS = import.meta.glob('../../../assets/models/*.glb', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const modelUrl = (file: string) => Object.entries(MODEL_URLS).find(([k]) => k.endsWith(`/${file}`))?.[1];
@@ -274,7 +273,17 @@ function Desk({ size, y }: { size: number; y: number }) {
 
 function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNames, flipped = false, live, assembly, bench, onSelect }: Board3DProps) {
   const benchParts = bench?.project.parts;
-  const obstacles = useMemo(() => (benchParts ?? []).map((p) => ({ xz: toMM(board, p.x, p.y), r: (Math.max(compDef(p.type).w, compDef(p.type).h) / PX_PER_MM / 2) * PART_3D })), [board, benchParts]);
+  /** What the USB cable goes around (board millimetres). */
+  const obstacles = useMemo(
+    () =>
+      (benchParts ?? []).map((p) => {
+        const b = partBox(p, p.type === 'breadboard' ? 1 : PART_3D);
+        const [x0, y0] = toMM(board, b.x0, b.y0);
+        const [x1, y1] = toMM(board, b.x1, b.y1);
+        return { x0, y0, x1, y1 };
+      }),
+    [board, benchParts],
+  );
   const { pcb, components, smd = [], glb } = board.model3d;
   const [hover, setHover] = useState<Hover>(null);
   const pins = useMemo(() => new Map(board.pins.map((p) => [p.id, p])), [board]);
@@ -803,7 +812,7 @@ function PinSpot({ c, x, z, T, color, handlers, flipped = false }: { c: BoardCom
 
 // ---------- USB cable plugged into the board ----------
 
-function UsbCable({ board, desk, parts }: { board: Board; desk: number; parts: { xz: [number, number]; r: number }[] }) {
+function UsbCable({ board, desk, parts }: { board: Board; desk: number; parts: Box[] }) {
   const { components, pcb } = board.model3d;
   const usb = components.find((c) => c.kind === 'usb-b' || c.kind === 'usb-micro' || c.kind === 'usb-c');
   const geo = useMemo(() => {
@@ -821,20 +830,22 @@ function UsbCable({ board, desk, parts }: { board: Board; desk: number; parts: {
     const plug = big ? { l: 15, h: 10.5, d: 12.5, r: 2.6 } : { l: 10, h: 5.5, d: 9, r: 1.6 };
     const lift = desk === 0 ? 0 : desk;
     const start = plug.l + 0.3;
-    // bend toward the side with fewer parts in the way (board coordinates: the board group is not shifted here)
-    const pathOf = (k: number) => [8, 20, 30, 38, 44, 46].map((da, i) => P(start + da, cy, [0, 4, 14, 34, 70, 140][i] * k));
-    const hits = (k: number) => pathOf(k).reduce((n, q) => n + parts.filter((o) => Math.hypot(q.x - o.xz[0], q.z - o.xz[1]) < o.r + plug.r + 3).length, 0);
-    const k = hits(-1) < hits(1) ? -1 : 1;
-    const pts = [
-      P(start, cy, 0),
-      P(start + 8, cy, 0),
-      P(start + 20, (cy + lift) / 2, 4 * k),
-      P(start + 30, lift + plug.r, 14 * k),
-      P(start + 38, lift + plug.r, 34 * k),
-      P(start + 44, lift + plug.r, 70 * k),
-      P(start + 46, lift + plug.r, 140 * k),
-    ];
-    const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 120, plug.r, 16, false);
+    const low = lift + plug.r;
+    // a wide bend, or a tight one where parts are close; to the side with nothing in the way
+    // (board coordinates: the board group is not shifted here)
+    const ways = [
+      { a: [0, 8, 20, 30, 38, 44, 46], s: [0, 0, 4, 14, 34, 70, 140], y: [cy, cy, (cy + low) / 2, low, low, low, low] },
+      { a: [0, 5, 10, 13, 14, 14, 14], s: [0, 0, 4, 14, 34, 70, 140], y: [cy, cy, (cy + low) / 2 + 1, low + 1, low, low, low] },
+    ].flatMap((w) =>
+      [1, -1].map((k) => {
+        const curve = new THREE.CatmullRomCurve3(w.a.map((da, i) => P(start + da, w.y[i], w.s[i] * k)), false, 'centripetal');
+        const m = plug.r + 2;
+        const hits = curve.getPoints(60).filter((q) => parts.some((o) => q.x > o.x0 - m && q.x < o.x1 + m && q.z > o.y0 - m && q.z < o.y1 + m)).length;
+        return { curve, hits };
+      }),
+    );
+    const { curve } = ways.reduce((best, w) => (w.hits < best.hits ? w : best));
+    const tube = new THREE.TubeGeometry(curve, 120, plug.r, 16, false);
     const plugPos = P(plug.l / 2 + 0.3, cy, 0);
     const reliefPos = P(start + 2.5, cy, 0);
     const box: [number, number, number] = front ? [plug.d, plug.h, plug.l] : [plug.l, plug.h, plug.d];

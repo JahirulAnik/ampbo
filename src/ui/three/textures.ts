@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Board, Pin } from '../../engine';
 import { silkLabel } from '../selection';
-import { labelDir, slotPos } from './slots';
+import { labelDir, slotPos } from '../../circuit/slots';
 
 const PITCH = 2.54;
 

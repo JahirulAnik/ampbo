@@ -5,7 +5,7 @@ import { boards } from '../data';
 import { compDef, defaultProps } from './library';
 import { PART_WIRING } from './partDocs';
 import { newProject, sameRef, type StudioProject, type StudioWire, type TermRef } from './project';
-import { switchBoard } from './switchBoard';
+import { switchBoard, wirePin } from './switchBoard';
 
 /** Board terminals that belong to the part's own circuit (motor outputs, relay contacts...), never to the board. */
 const NOT_TO_BOARD: Record<string, string[]> = {
@@ -61,7 +61,6 @@ export function autoWirePart(project: StudioProject, board: Board, partId: strin
   const gnds = board.pins.filter((p) => p.functions.includes('gnd'));
   const v5 = board.pins.find((p) => p.functions.includes('power-5v'));
   const v33 = board.pins.find((p) => p.functions.includes('power-3v3'));
-  const i2c = (kind: 'sda' | 'scl') => board.pins.find((p) => p.functions.includes(`i2c0-${kind}`)) ?? board.pins.find((p) => p.functions.some((f) => new RegExp(`^i2c\\d?-${kind}$`).test(f)));
 
   const made: string[] = [];
   const left: string[] = [];
@@ -75,12 +74,12 @@ export function autoWirePart(project: StudioProject, board: Board, partId: strin
     }
     let target: Pin | undefined;
     const want = preferred.get(t.id);
-    if (want && pinOf(want) && (!isSignal(pinOf(want)!) || free(pinOf(want)!))) target = pinOf(want);
+    if (t.id === 'sda' || t.id === 'scl') target = wirePin(board, t.id);
+    else if (want && pinOf(want) && (!isSignal(pinOf(want)!) || free(pinOf(want)!))) target = pinOf(want);
     else if (t.id === 'gnd' || t.id === 'k' || (t.id === 'b' && part.type === 'button') || (part.type === 'hc595' && t.id === 'oe')) target = gnds[gi++ % Math.max(1, gnds.length)];
     else if (['vcc', 'vs', 'p'].includes(t.id) || (part.type === 'pot' && t.id === 'a') || (part.type === 'hc595' && t.id === 'mr')) {
       target = part.type === 'bme280' || (board.logicVoltage < 4 && !NEEDS_5V.has(part.type)) ? v33 ?? v5 : v5 ?? v33;
-    } else if (t.id === 'sda' || t.id === 'scl') target = i2c(t.id);
-    else {
+    } else {
       const analog = ANALOG.has(t.id) || (part.type === 'knobmod' && t.id === 'out');
       const pool = board.pins
         .filter((p) => isSignal(p) && free(p) && !wires.some((w) => 'pin' in w.a && w.a.pin === p.id))
@@ -96,7 +95,7 @@ export function autoWirePart(project: StudioProject, board: Board, partId: strin
     const a: TermRef = { pin: target.id };
     const b: TermRef = { part: partId, term: t.id };
     const kind = target.functions.includes('gnd') ? '#212121' : target.functions.some((f) => f.startsWith('power')) ? '#e53935' : ['#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#06b6d4'][wires.length % 5];
-    wires.push({ id: `aw${Date.now().toString(36)}${wires.length}`, a, b, color: kind });
+    wires.push({ id: `aw${Date.now().toString(36)}${project.wires.length}-${wires.length}`, a, b, color: kind });
     made.push(`${t.id.toUpperCase()} → ${target.id}${target.code && target.code !== target.id && isSignal(target) ? ` (pin ${target.code} in code)` : ''}`);
   }
   return { project: { ...project, wires: [...project.wires, ...wires] }, made, left };

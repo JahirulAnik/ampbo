@@ -1,0 +1,74 @@
+{
+  "name": "diodebench",
+  "displayName": "Diodebench",
+  "description": "Build Arduino-style circuits beside Claude or ChatGPT: see the board, the parts and the wires, run the code, and watch the circuit change while you chat.",
+  "version": "0.1.0",
+  "publisher": "jahirulanik",
+  "author": { "name": "Md Jahirul Islam Anik" },
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "private": true,
+  "icon": "logo.png",
+  "galleryBanner": { "color": "#0f5f5c", "theme": "dark" },
+  "categories": ["Education", "Visualization", "Other"],
+  "keywords": ["arduino", "electronics", "circuit", "simulator", "esp32", "claude", "chatgpt"],
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "The circuit opens. The automatic check of the project waits until you trust the folder."
+    },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "diodebench",
+        "aliases": ["Diodebench project"],
+        "extensions": [".diodebench", ".circuitnest"],
+        "configuration": "./language.json",
+        "icon": { "light": "./file.svg", "dark": "./file.svg" }
+      }
+    ],
+    "grammars": [{ "language": "diodebench", "scopeName": "source.diodebench", "path": "./grammar.json" }],
+    "customEditors": [
+      {
+        "viewType": "diodebench.workbench",
+        "displayName": "Diodebench Workbench",
+        "selector": [{ "filenamePattern": "*.diodebench" }, { "filenamePattern": "*.circuitnest" }],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      { "command": "diodebench.new", "title": "New Project", "category": "Diodebench" },
+      { "command": "diodebench.claude", "title": "Chat with Claude", "category": "Diodebench" },
+      { "command": "diodebench.chatgpt", "title": "Chat with ChatGPT", "category": "Diodebench" },
+      { "command": "diodebench.showText", "title": "Show the Project File as Text", "category": "Diodebench", "icon": "$(code)" },
+      { "command": "diodebench.showCircuit", "title": "Show the Circuit", "category": "Diodebench", "icon": "$(circuit-board)" },
+      { "command": "diodebench.addGuide", "title": "Add the Guide for Claude and ChatGPT", "category": "Diodebench" },
+      { "command": "diodebench.removeGuide", "title": "Remove the Guide for Claude and ChatGPT", "category": "Diodebench" }
+    ],
+    "menus": {
+      "editor/title": [
+        { "command": "diodebench.showText", "when": "activeCustomEditorId == 'diodebench.workbench'", "group": "navigation" },
+        { "command": "diodebench.showCircuit", "when": "editorLangId == diodebench && activeEditor == 'workbench.editors.files.textFileEditor'", "group": "navigation" }
+      ],
+      "file/newFile": [{ "command": "diodebench.new", "group": "notebook" }],
+      "commandPalette": [
+        { "command": "diodebench.showText", "when": "activeCustomEditorId == 'diodebench.workbench'" },
+        { "command": "diodebench.showCircuit", "when": "editorLangId == diodebench" }
+      ]
+    },
+    "configuration": {
+      "title": "Diodebench",
+      "properties": {
+        "diodebench.saveByItself": {
+          "type": "boolean",
+          "default": true,
+          "description": "Save the project file a moment after you change something in the Workbench, so Claude and ChatGPT always read the newest version."
+        }
+      }
+    }
+  }
+}

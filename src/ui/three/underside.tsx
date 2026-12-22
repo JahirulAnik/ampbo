@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { Board, BoardComponent, Pin } from '../../engine';
 import { silkLabel } from '../selection';
 import { MAT, PITCH } from './parts';
-import { labelDir, slotPos } from './slots';
+import { labelDir, slotPos } from '../../circuit/slots';
 import { shade } from './textures';
 
 export interface Hole {

@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import type { BoardComponent } from '../../engine';
 import { antennaTexture, capSleeveTexture, capTopTexture, chipTexture, glowTexture, headerTopTexture, lidTexture, shade, shieldTexture, smdSize } from './textures';
 
-import { PITCH } from './slots';
+import { PITCH } from '../../circuit/slots';
 
-export { PITCH, slotPos, labelDir } from './slots';
+export { PITCH, slotPos, labelDir } from '../../circuit/slots';
 
 // Shared materials: created once, reused by every part.
 export const MAT = {

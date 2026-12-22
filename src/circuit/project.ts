@@ -1,6 +1,8 @@
 import { boards } from '../data';
-import { bodyBox } from './layout';
-import { seatOnBreadboards } from './breadboard';
+import type { Board } from '../engine';
+import { bodyBox, boardScale } from './layout';
+import { partBox, spreadParts } from './arrange';
+import { plugs, seatOnBreadboards } from './breadboard';
 import { LIBRARY } from './library';
 import { getItem, getJson, removeItem, setItem, setStorageProblem } from '../storage';
 // A Studio project: the board, the parts placed around it, the wires between any two terminals, and the code.
@@ -38,7 +40,7 @@ export interface StudioProject {
   mission?: string;
   /** Set when the project is a copy of an example project. */
   from?: string;
-  /** Canvas layout version: 3 = boards drawn at real-world scale (4.6 px per mm). */
+  /** Canvas layout version: 3 = boards drawn at real-world scale (4.6 px per mm), 4 = and with their real height. */
   layout?: number;
   /** One of the two projects the Workbench makes on a first visit. */
   starter?: boolean;
@@ -63,7 +65,7 @@ void loop() {
 
 export function newProject(boardId: string, name = 'My project'): StudioProject {
   const now = Date.now();
-  return { id: `p${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, name, description: '', boardId, parts: [], wires: [], code: EMPTY_SKETCH, created: now, updated: now, layout: 3 };
+  return { id: `p${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, name, description: '', boardId, parts: [], wires: [], code: EMPTY_SKETCH, created: now, updated: now, layout: 4 };
 }
 
 // ---------- storage ----------
@@ -88,9 +90,10 @@ export const forgetMade = () => removeItem(MADE_KEY);
 
 /** Projects saved before boards were drawn at real-world scale: move the parts next to the (smaller) board. */
 function upgradeLayout(p: StudioProject): StudioProject {
-  if (p.layout === 3) return p;
+  if (p.layout === 4) return p;
   const b = boards.find((x) => x.id === p.boardId);
-  if (!b) return { ...p, layout: 3 };
+  if (!b) return { ...p, layout: 4 };
+  if (p.layout === 3) return upgradeHeight(p, b);
   const nb = bodyBox(b);
   // layout 2 drew boards at 7.1 px per mm; before that, at the flat-view image size
   const k = p.layout === 2 ? 7.1 / (b.image.body.width / b.model3d.pcb.width) : 1;
@@ -99,7 +102,22 @@ function upgradeLayout(p: StudioProject): StudioProject {
   const dy = nb.y - old.y;
   const sx = Math.round(dx / 10) * 10;
   const sy = Math.round(dy / 10) * 10;
-  return { ...p, layout: 3, parts: p.parts.map((x) => ({ ...x, x: x.x + sx, y: x.y + sy })) };
+  return upgradeHeight({ ...p, layout: 3, parts: p.parts.map((x) => ({ ...x, x: x.x + sx, y: x.y + sy })) }, b);
+}
+
+/** Layout 3 drew some boards too tall (Nano, ESP32 DevKit, Pico) or too short (Uno): what is below the board follows its edge. */
+function upgradeHeight(p: StudioProject, b: Board): StudioProject {
+  const box = bodyBox(b);
+  const oldEnd = box.y + b.image.body.height * boardScale(b);
+  const dy = Math.round((box.y + box.height - oldEnd) / 10) * 10;
+  const below = new Set(p.parts.filter((x) => partBox(x).y0 > oldEnd - 10).map((x) => x.id));
+  // parts on a breadboard go where it goes
+  for (const { part, bb } of plugs(p)) {
+    if (below.has(bb)) below.add(part);
+    else below.delete(part);
+  }
+  if (!dy || !below.size) return { ...p, layout: 4 };
+  return spreadParts({ ...p, layout: 4, parts: p.parts.map((x) => (below.has(x.id) ? { ...x, y: x.y + dy } : x)) }, b);
 }
 
 /** Two parts with the same name (an older bug) would share wires: give the later one a new name. */
@@ -118,7 +136,17 @@ function uniqueIds(p: StudioProject): StudioProject {
     changed = true;
     return { ...x, id: `${prefix}${n}` };
   });
-  return changed ? { ...p, parts } : p;
+  // wires too: "Wire it" once gave two of them the same id
+  const seenWires = new Set<string>();
+  const wires = p.wires.map((w) => {
+    let id = w.id;
+    for (let n = 2; seenWires.has(id); n++) id = `${w.id}-${n}`;
+    seenWires.add(id);
+    if (id === w.id) return w;
+    changed = true;
+    return { ...w, id };
+  });
+  return changed ? { ...p, parts, wires } : p;
 }
 
 // ---------- reading one project ----------

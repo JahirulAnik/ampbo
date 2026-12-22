@@ -119,7 +119,9 @@ export function About({ section }: { section?: string }) {
           </li>
           <li>
             <strong>PC link</strong> (Workbench): when you connect your board to a program on your PC, what the sketch prints goes to that program, and what it sends goes
-            to the sketch. Only to the address you enter, usually your own PC; nothing goes to us.
+            to the sketch. Only to the address you enter, usually your own PC; nothing goes to us. <strong>Link my PC</strong> uses a small helper program for Windows that
+            you download and open yourself. It tells this page only what you tick (the song that plays, how busy the PC is), and only while it is linked. You can remove it
+            with its icon next to the clock.
           </li>
           <li>
             <strong>Delete my account</strong> (on the Account page: click your initials at the top right) deletes your account, every project saved in it and your lesson progress right away. Logging out

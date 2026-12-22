@@ -18,7 +18,8 @@
     "connector:build": "vite build --config connector/vite.config.ts",
     "connector:start": "node connector/dist/http.js",
     "build:vercel": "node scripts/build-vercel.mjs",
-    "build:mcpb": "node scripts/build-mcpb.mjs"
+    "build:mcpb": "node scripts/build-mcpb.mjs",
+    "build:vscode": "node scripts/build-vscode.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

@@ -127,7 +127,7 @@ export function magnet(project: StudioProject, part: Pick<StudioPart, 'type' | '
 export const partsOn = (project: StudioProject, bbId: string): string[] => [...new Set(plugs(project).filter((p) => p.bb === bbId).map((p) => p.part))];
 
 /** How many of a part's legs sit on a breadboard hole. */
-function pluggedLegs(project: StudioProject, part: StudioPart): number {
+export function pluggedLegs(project: StudioProject, part: StudioPart): number {
   return plugs({ ...project, parts: [...project.parts.filter((p) => p.type === 'breadboard'), part] }).filter((p) => p.part === part.id).length;
 }
 

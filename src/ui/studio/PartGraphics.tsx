@@ -39,8 +39,8 @@ const BreadboardArt = memo(function BreadboardArt() {
       {/* column numbers every 5th column, row letters at the left */}
       {Array.from({ length: BB_COLS / 5 + 1 }, (_, i) => Math.max(1, i * 5)).map((c) => (
         <g key={c} fontSize={7} fill="#8a8370" textAnchor="middle" pointerEvents="none">
-          <text x={colX(c)} y={-BB_ROW_Y.e - 22}>{c}</text>
-          <text x={colX(c)} y={BB_ROW_Y.j + 22}>{c}</text>
+          <text x={colX(c)} y={BB_ROW_Y.a - 6}>{c}</text>
+          <text x={colX(c)} y={BB_ROW_Y.j + 11}>{c}</text>
         </g>
       ))}
       {BB_ROWS.map((r) => (
@@ -640,17 +640,16 @@ function ModuleBoard({ type, w, h }: { type: string; w: number; h: number }) {
   );
 }
 
-/** Draws what a sketch put on a 128 × 64 OLED, scaled into the 72 × 46 screen area. */
+/** Draws what a sketch put on a 128 × 64 OLED, in the 72 × 46 screen area. Its dots are square, and nothing shows outside the glass. */
 function OledScreen({ ops }: { ops: OledOp[] }) {
-  const k = 72 / 128;
   const ink = (c: number) => (c === 0 ? '#05070a' : '#7dd3fc');
   return (
-    <g transform={`translate(-36 -22) scale(${k} ${46 / 64})`}>
+    <svg x={-36} y={-17} width={72} height={36} viewBox="0 0 128 64" overflow="hidden">
       {ops.map((o, i) => {
         switch (o.k) {
           case 'text':
             return (
-              <text key={i} x={o.x} y={o.y + 7 * o.size} fontSize={8 * o.size} fontFamily="monospace" fill={ink(o.color)} style={{ whiteSpace: 'pre' }}>
+              <text key={i} x={o.x} y={o.y + 7 * o.size} fontSize={8 * o.size} fontFamily="monospace" textLength={6 * o.size * o.text.length} lengthAdjust="spacingAndGlyphs" fill={ink(o.color)} style={{ whiteSpace: 'pre' }}>
                 {o.text}
               </text>
             );
@@ -664,6 +663,6 @@ function OledScreen({ ops }: { ops: OledOp[] }) {
             return <circle key={i} cx={o.x} cy={o.y} r={o.r} fill={o.fill ? ink(o.color) : 'none'} stroke={ink(o.color)} strokeWidth={1} />;
         }
       })}
-    </g>
+    </svg>
   );
 }

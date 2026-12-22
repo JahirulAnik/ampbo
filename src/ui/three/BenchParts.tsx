@@ -11,7 +11,9 @@ import { PX_PER_MM, bodyBox } from '../../circuit/layout';
 import type { StudioPart, StudioProject, TermRef } from '../../circuit/project';
 import type { SolveResult } from '../../circuit/solver';
 import type { OledOp } from '../../sim/runtime';
-import { slotPos } from './slots';
+import { LYING, PART_3D, STANDING, partBox } from '../../circuit/arrange';
+import { slotPos } from '../../circuit/slots';
+import { cableLine, routeWires } from '../../circuit/wireRoute';
 import { BB_H, BB_HOLES, BB_HOLE_BY_ID, BB_RAILS, BB_W } from '../../circuit/breadboardLayout';
 import { plugs } from '../../circuit/breadboard';
 import { AdvancedBody } from './advancedBodies';
@@ -71,8 +73,7 @@ export const CATEGORY_COLOR: Record<string, string> = {
   Power: '#e24b4a',
 };
 
-/** Parts are drawn bigger in 3D than their 2D footprint, so modules are easy to see (cables follow). */
-export const PART_3D = 1.9;
+export { PART_3D };
 
 /** The plug sleeve slides a little over the pin tip, so the cable looks plugged in, not hovering. */
 const PIN_LIFT = -0.6;
@@ -306,6 +307,37 @@ export function BenchParts({ board, bench, desk, labels = true }: { board: Board
     return part ? termPoint(board, part, r.term, desk, plugged.has(part.id)) : null;
   };
   const from = edit?.wireFrom && !('pin' in edit.wireFrom) ? end(edit.wireFrom) : null;
+  const breadboards = project.parts.filter((p) => p.type === 'breadboard');
+  /** The breadboards and loose parts on the desk (mm) with the height a cable needs above them. */
+  const over = project.parts.filter((p) => !plugged.has(p.id)).map((p): Over => {
+    const bb = p.type === 'breadboard';
+    const b = partBox(p, bb ? 1 : PART_3D, false);
+    return [...toMM(board, b.x0, b.y0), ...toMM(board, b.x1, b.y1), desk + (bb ? BB_TOP + 7 : 10)];
+  });
+  // The names of parts step aside when they would cover a display that shows something.
+  const names = useRef(new Map<string, HTMLElement>());
+  const nameRef = (id: string) => (el: HTMLElement | null) => void (el ? names.current.set(id, el) : names.current.delete(id));
+  const faces = project.parts
+    .filter((p) => bench.oleds[p.id] || bench.lcds?.[p.id] || (p.type !== 'neopixel' && bench.bytes?.[p.id]))
+    .map((p) => {
+      const on = plugged.has(p.id);
+      const b = partBox(p, on ? 1 : PART_3D, false);
+      const [x0, z0] = toMM(board, b.x0, b.y0);
+      const [x1, z1] = toMM(board, b.x1, b.y1);
+      const y = desk + (on ? BB_TOP + 4 : 5 * PART_3D);
+      return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => new THREE.Vector3(x, y, z));
+    });
+  // the way of every cable, around displays and other parts
+  const routes = useMemo(
+    () =>
+      routeWires(project, board, PART_3D, (id) => {
+        const a = anchors.get(id);
+        if (!a) return null;
+        const [x, y] = fromMM(board, a.x, a.z);
+        return { x, y };
+      }),
+    [project, board, anchors],
+  );
   return (
     <group ref={root}>
       {project.parts.map((p) =>
@@ -338,10 +370,11 @@ export function BenchParts({ board, bench, desk, labels = true }: { board: Board
           <Part3D key={p.id} board={board} part={p} desk={desk} bench={bench} plugged={plugged.has(p.id)} selected={edit?.selected === p.id} onDown={edit ? (e) => pressPart(e, p) : undefined} />
         ),
       )}
+      {labels && <NamesOffScreens root={root} names={names} faces={faces} />}
       {/* The board's name at its back edge */}
       {labels && (
         <Html position={[board.model3d.pcb.width * 0.5, desk + 14, -3]} center zIndexRange={[3, 1]} style={{ pointerEvents: 'none' }}>
-          <span className="bench-label board">
+          <span className="bench-label board" ref={nameRef('board')}>
             <i aria-hidden /> {board.name}
           </span>
         </Html>
@@ -369,7 +402,7 @@ export function BenchParts({ board, bench, desk, labels = true }: { board: Board
                 </div>
               )}
               {labels && p.type !== 'breadboard' && (
-                <span className="bench-label">
+                <span className="bench-label" ref={nameRef(p.id)}>
                   <i aria-hidden style={{ background: CATEGORY_COLOR[def.category], boxShadow: `0 0 0 2px ${CATEGORY_COLOR[def.category]}33` }} /> {p.id} · {short}
                 </span>
               )}
@@ -435,22 +468,66 @@ export function BenchParts({ board, bench, desk, labels = true }: { board: Board
         const a = end(w.a);
         const b = end(w.b);
         if (!a || !b) return null;
-        return <Cable key={w.id} a={a} b={b} color={w.color} current={Math.abs(result.wires[w.id] ?? 0)} />;
+        const plan = (routes.get(w.id)?.points ?? []).map((p) => toMM(board, p.x, p.y));
+        // on a breadboard cables stay in the air, above the parts there
+        const high = [w.a, w.b].some((r) => 'part' in r && (plugged.has(r.part) || breadboards.some((q) => q.id === r.part)));
+        return <Cable key={w.id} a={a} b={b} plan={plan} board={board} over={over} desk={high ? null : desk} color={w.color} current={Math.abs(result.wires[w.id] ?? 0)} />;
       })}
     </group>
   );
 }
 
-/** A flexible jumper cable that arcs from one end to the other, with plug sleeves at both ends. */
-function Cable({ a, b, color, current }: { a: THREE.Vector3; b: THREE.Vector3; color: string; current: number }) {
+/** Do a rectangle on the screen and a four-sided face touch? */
+function touches(r: { x0: number; y0: number; x1: number; y1: number }, face: { x: number; y: number }[]): boolean {
+  const rect = [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x1, y: r.y1 }, { x: r.x0, y: r.y1 }];
+  const axes = [{ x: 1, y: 0 }, { x: 0, y: 1 }, ...face.map((p, i) => ({ x: face[(i + 1) % 4].y - p.y, y: p.x - face[(i + 1) % 4].x }))];
+  return axes.every((a) => {
+    const [u, v] = [rect, face].map((ps) => ps.map((p) => p.x * a.x + p.y * a.y));
+    return Math.max(...u) > Math.min(...v) && Math.max(...v) > Math.min(...u);
+  });
+}
+
+/** Hides the name labels that lie over a display which is on, seen from where the camera is now. */
+function NamesOffScreens({ root, names, faces }: { root: React.RefObject<THREE.Group | null>; names: React.RefObject<Map<string, HTMLElement>>; faces: THREE.Vector3[][] }) {
+  const tick = useRef(0);
+  useFrame(({ camera, gl }) => {
+    if (tick.current++ % 8 || !root.current || !names.current) return;
+    const c = gl.domElement.getBoundingClientRect();
+    const seen = faces.map((f) =>
+      f.map((q) => {
+        const v = root.current!.localToWorld(q.clone()).project(camera);
+        return { x: c.left + ((v.x + 1) / 2) * c.width, y: c.top + ((1 - v.y) / 2) * c.height };
+      }),
+    );
+    for (const el of names.current.values()) {
+      const r = el.getBoundingClientRect();
+      el.classList.toggle('away', seen.some((f) => touches({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }, f)));
+    }
+  });
+  return null;
+}
+
+type Over = [x0: number, z0: number, x1: number, z1: number, height: number];
+
+/** A flexible jumper cable along its route (`plan`, in board millimetres), with plug sleeves at both ends. */
+function Cable({ a, b, plan, board, over, desk, color, current }: { a: THREE.Vector3; b: THREE.Vector3; plan: [number, number][]; board: Board; over: Over[]; desk: number | null; color: string; current: number }) {
+  const key = [a.y, b.y, desk ?? 'air', ...plan.flat(), ...over.flat()].map((n) => (typeof n === 'number' ? n.toFixed(2) : n)).join();
   const geo = useMemo(() => {
-    const d = a.distanceTo(b);
-    const lift = Math.min(28, 6 + d * 0.28);
-    const top = Math.max(a.y, b.y) + lift;
-    const mid = a.clone().lerp(b, 0.5).setY(top);
-    const pts = [a, a.clone().setY(a.y + 4), a.clone().lerp(mid, 0.55).setY(top - 2), mid, b.clone().lerp(mid, 0.55).setY(top - 2), b.clone().setY(b.y + 4), b];
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 64, 0.45, 8, false);
-  }, [a, b]);
+    const { width, depth, thickness: T } = board.model3d.pcb;
+    /** Height a cable needs above the board, its parts and the breadboards here. */
+    const tallAt = (x: number, z: number) => {
+      let top = x > -2 && x < width + 2 && z > -2 && z < depth + 2 ? T + 2 : -Infinity;
+      for (const [x0, z0, x1, z1, h] of over) if (x > x0 && x < x1 && z > z0 && z < z1) top = Math.max(top, h);
+      for (const c of board.model3d.components) {
+        const [w, d] = [c.w ?? 0, c.d ?? 0];
+        if (w && d && x > c.x - 1.5 && x < c.x + w + 1.5 && z > c.y - 1.5 && z < c.y + d + 1.5) top = Math.max(top, T + c.h + 2.5);
+      }
+      return top;
+    };
+    const line = cableLine(plan.map(([x, y]) => ({ x, y })), a.y, b.y, desk, tallAt);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), Math.max(48, line.length * 4), 0.45, 8, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, board]);
   useEffect(() => () => geo.dispose(), [geo]);
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color, roughness: 0.55, emissive: color, emissiveIntensity: 0 }), [color]);
   // Cables carrying current glow faintly, so you can see where it flows.
@@ -476,8 +553,6 @@ const BLACK = new THREE.MeshStandardMaterial({ color: '#1d1d1f', roughness: 0.45
 const METAL = new THREE.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.3, metalness: 0.8 });
 const GOLD = new THREE.MeshStandardMaterial({ color: '#d4a537', roughness: 0.3, metalness: 0.9 });
 const WHITE = new THREE.MeshStandardMaterial({ color: '#f1f1ee', roughness: 0.5 });
-/** Parts whose body stands right above their legs (side-view drawings in 2D). */
-const OVER_LEGS = new Set(['led', 'rgbled', 'capacitor', 'npn', 'pnp', 'nmos', 'pot', 'buzzer', 'ldr', 'ntc', 'tmp36', 'dht22', 'switch', 'tilt', 'reg7805', 'ams1117']);
 /** Parts on a small blue board with gold header pins. */
 const MODULES = new Set(['oled', 'hcsr04', 'lcd1602', 'joystick', 'touch', 'pir', 'irobstacle', 'sound', 'gas', 'flame', 'l298n', 'encoder', 'mpu6050', 'ds3231', 'tm1637', 'max7219', 'hall', 'acs712', 'levelshift', 'buck']);
 const LEAD = new THREE.MeshStandardMaterial({ color: '#b9bec4', roughness: 0.35, metalness: 0.85 });
@@ -509,10 +584,11 @@ function Part3D({ board, part, desk, bench, plugged, selected, onDown }: { board
   // modules have gold header pins; loose parts have thin tinned (silver) leads
   const legMat = module ? GOLD : LEAD;
   const legW = module ? 0.64 : 0.45;
-  // The 2D drawings show these parts from the side, legs below the body. On the desk the body sits right on top of its legs.
-  const overLegs = OVER_LEGS.has(part.type);
+  // The 2D drawings show these parts from the side, legs below the body. On the desk the body sits right on top of its
+  // legs, or lies right behind them.
+  const overLegs = STANDING.has(part.type) || LYING.has(part.type);
   const lx = overLegs ? def.terminals.reduce((a, t) => a + t.x, 0) / def.terminals.length / PX_PER_MM : 0;
-  const lz = overLegs ? def.terminals.reduce((a, t) => a + t.y, 0) / def.terminals.length / PX_PER_MM : 0;
+  const lz = overLegs ? def.terminals.reduce((a, t) => a + t.y, 0) / def.terminals.length / PX_PER_MM - (LYING.has(part.type) ? d * 0.4 + 0.2 : 0) : 0;
   return (
     // On a breadboard: real size, pins pushed into the holes and the body resting just above the board.
     <group
@@ -712,10 +788,25 @@ function Body({ part, r, w, d, down, angle, oled, lcd, pixels }: { part: StudioP
           <boxGeometry args={[4.6, 4.6, 1.6]} />
         </mesh>
       );
+    case 'dht22':
+      return (
+        <group>
+          <RoundedBox args={[w * 0.8, 3, d * 0.8]} radius={0.4} position={[0, 1.5, 0]} castShadow receiveShadow>
+            <meshStandardMaterial color="#e3e5e8" roughness={0.6} />
+          </RoundedBox>
+          {/* the openings the air goes through */}
+          {[-0.24, -0.08, 0.08, 0.24].map((k) => (
+            <mesh key={k} position={[0, 3.02, d * k]}>
+              <boxGeometry args={[w * 0.56, 0.06, d * 0.07]} />
+              <meshStandardMaterial color="#7c828b" roughness={0.8} />
+            </mesh>
+          ))}
+        </group>
+      );
     default:
       return (
         <RoundedBox args={[w * 0.8, 3, d * 0.8]} radius={0.4} position={[0, 1.5, 0]} castShadow>
-          <meshStandardMaterial color={part.type === 'bme280' ? '#6d28d9' : part.type === 'dht22' ? '#f4f4f5' : '#555'} roughness={0.5} />
+          <meshStandardMaterial color={part.type === 'bme280' ? '#6d28d9' : '#555'} roughness={0.5} />
         </RoundedBox>
       );
   }
@@ -791,7 +882,13 @@ function OledFace({ w, d, ops }: { w: number; d: number; ops?: OledOp[] | null }
       if (o.k === 'text') {
         g.font = `${8 * o.size}px monospace`;
         g.textBaseline = 'top';
-        g.fillText(o.text, o.x, o.y);
+        // letters as wide as on the real display: 6 dots each
+        const wide = g.measureText(o.text).width;
+        g.save();
+        g.translate(o.x, o.y);
+        if (wide) g.scale((6 * o.size * o.text.length) / wide, 1);
+        g.fillText(o.text, 0, 0);
+        g.restore();
       } else if (o.k === 'pixel') g.fillRect(o.x, o.y, 1, 1);
       else if (o.k === 'line') {
         g.beginPath();
@@ -815,7 +912,8 @@ function OledFace({ w, d, ops }: { w: number; d: number; ops?: OledOp[] | null }
         <boxGeometry args={[w * 0.92, 0.6, d * 0.72]} />
       </mesh>
       <mesh position={[0, 0.62, d * 0.08]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[w * 0.86, d * 0.6]} />
+        {/* 128 × 64 square dots */}
+        <planeGeometry args={[w * 0.86, w * 0.43]} />
         <meshBasicMaterial map={tex} toneMapped={false} />
       </mesh>
     </group>

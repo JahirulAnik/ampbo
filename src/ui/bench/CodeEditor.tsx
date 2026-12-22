@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 
 const LINE_H = 20;
 
@@ -12,11 +12,36 @@ interface Props {
   label: string;
 }
 
+/** Where a cursor at `at` belongs after the text changed around it. */
+export function keepCursor(before: string, after: string, at: number): number {
+  const max = Math.min(before.length, after.length);
+  let head = 0;
+  while (head < max && before[head] === after[head]) head++;
+  if (at <= head) return at;
+  let tail = 0;
+  while (tail < max - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+  return at >= before.length - tail ? at + after.length - before.length : Math.min(at, after.length - tail);
+}
+
 /** A plain code editor: line numbers, Tab indents, error and current-line markers. */
 export function CodeEditor({ value, onChange, errorLine, activeLine, label }: Props) {
   const area = useRef<HTMLTextAreaElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
   const lines = value.split('\n').length;
+
+  // The code can change from outside (Undo, an AI assistant): the browser would put the cursor at the end.
+  const typed = useRef(value);
+  const cursor = [area.current?.selectionStart ?? 0, area.current?.selectionEnd ?? 0];
+  useLayoutEffect(() => {
+    const before = typed.current;
+    typed.current = value;
+    const a = area.current;
+    if (!a || before === value) return;
+    const top = a.scrollTop;
+    a.setSelectionRange(keepCursor(before, value, cursor[0]), keepCursor(before, value, cursor[1]));
+    a.scrollTop = top;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the cursor as it was before this change
+  }, [value]);
 
   const sync = () => {
     if (gutter.current && area.current) gutter.current.scrollTop = area.current.scrollTop;
@@ -65,7 +90,10 @@ export function CodeEditor({ value, onChange, errorLine, activeLine, label }: Pr
         <textarea
           ref={area}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            typed.current = e.target.value;
+            onChange(e.target.value);
+          }}
           onScroll={sync}
           onKeyDown={onKey}
           spellCheck={false}

@@ -111,6 +111,24 @@ describe('A project folder on the PC', () => {
     expect(again.changed).toBe(false);
   });
 
+  it('takes a circuit changed by Claude or by hand, who leave the date in the file as it was', async () => {
+    const root = new FakeDir('Diodebench');
+    const a = proj('a', 'Blink', { updated: 10, layout: 4 });
+    const r = await writeFolder(root, [a], {});
+    const file = root.at('Blink/Blink.diodebench')!;
+    file.data = file.data.replace('"parts": []', '"parts": [{ "id": "LED1", "type": "ledmod" }]');
+    file.time = tick();
+    const s = await scanFolder(root, [a], r.index);
+    expect(s.projects[0].parts.map((x) => x.id)).toEqual(['LED1']);
+    expect(s.projects[0].updated).toBeGreaterThan(10);
+    // newer work in the app wins
+    const newer = { ...a, code: 'newer in the app', updated: tick() + 100 };
+    expect((await scanFolder(root, [newer], r.index)).projects[0].code).toBe('newer in the app');
+    // seen once: not taken again, and saved like any other change
+    expect((await scanFolder(root, s.projects, s.index)).changed).toBe(false);
+    expect((await writeFolder(root, s.projects, s.index)).written).toBe(1);
+  });
+
   it('choosing a folder again does not replace newer work in the app with older files', async () => {
     const root = new FakeDir('Diodebench');
     const a = proj('a', 'Blink', { updated: 10 });

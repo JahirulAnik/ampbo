@@ -25,20 +25,25 @@ export function isLight(hex) {
 export function boardSvg(board) {
   const { width, height, body } = board.image;
   const ink = isLight(body.color) ? '#1f2937' : '#fff';
+  // The names of an outer pin row (Raspberry Pi) do not fit on the board: they stand above it, and the board's name above them.
+  const above = (pin) => pin.side === 'bottom' && pin.y - 13 - pin.id.length * 6 < body.y;
+  const up = Math.max(0, ...board.pins.filter(above).map((pin) => 6 + pin.id.length * 6.4));
+  const top = Math.max(0, up + 28 - body.y);
   const out = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(board.name)}">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${0 - top} ${width} ${height + top}" role="img" aria-label="${esc(board.name)}">`);
   out.push(`<rect class="board-body" x="${body.x}" y="${body.y}" width="${body.width}" height="${body.height}" rx="14" fill="${body.color || '#145c7a'}"${isLight(body.color) ? ' stroke="#00000033"' : ''}/>`);
   const cx = body.x + body.width / 2;
   const cy = body.y + body.height / 2;
   // Narrow boards have no room between the label columns, so the name sits above the board and the MCU below.
   if (body.width >= 300) out.push(`<rect class="board-chip" x="${cx - 32}" y="${cy - 32}" width="64" height="64" rx="4" fill="#111"/>`);
-  out.push(`<text class="board-name" x="${cx}" y="${body.y - 12}" text-anchor="middle" fill="currentColor" font-size="14" font-weight="600" font-family="sans-serif">${esc(board.name)}</text>`);
+  out.push(`<text class="board-name" x="${cx}" y="${body.y - 12 - up}" text-anchor="middle" fill="currentColor" font-size="14" font-weight="600" font-family="sans-serif">${esc(board.name)}</text>`);
   out.push(`<text class="board-mcu" x="${cx}" y="${body.y + body.height + 18}" text-anchor="middle" fill="currentColor" opacity="0.7" font-size="11" font-family="sans-serif">${esc(board.mcu)}</text>`);
   for (const pin of board.pins) {
     const kind = kindOf(pin);
     let text;
     const t = esc(pin.id);
     if (pin.side === 'top') text = `<text x="${pin.x}" y="${pin.y + 13}" transform="rotate(90 ${pin.x} ${pin.y + 13})" font-size="10" fill="${ink}" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
+    else if (above(pin)) text = `<text x="${pin.x}" y="${body.y - 6}" transform="rotate(-90 ${pin.x} ${body.y - 6})" font-size="10" fill="currentColor" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
     else if (pin.side === 'bottom') text = `<text x="${pin.x}" y="${pin.y - 13}" transform="rotate(-90 ${pin.x} ${pin.y - 13})" font-size="10" fill="${ink}" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
     else if (pin.side === 'left') text = `<text x="${pin.x + 13}" y="${pin.y}" font-size="10" fill="${ink}" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;
     else text = `<text x="${pin.x - 13}" y="${pin.y}" text-anchor="end" font-size="10" fill="${ink}" font-family="sans-serif" dominant-baseline="middle">${t}</text>`;

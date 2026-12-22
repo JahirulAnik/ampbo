@@ -6,13 +6,14 @@ import { StudioEngine } from '../../circuit/engine';
 import { projectEeprom } from '../../circuit/eepromStore';
 import { PROJECTS_CHANGED, encodeProject, flushProjects, isUntouchedStarter, loadProjects, problemText, readShared, sameRef, saveProjectsSoon, selectProject, selectedProject, type StudioProject, type TermRef } from '../../circuit/project';
 import { getItem, setItem } from '../../storage';
+import { getHost, whatChanged } from '../../host';
 import { markDone, useProgress } from '../../progress';
 import { readProjectFile, saveCodeToComputer, saveProjectToComputer, PROJECT_FILE_TYPES } from '../../circuit/files';
 import { openAccount, useAccount } from '../../account/account';
 import { forMembers, isGuest, withRoom } from '../../account/guest';
 import { attachBoard, detachBoard, usePcLink } from '../../sim/pcLink';
 import { PcLinkButton, PcLinkDialog, PcLinkLine } from '../bench/PcLink';
-import { TEMPLATES } from '../../circuit/templates';
+import { hasAnalog, TEMPLATES } from '../../circuit/templates';
 import { switchBoard } from '../../circuit/switchBoard';
 import { compileSketch } from '../../sim/compile';
 import { simProfile, SimError } from '../../sim';
@@ -24,8 +25,10 @@ import { ConfirmButton } from '../ConfirmButton';
 import { autoBreadboard } from '../../circuit/autoBreadboard';
 import { aiQuestion } from '../../circuit/describe';
 import { AskAI } from '../studio/AskAI';
-import { Canvas, autoColor, clearOfBoard, fitView, freeSpot, nextId, removePart, rotatePart, snap, type StudioSelection, type View } from '../studio/Canvas';
-import { CATEGORY_COLOR, PART_3D } from '../three/BenchParts';
+import { Canvas, clearOfBoard, fitView, removePart, rotatePart, snap, type StudioSelection, type View } from '../studio/Canvas';
+import { PART_3D, spreadParts } from '../../circuit/arrange';
+import { autoColor, freeSpot, nextId } from '../../circuit/place';
+import { CATEGORY_COLOR } from '../three/BenchParts';
 import { magnet, partsOn } from '../../circuit/breadboard';
 import type { BenchEdit } from '../three/BenchParts';
 import { Inspector } from '../studio/Inspector';
@@ -47,6 +50,11 @@ export function beginnerProjects(): StudioProject[] {
     { ...button, id: `${button.id}b`, created: led.created + 1, updated: led.created + 1, starter: true },
   ].slice(0, isGuest() ? 1 : 2);
 }
+/** Inside VS Code: the one project of the file. */
+const hostProjects = () => {
+  const host = getHost();
+  return host && [host.project()];
+};
 /** The projects to open the Workbench with. A guest does not need starters next to their own project, and one starter is enough. */
 function openingProjects(): StudioProject[] {
   const list = loadProjects();
@@ -64,10 +72,11 @@ const importedLinks = new Set<string>();
 export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId: string; sub?: string; onConsumedSub: () => void }) {
   const shared = sub && !sub.startsWith('m-') && sub !== 'new' ? sub : undefined;
   const onConsumedShare = onConsumedSub;
-  const [projects, setProjects] = useState<StudioProject[]>(openingProjects);
+  const host = getHost();
+  const [projects, setProjects] = useState<StudioProject[]>(() => hostProjects() ?? openingProjects());
   const [currentId, setCurrentId] = useState<string>(selectedProject);
   const account = useAccount();
-  const guest = account.status === 'guest';
+  const guest = !host && account.status === 'guest';
   const pcLink = usePcLink();
   const [linkOpen, setLinkOpen] = useState(false);
   const project = projects.find((p) => p.id === currentId) ?? projects[0];
@@ -86,6 +95,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const [showPalette, setShowPalette] = useState(() => getItem('board-explorer:hide-palette') !== '1');
   // the bottom panel: parts to add, or the lessons (guided missions)
   const [dockTab, setDockTab] = useState<'parts' | 'lessons'>(() => (getItem('board-explorer:dock-tab') === 'lessons' ? 'lessons' : 'parts'));
+  const lessons = !host && dockTab === 'lessons';
   useEffect(() => void setItem('board-explorer:dock-tab', dockTab), [dockTab]);
   useEffect(() => void setItem('board-explorer:hide-palette', showPalette ? '0' : '1'), [showPalette]);
   // Full screen: the Workbench covers the whole window (works everywhere), and also asks the browser
@@ -145,7 +155,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   // the part card opens when a part is clicked (not while it is dragged, or just after it is added)
   const [cardOpen, setCardOpen] = useState(false);
   // the small cards that float over the work area (the part card shows whenever a part or wire is selected)
-  const [card, setCard] = useState<'steps' | 'checks' | 'help' | null>(() => (project.mission ? 'steps' : null));
+  const [card, setCard] = useState<'steps' | 'checks' | 'help' | null>(() => (project.mission && !host ? 'steps' : null));
   // Two pages: Build (big work area, parts below it) and Code (big editor, live circuit beside it).
   const [page, setPage] = useState<'build' | 'code'>(() => (getItem('board-explorer:wb-page') === 'code' ? 'code' : 'build'));
   useEffect(() => void setItem('board-explorer:wb-page', page), [page]);
@@ -163,6 +173,11 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const [muted, setMuted] = useState(false);
   const [menu, setMenu] = useState<'file' | 'projects' | 'new' | 'missions' | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!host || !toast) return;
+    const t = setTimeout(() => setToast(null), 12_000);
+    return () => clearTimeout(t);
+  }, [host, toast]);
   const [search, setSearch] = useState('');
   const [serialFrom, setSerialFrom] = useState(0);
   const canvasWrap = useRef<HTMLDivElement>(null);
@@ -180,11 +195,12 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   // Save projects (debounced) and remember the open one.
   const latest = useRef(projects);
   latest.current = projects;
-  useEffect(() => saveProjectsSoon(projects), [projects]);
+  useEffect(() => (host ? host.changed(projects[0]) : saveProjectsSoon(projects)), [host, projects]);
   // The last change is saved when leaving the page; a page that opens before that saves it by itself (see loadProjects).
   useEffect(() => () => flushProjects(), []);
   // Another browser tab saved, or projects came from the account: take them, keeping the newer copy of each, so nothing erases newer work.
   useEffect(() => {
+    if (host) return;
     const on = (e: Event) => {
       if (e instanceof StorageEvent && (e.key !== 'board-explorer:projects' || !e.newValue)) return;
       const theirs = loadProjects();
@@ -208,8 +224,10 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       window.removeEventListener('storage', on);
       window.removeEventListener(PROJECTS_CHANGED, on);
     };
-  }, []);
-  useEffect(() => selectProject(project.id), [project.id]);
+  }, [host]);
+  useEffect(() => {
+    if (!host) selectProject(project.id);
+  }, [host, project.id]);
 
   /** Puts a new project into the list, in place of the ones that go, and opens it. */
   const put = useCallback((p: StudioProject, gone: Set<string>) => {
@@ -273,23 +291,40 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     },
     [project.id],
   );
+  // Parts are bigger in 3D: when it opens, parts that would lie on each other move apart (Undo puts them back).
+  useEffect(() => {
+    if (!view3d) return;
+    const apart = spreadParts(project, board);
+    if (apart === project) return;
+    const h = hist(project.id);
+    h.past.push(project);
+    h.last = 0;
+    h.future = [];
+    setProjects((list) => list.map((p) => (p.id === project.id ? { ...p, parts: apart.parts } : p)));
+    setToast('Some parts were too close together for 3D, so they moved apart a little. Press Undo to put them back.');
+    // only when 3D opens or another project does, never while parts are being moved
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view3d, project.id, board.id]);
   const undo = useCallback(() => {
+    if (host) return host.undo();
     const h = hist(project.id);
     const prev = h.past.pop();
     if (!prev) return;
     h.future.push(project);
     h.last = 0;
     setProjects((list) => list.map((p) => (p.id === project.id ? prev : p)));
-  }, [project]);
+  }, [host, project]);
   const redo = useCallback(() => {
+    if (host) return host.redo();
     const h = hist(project.id);
     const next = h.future.pop();
     if (!next) return;
     h.past.push(project);
     h.last = 0;
     setProjects((list) => list.map((p) => (p.id === project.id ? next : p)));
-  }, [project]);
+  }, [host, project]);
   useEffect(() => {
+    if (host) return; // VS Code has these keys itself
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return; // text fields have their own undo
@@ -303,7 +338,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [undo, redo]);
+  }, [host, undo, redo]);
 
   // ---------- Editing in 3D: drag parts, click two terminals for a wire ----------
   const [wire3d, setWire3d] = useState<TermRef | null>(null);
@@ -567,6 +602,36 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     raf.current = requestAnimationFrame(frame);
   };
 
+  // The file changed outside the Workbench (Claude, ChatGPT, a text editor): show it at once. Code that was running starts again.
+  const again = useRef(false);
+  const runningNow = useRef(running);
+  runningNow.current = running;
+  useEffect(
+    () =>
+      host?.onFile((p, by) => {
+        const before = latest.current[0];
+        if (runningNow.current && (p.code !== before.code || p.boardId !== before.boardId || p.parts.length !== before.parts.length || p.wires.length !== before.wires.length)) again.current = true;
+        latest.current = [p];
+        setProjects([p]);
+        const news = by === 'file' ? whatChanged(before, p) : '';
+        setToast(news ? `The file changed: ${news}. Press Undo to go back.` : null);
+        if (p.boardId !== before.boardId || p.parts.some((x) => !before.parts.some((q) => q.id === x.id))) setTimeout(() => refitLatest.current(), 80);
+      }),
+    [host],
+  );
+  useEffect(() => {
+    if (!again.current) return;
+    again.current = false;
+    stop();
+    try {
+      if (board.language !== 'python') compileSketch(project.code, simProfile(board));
+    } catch {
+      return; // not finished yet: the message under the code says what is wrong
+    }
+    run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project]);
+
   // A quick click lasts until the running code has seen it (the engine keeps it down for a moment of sketch time).
   const press = (id: string, down: boolean) => {
     if (down) eng.press(id);
@@ -621,8 +686,8 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   };
 
   // ---------- missions ----------
-  const mission = missionById(project.mission);
-  const reference = useMemo(() => (mission ? mission.build(board) : null), [mission, board]);
+  const mission = host ? undefined : missionById(project.mission);
+  const reference = useMemo(() => (mission && board.language !== 'python' ? mission.build(board) : null), [mission, board]);
   const achieved = Boolean(mission && eng.sim && mission.done(observer.current.o, project));
   useEffect(() => {
     if (mission && achieved) markDone('missions', mission.id);
@@ -888,7 +953,9 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   };
   const shownParts = lib.filter((d) => palCat === 'all' || d.category === palCat);
   const lessonsDone = MISSIONS.filter((m) => doneMissions.includes(m.id)).length;
-  const dockTabs = (
+  const dockTabs = host ? (
+    <strong className="dock-title">Add parts</strong>
+  ) : (
     <div className="seg dock-tabs" role="tablist" aria-label="Bottom panel">
       <button role="tab" aria-selected={dockTab === 'parts'} className={dockTab === 'parts' ? 'on' : ''} onClick={() => setDockTab('parts')}>
         Add parts
@@ -912,7 +979,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                 <span>Project name</span>
                 <input value={project.name} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} />
               </label>
-              <button className="tmpl" onClick={() => setMenu('new')}>
+              {!host && <><button className="tmpl" onClick={() => setMenu('new')}>
                 <strong>＋ New project</strong>
                 <span className="muted small">Start blank, from a template or from an example</span>
               </button>
@@ -925,12 +992,12 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
               <button className="tmpl" onClick={() => setMenu('missions')}>
                 <strong>🎯 Missions</strong>
                 <span className="muted small">Short lessons that guide you step by step</span>
-              </button>
+              </button></>}
               <label className="prop-row col">
                 <span>Notes: what it does, how to use it</span>
                 <textarea rows={3} value={project.description} onChange={(e) => update((p) => ({ ...p, description: e.target.value }))} />
               </label>
-              <div className="row-gap">
+              {!host && <div className="row-gap">
                 <button className="small-btn" onClick={() => forMembers('share', () => void share())} title={guest ? 'Log in to share your project' : 'Copy a link that opens a copy of this project'}>
                   {guest ? '🔒' : '🔗'} Copy share link
                 </button>
@@ -949,10 +1016,12 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                     }} hidden />
                 </label>
                 {!guest && <button className="small-btn" onClick={() => addProject({ ...project, id: `p${Date.now().toString(36)}`, name: `${project.name} (copy)`, created: Date.now() })}>Duplicate</button>}
-              </div>
+              </div>}
               <p className="muted small">
                 {project.parts.length} parts · {project.wires.length} wires ·{' '}
-                {account.status === 'in' ? (
+                {host ? (
+                  'saved in this file'
+                ) : account.status === 'in' ? (
                   'saved in your account'
                 ) : account.status === 'off' ? (
                   'saved in this browser'
@@ -1022,7 +1091,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                 <span className="muted small">See how each one works, then make your own copy.</span>
               </a>
               <p className="muted small">Or start from a template, for the {board.name}:</p>
-              {TEMPLATES.map((t) => (
+              {TEMPLATES.filter((t) => t.id !== 'night' || hasAnalog(board)).map((t) => (
                 <button key={t.id} className="tmpl" onClick={() => addProject(t.build(board))}>
                   <strong>{t.name}</strong>
                   <span className="muted small">{t.summary}</span>
@@ -1033,16 +1102,27 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
         </div>
         <div className="seg page-switch" role="tablist" aria-label="Workbench page">
           <button role="tab" aria-selected={page === 'build'} className={page === 'build' ? 'on' : ''} onClick={() => setPage('build')} title="Build the circuit: add parts and wires">
-            🔧 Build
+            {host ? 'Build' : '🔧 Build'}
           </button>
           <button role="tab" aria-selected={page === 'code'} className={page === 'code' ? 'on' : ''} onClick={() => setPage('code')} title="Write the code that runs on the board">
-            💻 Code{compileErr ? ' ⚠' : ''}
+            {host ? 'Code' : '💻 Code'}{compileErr ? ' ⚠' : ''}
           </button>
         </div>
+        {host ? (
+          <div className="seg chat-switch" role="group" aria-label="Chat beside the Workbench">
+            <button onClick={() => host.chat('claude')} title="Open Claude beside your circuit. It can change your project, and you see it at once.">
+              💬 Claude
+            </button>
+            <button onClick={() => host.chat('chatgpt')} title="Open ChatGPT (Codex) beside your circuit. It can change your project, and you see it at once.">
+              ChatGPT
+            </button>
+          </div>
+        ) : (
         <button className="ask-ai-btn" onClick={() => setAskOpen(true)} title="Get help from Claude or ChatGPT with your own account">
           🤖 Ask AI
         </button>
-        <button
+        )}
+        {!host && <button
           className={`lessons-pill${showPalette && dockTab === 'lessons' ? ' on' : ''}`}
           onClick={() => {
             setShowPalette(true);
@@ -1058,7 +1138,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
           <span className="lessons-count">
             {lessonsDone}/{MISSIONS.length}
           </span>
-        </button>
+        </button>}
         <span className="spacer" />
         <select className="board-pick" value={board.id} onChange={(e) => changeBoard(e.target.value)} aria-label="Board" title="The board in your project">
           {boards.map((b) => (
@@ -1067,10 +1147,10 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             </option>
           ))}
         </select>
-        <button className="icon" onClick={undo} disabled={!hist(project.id).past.length} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-        <button className="icon" onClick={redo} disabled={!hist(project.id).future.length} title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+        <button className="icon" onClick={undo} disabled={!host && !hist(project.id).past.length} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+        <button className="icon" onClick={redo} disabled={!host && !hist(project.id).future.length} title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
         <button className="icon" onClick={() => setMuted(!muted)} aria-label={muted ? 'Sound off' : 'Sound on'} title={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? '🔇' : '🔊'}</button>
-        <PcLinkButton onClick={() => setLinkOpen(true)} />
+        {!host && <PcLinkButton onClick={() => setLinkOpen(true)} />}
         <select className="speed-pick" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} aria-label="Speed" title="Simulation speed">
           <option value={0.25}>¼×</option>
           <option value={1}>1×</option>
@@ -1085,7 +1165,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
         )}
       </div>
       {askOpen && <AskAI build={buildAsk} onClose={() => setAskOpen(false)} />}
-      <PcLinkDialog open={linkOpen} onClose={() => setLinkOpen(false)} running={running} />
+      <PcLinkDialog open={linkOpen} onClose={() => setLinkOpen(false)} running={running} code={project.code} />
       {toast && (
         <div className="toast" role="status">
           {toast}
@@ -1172,9 +1252,11 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             <button className={`float-btn${card === 'help' ? ' on' : ''}`} onClick={() => setCard(card === 'help' ? null : 'help')}>
               ? Help
             </button>
-            <button className="float-btn" onClick={toggleFull} title={full ? 'Exit full screen' : 'Use the whole screen'} aria-label={full ? 'Exit full screen' : 'Full screen'}>
-              {full ? '✕' : '⛶'}
-            </button>
+            {!host && (
+              <button className="float-btn" onClick={toggleFull} title={full ? 'Exit full screen' : 'Use the whole screen'} aria-label={full ? 'Exit full screen' : 'Full screen'}>
+                {full ? '✕' : '⛶'}
+              </button>
+            )}
           </div>
           {view3d && selPart && !cardOpen && !running && (() => {
             // 3D: a small card about the selected part (its toolbar on the desk has the actions)
@@ -1272,10 +1354,16 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                   Write code on the <strong>💻 Code</strong> page, then press <strong>▶ Run</strong>.
                 </li>
               </ol>
-              <div className="row-gap">
-                <button className="small-btn" onClick={() => setMenu('missions')}>🎯 Follow a mission</button>
-                <a className="small-btn btn" href="#/projects">📚 Open an example</a>
-              </div>
+              {host ? (
+                <p className="muted">
+                  Or press <strong>💬 Claude</strong> above and say what you want to build.
+                </p>
+              ) : (
+                <div className="row-gap">
+                  <button className="small-btn" onClick={() => setMenu('missions')}>🎯 Follow a mission</button>
+                  <a className="small-btn btn" href="#/projects">📚 Open an example</a>
+                </div>
+              )}
             </div>
           )}
           <div className={`float-status${running ? ' on' : ''}`}>
@@ -1312,8 +1400,8 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
           )}
         </div>
         {showPalette && (
-          <section className="parts-dock" aria-label={dockTab === 'lessons' ? 'Lessons' : 'Add parts'}>
-            {dockTab === 'lessons' ? (
+          <section className="parts-dock" aria-label={lessons ? 'Lessons' : 'Add parts'}>
+            {lessons ? (
               <>
                 <div className="dock-head">
                   {dockTabs}
@@ -1402,7 +1490,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
           <div className="code-main">
             <div className="code-head">
               <strong>Code for the {board.name}</strong>
-              <span className="muted small">Press ▶ Run to try it. The circuit on the right runs as you code.</span>
+              <span className="muted small">Press ▶ Run to try it. {host ? 'The small circuit shows what it does.' : 'The circuit on the right runs as you code.'}</span>
             </div>
                 {board.language === 'python' && <p className="note warning">The {board.name} runs Python, which the simulator cannot run yet. The circuit still works with batteries.</p>}
                 <CodeEditor value={project.code} onChange={(code) => update((p) => ({ ...p, code }))} errorLine={editorError?.line || null} activeLine={running ? (eng.sim?.rt.line ?? null) : null} label="Project code" />
@@ -1423,7 +1511,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
               {canvas2d}
               <button className="small-btn code-open-build" onClick={() => setPage('build')}>🔧 Edit the circuit</button>
             </div>
-                <SerialMonitor text={(eng.sim?.rt.serialOut ?? '').slice(serialFrom)} baud={eng.sim?.rt.baud ?? 0} running={running} onSend={(t) => eng.sim && [...t, '\n'].forEach((c) => eng.sim!.rt.serialIn.push(c.charCodeAt(0)))} onClear={() => setSerialFrom(eng.sim?.rt.serialOut.length ?? 0)} extra={<PcLinkLine onOpen={() => setLinkOpen(true)} />} />
+                <SerialMonitor text={(eng.sim?.rt.serialOut ?? '').slice(serialFrom)} baud={eng.sim?.rt.baud ?? 0} running={running} onSend={(t) => eng.sim && [...t, '\n'].forEach((c) => eng.sim!.rt.serialIn.push(c.charCodeAt(0)))} onClear={() => setSerialFrom(eng.sim?.rt.serialOut.length ?? 0)} extra={host ? null : <PcLinkLine onOpen={() => setLinkOpen(true)} />} />
           </div>
         </div>
       )}

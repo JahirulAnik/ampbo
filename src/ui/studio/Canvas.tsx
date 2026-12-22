@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import type { Board } from '../../engine';
 import { compDef, defaultProps } from '../../circuit/library';
-import { refKey, sameRef, WIRE_COLORS, type StudioPart, type StudioProject, type StudioWire, type TermRef } from '../../circuit/project';
+import { refKey, sameRef, type StudioPart, type StudioProject, type StudioWire, type TermRef } from '../../circuit/project';
 import type { SolveResult } from '../../circuit/solver';
 import { PartGraphic } from './PartGraphics';
 import { keypadKeyAt } from './PartGraphics2';
 import type { OledOp } from '../../sim/runtime';
-import { bodyBox, pinXY } from '../../circuit/layout';
-import { magnet, partsOn, plugs, withBreadboards, seatPart } from '../../circuit/breadboard';
+import { bodyBox, pinSide, pinXY } from '../../circuit/layout';
+import { autoColor, nextId } from '../../circuit/place';
+import { wirePaths } from '../../circuit/wireRoute';
+import { magnet, partsOn, pluggedLegs, plugs, termWorld, withBreadboards, seatPart } from '../../circuit/breadboard';
 import { BB_H, BB_W, stripOf } from '../../circuit/breadboardLayout';
 
 export type StudioSelection = { kind: 'part'; id: string } | { kind: 'wire'; id: string } | null;
@@ -44,33 +46,6 @@ export function termPos(project: StudioProject, board: Board, r: TermRef): { x: 
   }
   const part = project.parts.find((x) => x.id === r.part);
   return part && compDef(part.type).terminals.some((t) => t.id === r.term) ? termOffset(part, r.term) : null;
-}
-
-/** A sensible wire colour: red for +, black for ground, a bright colour for signals. */
-export function autoColor(project: StudioProject, board: Board, a: TermRef, b: TermRef): string {
-  const kind = (r: TermRef) => {
-    if ('pin' in r) {
-      const p = board.pins.find((x) => x.id === r.pin);
-      if (p?.functions.includes('gnd')) return 'gnd';
-      if (p?.functions.includes('power')) return 'pwr';
-      return 'sig';
-    }
-    const part = project.parts.find((x) => x.id === r.part);
-    if (part?.type === 'battery') return r.term === 'p' ? 'pwr' : 'gnd';
-    if (/gnd|^n$|^k$/.test(r.term) && part?.type !== 'led') return r.term === 'gnd' ? 'gnd' : 'sig';
-    return 'sig';
-  };
-  const ka = kind(a);
-  const kb = kind(b);
-  if (ka === 'gnd' || kb === 'gnd') return '#212121';
-  if (ka === 'pwr' || kb === 'pwr') return '#e53935';
-  return WIRE_COLORS[2 + (project.wires.length % 6)];
-}
-
-export function nextId(project: StudioProject, prefix: string): string {
-  let n = 1;
-  while (project.parts.some((p) => p.id === `${prefix}${n}`)) n++;
-  return `${prefix}${n}`;
 }
 
 interface Props {
@@ -373,9 +348,13 @@ export function Canvas(props: Props) {
   };
 
   const fromPos = wireFrom ? termPos(project, board, wireFrom) : null;
+  const paths = useMemo(() => wirePaths(project, board), [project, board]);
   const body = bodyBox(board);
   // white boards (Nucleo) need dark pin labels
   const light = isLightColor(board.model3d.pcb.color);
+  /** The names of an outer pin row (Raspberry Pi) do not fit on the board: they stand above it, and the board's name above them. */
+  const nameAbove = (p: { id: string; y: number; side: string }) => p.side === 'bottom' && p.y - 7 - p.id.length * 3.4 < body.y;
+  const namesUp = Math.max(0, ...board.pins.map((p) => ({ id: p.id, side: pinSide(board, p), y: pinXY(board, p).y })).filter(nameAbove).map((p) => 7 + p.id.length * 3.4));
 
   return (
     <div className="studio-canvas">
@@ -419,7 +398,7 @@ export function Canvas(props: Props) {
           {/* The board */}
           <g className="sc-board">
             <rect x={body.x - 4} y={body.y - 4} width={body.width + 8} height={body.height + 8} rx={8} fill={board.model3d.pcb.color} stroke="#00000033" filter="url(#drop)" />
-            <text x={body.x + body.width / 2} y={body.y - 12} textAnchor="middle" fontSize={12} fontWeight={700} fill="#3f3a30">
+            <text x={body.x + body.width / 2} y={body.y - 12 - namesUp} textAnchor="middle" fontSize={12} fontWeight={700} fill="#3f3a30">
               {board.name}
             </text>
             <text x={body.x + body.width / 2} y={body.y + body.height / 2} textAnchor="middle" fontSize={9} fill={light ? '#00000055' : '#ffffff66'} fontWeight={700}>
@@ -433,18 +412,19 @@ export function Canvas(props: Props) {
               </g>
             )}
             {board.pins.map((pin) => {
-              const p = { ...pin, ...pinXY(board, pin) };
+              const p = { ...pin, ...pinXY(board, pin), side: pinSide(board, pin) };
               const ref: TermRef = { pin: p.id };
               const kind = p.functions.includes('gnd') ? 'gnd' : p.functions.includes('power') ? 'pwr' : 'sig';
               const pr = result.pins[p.id];
               const high = pr && kind === 'sig' && pr.v > board.logicVoltage / 2;
               const rot = p.side === 'top' ? 90 : p.side === 'bottom' ? -90 : 0;
               const tx = p.side === 'left' ? p.x + 7 : p.side === 'right' ? p.x - 7 : p.x;
-              const ty = p.side === 'top' ? p.y + 7 : p.side === 'bottom' ? p.y - 7 : p.y;
+              const above = nameAbove(p);
+              const ty = above ? body.y - 7 : p.side === 'top' ? p.y + 7 : p.side === 'bottom' ? p.y - 7 : p.y;
               const anchor = p.side === 'right' ? 'end' : 'start';
               return (
                 <g key={p.id}>
-                  <text x={tx} y={ty} fontSize={5.5} fill={light ? '#1f2937' : '#fff'} dominantBaseline="middle" textAnchor={anchor} transform={rot ? `rotate(${rot} ${tx} ${ty})` : undefined} pointerEvents="none">
+                  <text x={tx} y={ty} fontSize={5.5} fill={above ? '#3f3a30' : light ? '#1f2937' : '#fff'} dominantBaseline="middle" textAnchor={anchor} transform={rot ? `rotate(${rot} ${tx} ${ty})` : undefined} pointerEvents="none">
                     {p.id}
                   </text>
                   <circle
@@ -470,12 +450,8 @@ export function Canvas(props: Props) {
 
           {/* Wires */}
           {project.wires.map((w) => {
-            const a = termPos(project, board, w.a);
-            const b = termPos(project, board, w.b);
-            if (!a || !b) return null;
-            const d = Math.hypot(b.x - a.x, b.y - a.y);
-            const sag = Math.min(60, d * 0.25);
-            const path = `M${a.x} ${a.y} C${a.x} ${a.y + sag} ${b.x} ${b.y + sag} ${b.x} ${b.y}`;
+            const path = paths.get(w.id);
+            if (!path) return null;
             const i = result.wires[w.id] ?? 0;
             const ai = Math.abs(i);
             const sel = selection?.kind === 'wire' && selection.id === w.id;
@@ -512,8 +488,9 @@ export function Canvas(props: Props) {
             );
           })}
 
-          {/* Parts (a breadboard's holes are drawn here, above the wires; its body was drawn below them) */}
-          {project.parts.map((part) => renderPart(part, part.type === 'breadboard' ? 'terms' : 'all'))}
+          {/* A breadboard's holes are above the wires, and the parts on it are above its holes */}
+          {project.parts.filter((q) => q.type === 'breadboard').map((q) => renderPart(q, 'terms'))}
+          {project.parts.filter((q) => q.type !== 'breadboard').map((q) => renderPart(q, 'all'))}
 
           {/* Wire being drawn */}
           {fromPos && cursor && <line x1={fromPos.x} y1={fromPos.y} x2={cursor.x} y2={cursor.y} stroke="#2563eb" strokeWidth={2.5} strokeDasharray="6 5" pointerEvents="none" />}
@@ -574,49 +551,28 @@ export function clearOfBoard(board: Board, type: string, x: number, y: number): 
   return moves[0];
 }
 
-/**
- * A free spot for a new part beside the board, where it overlaps nothing: first the column right of the
- * board, then further right, then below. `scale` is how much bigger loose parts are drawn (3D: PART_3D).
- */
-export function freeSpot(project: StudioProject, board: Board, type: string, scale = 1): [number, number] {
-  const def = compDef(type);
-  const b = bodyBox(board);
-  const plugged = new Set(plugs(project).map((p) => p.part));
-  const boxes = project.parts.map((p) => {
-    const d = compDef(p.type);
-    const k = p.type === 'breadboard' || plugged.has(p.id) ? 1 : scale;
-    const turned = p.rot % 180 !== 0;
-    const w = (turned ? d.h : d.w) * k;
-    const h = (turned ? d.w : d.h) * k;
-    return { x0: p.x - w / 2, y0: p.y - h / 2, x1: p.x + w / 2, y1: p.y + h / 2 };
-  });
-  // the board, with room for its name and pin labels
-  boxes.push({ x0: b.x - 16, y0: b.y - 30, x1: b.x + b.width + 16, y1: b.y + b.height + 16 });
-  const w = (type === 'breadboard' ? def.w : def.w * scale) + 32;
-  const h = (type === 'breadboard' ? def.h : def.h * scale) + 32;
-  const free = (x: number, y: number) => boxes.every((o) => x + w / 2 <= o.x0 || x - w / 2 >= o.x1 || y + h / 2 <= o.y0 || y - h / 2 >= o.y1);
-  const sx = b.x + b.width + 24 + w / 2;
-  const sy = b.y + h / 2 - 20;
-  let best: [number, number] | null = null;
-  let bestCost = Infinity;
-  for (let gx = 0; gx < 60; gx++) {
-    for (let gy = -10; gy < 60; gy++) {
-      const x = sx + gx * 12;
-      const y = sy + gy * 12;
-      // close to the board wins; down a column (towards the front in 3D) before a new column, up last
-      const cost = gx * 1.4 + (gy >= 0 ? gy * 0.5 : -gy * 1.5);
-      if (cost < bestCost && free(x, y)) {
-        best = [x, y];
-        bestCost = cost;
-      }
-    }
-  }
-  return best ?? [sx, b.y + b.height + h];
-}
-
 export function rotatePart(p: StudioProject, id: string): StudioProject {
   // turned parts that sit on a breadboard click back onto its holes
-  return { ...p, parts: p.parts.map((x) => (x.id === id ? seatPart(p, { ...x, rot: ((x.rot + 90) % 360) as StudioPart['rot'] }) : x)) };
+  const turn = (x: StudioPart) => {
+    const turned = { ...x, rot: ((x.rot + 90) % 360) as StudioPart['rot'] };
+    const seated = seatPart(p, turned);
+    const legs = pluggedLegs(p, x);
+    if (!legs || pluggedLegs(p, seated) >= legs) return seated;
+    // turning around its middle would take it off the breadboard: turn it around its legs
+    const middle = (q: StudioPart) => {
+      const at = compDef(q.type).terminals.map((t) => termWorld(q, t.id)!);
+      return { x: at.reduce((n, a) => n + a.x, 0) / at.length, y: at.reduce((n, a) => n + a.y, 0) / at.length };
+    };
+    const [from, to] = [middle(x), middle(turned)];
+    let best = seated;
+    // half a hole to each side too, for legs that end up between two holes
+    for (const [dx, dy] of [[0, 0], [0, 6], [0, -6], [6, 0], [-6, 0]]) {
+      const around = seatPart(p, { ...turned, x: turned.x + from.x - to.x + dx, y: turned.y + from.y - to.y + dy });
+      if (pluggedLegs(p, around) > pluggedLegs(p, best)) best = around;
+    }
+    return best;
+  };
+  return { ...p, parts: p.parts.map((x) => (x.id === id ? turn(x) : x)) };
 }
 
 /** A view that shows the board and every part. */

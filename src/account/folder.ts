@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { boards } from '../data';
-import { isUntouchedStarter, loadProjects, onProjectsSaved, readProject, replaceProjects, type StudioProject } from '../circuit/project';
+import { isUntouchedStarter, loadProjects, onProjectsSaved, replaceProjects, type StudioProject } from '../circuit/project';
+import { projectFileText, readProjectText } from '../circuit/projectFile';
 import { getItem, getJson, removeItem, setItem } from '../storage';
 import { accountArrived, getAccount, onAccountChange } from './account';
 import { fingerprint } from './sync';
@@ -83,9 +84,11 @@ async function writeText(dir: DirHandleLike, name: string, text: string): Promis
   await w.close();
   return h;
 }
-async function readFile(h: FileHandleLike): Promise<StudioProject | null> {
+async function readFile(h: FileHandleLike): Promise<{ found: StudioProject; time: number } | null> {
   try {
-    return readProject(JSON.parse(await (await h.getFile()).text())).project ?? null;
+    const file = await h.getFile();
+    const { project } = readProjectText(await file.text());
+    return project ? { found: project, time: file.lastModified } : null;
   } catch {
     return null;
   }
@@ -111,7 +114,7 @@ export async function writeFolder(root: DirHandleLike, projects: StudioProject[]
     }
     if (entry && !entry.gone && entry.fp === fp && entry.dir === dir) continue;
     const folder = await root.getDirectoryHandle(dir, { create: true });
-    await writeText(folder, projectFileName(dir), JSON.stringify(p, null, 2));
+    await writeText(folder, projectFileName(dir), projectFileText(p));
     const code = await writeText(folder, codeFileName(dir, p), p.code);
     next[p.id] = { dir, name: p.name, fp, codeTime: (await code.getFile()).lastModified };
     existing.add(dir.toLowerCase());
@@ -158,9 +161,13 @@ export async function scanFolder(root: DirHandleLike, projects: StudioProject[],
   const at = (id: string) => list2.findIndex((p) => p.id === id);
 
   const consider = async (fileHandle: FileHandleLike, dir: DirHandleLike | null) => {
-    const found = await readFile(fileHandle);
-    if (!found || next[found.id]?.gone) return;
+    const read = await readFile(fileHandle);
+    if (!read || next[read.found.id]?.gone) return;
+    let { found } = read;
     let i = at(found.id);
+    // changed by hand, or by Claude or ChatGPT: they do not write down when
+    const last = next[found.id];
+    if (i >= 0 && last?.codeTime && read.time > last.codeTime && read.time > (list2[i].updated ?? 0) && fingerprint(found) !== last.fp) found = { ...found, updated: Math.max(read.time, (list2[i].updated ?? 0) + 1) };
     if (i < 0) {
       list2.unshift(found);
       added.push(found.name);

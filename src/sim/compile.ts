@@ -113,7 +113,7 @@ interface Current {
 const SERIALS = new Set(['Serial', 'Serial1', 'Serial2', 'Serial3']);
 const WIRES = new Set(['Wire', 'Wire1']);
 /** Loop turns and calls between two pauses, in which the page can do other things. */
-const BUDGET = 3000;
+const BUDGET = 300;
 const PAUSE = `if (++rt.ops > ${BUDGET}) yield 0;`;
 const MAX_NODES = 200_000;
 /** Library objects one array may hold. */

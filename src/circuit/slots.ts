@@ -1,4 +1,4 @@
-import type { BoardComponent } from '../../engine';
+import type { BoardComponent } from '../engine';
 
 export const PITCH = 2.54;
 

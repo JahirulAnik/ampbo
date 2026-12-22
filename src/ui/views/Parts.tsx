@@ -5,7 +5,7 @@ import { EXAMPLES } from '../../circuit/examples';
 import { MISSIONS } from '../../circuit/missions';
 import { PART_CODE, PART_WIRING, wireHint } from '../../circuit/partDocs';
 import { switchBoard } from '../../circuit/switchBoard';
-import { autoColor } from '../studio/Canvas';
+import { autoColor } from '../../circuit/place';
 import { openInWorkbench } from '../../account/guest';
 import { newProject, type StudioProject } from '../../circuit/project';
 import { frame } from '../../circuit/templates';

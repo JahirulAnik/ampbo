@@ -3,8 +3,9 @@
 // and short jumpers join the strips. The circuit stays exactly the same; only where things sit changes.
 import type { Board } from '../engine';
 import { compDef } from './library';
+import { spreadParts } from './arrange';
 import { bodyBox } from './layout';
-import { BB_COLS, BB_H, BB_HOLE_BY_ID, BB_PITCH, BB_RAIL_LEN, colX, railX } from './breadboardLayout';
+import { BB_COLS, BB_H, BB_HOLES, BB_HOLE_BY_ID, BB_PITCH, BB_RAIL_LEN, BB_ROW_Y, colX, railX } from './breadboardLayout';
 import { plugs, withBreadboards } from './breadboard';
 import { refKey, WIRE_COLORS, type StudioPart, type StudioProject, type StudioWire, type TermRef } from './project';
 
@@ -101,12 +102,16 @@ export function autoBreadboard(project: StudioProject, board: Board): AutoBreadb
   const legHole = new Map<string, string>(); // "part.term" -> hole id
   for (const p of todo) {
     let done = false;
-    for (const half of ['t', 'b'] as const) {
-      const rows = half === 't' ? { row: 'e', y: -12 } : { row: 'f', y: 12 };
-      for (const rot of [p.rot, 0, 90, 180, 270] as Rot[]) {
+    // the way the part is turned now comes first, so a display stays upright
+    for (const rot of [p.rot, 0, 90, 180, 270] as Rot[]) {
+      for (const half of ['t', 'b'] as const) {
         const f = fits(p.type, rot);
         // the body goes away from the middle gap: legs at the bottom of the part on top, at its top below
         if (!f || (half === 't' ? f.legY < 0 : f.legY > 0)) continue;
+        // a body that would cover its own strips goes to the outer row, so the holes for its wires stay free
+        const covers = Math.abs(f.legY) + f.h / 2 > 1.5 * BB_PITCH;
+        const row = half === 't' ? (covers ? 'a' : 'e') : covers ? 'j' : 'f';
+        const rows = { row, y: BB_ROW_Y[row] };
         for (let col = 1; col + f.span <= BB_COLS && !done; col++) {
           const cx = colX(col) - f.x0;
           const lo = cx + f.left - 4;
@@ -122,6 +127,9 @@ export function autoBreadboard(project: StudioProject, board: Board): AutoBreadb
             legHole.set(`${p.id}.${l.id}`, hole);
             taken.add(hole);
           });
+          // the rail holes under it are out of reach
+          const [y0, y1] = [rows.y - f.legY - f.h / 2, rows.y - f.legY + f.h / 2];
+          for (const h of BB_HOLES) if (h.rail && h.x > lo && h.x < hi && h.y > y0 - 4 && h.y < y1 + 4) taken.add(h.id);
           done = true;
         }
         if (done) break;
@@ -244,7 +252,8 @@ export function autoBreadboard(project: StudioProject, board: Board): AutoBreadb
   }
 
   return {
-    project: { ...project, parts, wires, updated: Date.now() },
+    // parts beside the breadboard make room for it
+    project: spreadParts({ ...project, parts, wires, updated: Date.now() }, board),
     placed: [...moved.values()].map(name),
     beside,
     addedBoard,

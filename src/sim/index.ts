@@ -11,10 +11,12 @@ export { Runtime, type Note } from './runtime';
 
 export type SimStatus = 'running' | 'paused' | 'error' | 'done';
 
-/** Time a slice of busy work (a loop with no delay) costs on the virtual clock. */
-const BUSY_SLICE_MS = 10;
+/** Time a slice of busy work (a loop with no delay) costs on the virtual clock, at most: it never goes past the end of a step. */
+const BUSY_SLICE_MS = 1;
 /** Slices of work an interrupt function may take before it counts as never ending. */
-const IRQ_SLICES = 50;
+const IRQ_SLICES = 500;
+/** Time a busy computer may lose for a moment and still catch up. When it is always too slow, the clock runs slower instead. */
+const CATCH_UP_MS = 100;
 
 export class Simulation {
   rt: Runtime;
@@ -22,6 +24,8 @@ export class Simulation {
   error: { line: number; message: string } | null = null;
   private gen: Generator<number, void, unknown>;
   private waitUntil = 0;
+  /** Time the clock is behind the real one (the computer was busy), or before it when negative (an interrupt function that waits). */
+  private behind = 0;
 
   /** Compiles the sketch. Throws SimError (with a line number) when it cannot run. */
   constructor(src: string, board: Board, parts: PlacedPart[], wiring: Connection[]) {
@@ -71,13 +75,15 @@ export class Simulation {
   /** Runs the sketch for `ms` of virtual time, spending at most `budgetMs` of real time. */
   advance(ms: number, budgetMs = 12): void {
     if (this.status !== 'running') return;
-    this.go(ms, budgetMs);
+    const target = this.rt.now + ms + this.behind;
+    if (target > this.rt.now) this.go(target, budgetMs);
+    this.behind = Math.min(CATCH_UP_MS, target - this.rt.now);
     this.rt.pause();
   }
 
-  private go(ms: number, budgetMs: number) {
+  /** Runs until the virtual clock shows `target`. */
+  private go(target: number, budgetMs: number) {
     const rt = this.rt;
-    const target = rt.now + ms;
     const start = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     // the circuit was just worked out: which pins with an interrupt changed?
@@ -89,7 +95,7 @@ export class Simulation {
       }
       if (this.waitUntil > rt.now) {
         if (this.waitUntil > target) {
-          rt.now = target;
+          rt.now = Math.max(rt.now, target);
           rt.update();
           return;
         }
@@ -111,10 +117,10 @@ export class Simulation {
       if (r.value > 0) this.waitUntil = rt.now + r.value;
       else {
         rt.ops = 0;
-        rt.now += BUSY_SLICE_MS;
+        rt.now = Math.max(rt.now, Math.min(target, rt.now + BUSY_SLICE_MS));
         rt.update();
       }
-      if (rt.now >= target && this.waitUntil <= rt.now) return;
+      if (rt.now >= target) return;
     }
   }
 

@@ -807,6 +807,10 @@ body.studio-is-full { overflow: hidden; }
 
 /* Ask AI */
 .ask-ai-btn { background: #f1ecff; color: #5b21b6; border-color: #d8ccff; font-weight: 600; }
+.chat-switch { background: #f1ecff; border: 1px solid #d8ccff; }
+.chat-switch button { color: #5b21b6; font-weight: 600; }
+.chat-switch button:hover { background: var(--paper); }
+.dock-title { font-size: 0.9rem; }
 .modal-back { position: fixed; inset: 0; background: rgba(20, 18, 14, 0.45); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
 .modal { position: relative; background: var(--paper); border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); padding: 1.2rem 1.3rem; width: min(620px, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; }
 .modal h2 { font-size: 1.25rem; margin: 0; padding-right: 2rem; }
@@ -820,6 +824,9 @@ body.studio-is-full { overflow: hidden; }
 /* 3D bench: part name labels and the toolbar above the selected part */
 .bench-over { display: flex; flex-direction: column; align-items: center; gap: 4px; transform: translateY(-50%); user-select: none; }
 .bench-label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; color: #1d221f; background: #fffdf8ee; border: 1px solid #1d221f22; border-radius: 999px; padding: 2px 8px 2px 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
+/* a name that would cover a display which is on steps aside (not on a selected part) */
+.bench-label { transition: opacity 0.15s; }
+.bench-over:not(.sel) .bench-label.away, .bench-label.board.away { opacity: 0; }
 .bench-label i { width: 7px; height: 7px; border-radius: 50%; background: #f97316; box-shadow: 0 0 0 2px #fde4cf; }
 .bench-over.sel .bench-label { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
 .bench-over.sel .bench-label i { background: #fff; box-shadow: none; }
@@ -1003,6 +1010,13 @@ body.studio-is-full { overflow: hidden; }
 .pl-help summary { cursor: pointer; font-weight: 600; }
 .pl-help ol { margin: 0.5rem 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .pl-help > * + * { margin-top: 0.5rem; }
+.pl-link { align-self: flex-start; font-size: 1.05rem; padding: 0.7rem 1.4rem; }
+.pl-setup ol { margin: 0.4rem 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.pl-news { margin: 0; font-family: var(--mono); font-size: 0.86rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pl-wants { border: 1px solid var(--line); border-radius: 14px; margin: 0; padding: 0.5rem 0.9rem 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.pl-wants legend { font-weight: 600; font-size: 0.92rem; padding: 0 0.3rem; }
+.pl-wants label { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.55rem; font-size: 0.95rem; cursor: pointer; }
+.pl-wants code { margin-left: auto; color: var(--muted); }
 .pl-line.on { color: var(--ok); }
 .pl-line.wait { color: var(--warning); }
 .st-pc { color: var(--ok); font-weight: 600; }

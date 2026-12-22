@@ -1,9 +1,10 @@
 // Moves a Studio project to another board: parts move beside the new board, every wire to a board pin
 // is reconnected to a pin of the new board that can do the same job, and the code is updated to match.
 import type { Board, Pin } from '../engine';
-import type { StudioProject, TermRef } from './project';
+import { refKey, type StudioProject, type StudioWire, type TermRef } from './project';
+import { spreadParts } from './arrange';
 import { bodyBox } from './layout';
-import { seatOnBreadboards } from './breadboard';
+import { seatOnBreadboards, withBreadboards } from './breadboard';
 
 /** Parts that need 5 V and stay on the 5V pin on 3.3 V boards. */
 const NEEDS_5V = new Set(['hcsr04', 'pir', 'gas', 'servo', 'relaymod', 'relay', 'motor', 'buzzer', 'neopixel', 'l298n', 'reg7805', 'battery', 'max7219', 'stepper', 'acs712', 'pump', 'ams1117', 'buck', 'levelshift']);
@@ -17,7 +18,20 @@ export interface SwitchReport {
 }
 
 type Kind = 'gnd' | 'power-5v' | 'power-3v3' | 'power' | 'signal';
-type Need = 'adc' | 'pwm' | 'digital';
+type Need = 'adc' | 'pwm' | 'digital' | 'sda' | 'scl';
+
+/** The pins a plain Wire.begin() uses, where they are not the first I2C pins of the board. */
+const WIRE_PINS: Record<string, { sda: string; scl: string }> = {
+  'raspberry-pi-pico': { sda: 'GP4', scl: 'GP5' },
+  'raspberry-pi-pico-w': { sda: 'GP4', scl: 'GP5' },
+  'raspberry-pi-pico-2': { sda: 'GP4', scl: 'GP5' },
+};
+
+/** The board's pin for the I2C bus the Wire library uses. */
+export function wirePin(board: Board, line: 'sda' | 'scl'): Pin | undefined {
+  const own = WIRE_PINS[board.id]?.[line];
+  return board.pins.find((p) => (own ? p.id === own : p.functions.includes(`i2c0-${line}`))) ?? board.pins.find((p) => p.functions.some((f) => new RegExp(`^i2c\\d?-${line}$`).test(f)));
+}
 
 const kindOf = (p: Pin): Kind =>
   p.functions.includes('gnd') ? 'gnd' : p.functions.includes('power-5v') ? 'power-5v' : p.functions.includes('power-3v3') ? 'power-3v3' : p.functions.includes('power') ? 'power' : 'signal';
@@ -33,20 +47,33 @@ function namesInCode(code: string, pinCode: string): string[] {
 }
 
 /** What the project uses a pin for, from the code and the parts wired to it. */
-function needsOf(project: StudioProject, pin: Pin): Need {
+function needsOf(project: StudioProject, pin: Pin, all: StudioWire[]): Need {
+  // a display or sensor on the I2C pins (straight or through a breadboard) needs the I2C pins of the new board
+  if (pin.functions.some((f) => f.startsWith('i2c'))) {
+    const seen = new Set([refKey({ pin: pin.id })]);
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const w of all) {
+        const [a, b] = [refKey(w.a), refKey(w.b)];
+        if (seen.has(a) !== seen.has(b)) {
+          seen.add(a).add(b);
+          grew = true;
+        }
+      }
+    }
+    for (const line of ['sda', 'scl'] as const) if ([...seen].some((k) => k.endsWith(`.${line}`))) return line;
+  }
   const code = project.code;
   const names = pin.code ? namesInCode(code, pin.code) : [];
   const used = (fn: string) => names.some((n) => new RegExp(`${fn}\\s*\\(\\s*${esc(n)}\\b`).test(code));
   if (used('analogRead')) return 'adc';
   if (used('analogWrite') || used('\\.attach')) return 'pwm';
   // No code yet: a knob wiper or light sensor means analog.
-  const touches = project.wires.flatMap((w) => [w.a, w.b]);
   const partsOnPin = project.wires
     .filter((w) => ('pin' in w.a && w.a.pin === pin.id) || ('pin' in w.b && w.b.pin === pin.id))
     .map((w) => ('pin' in w.a ? w.b : w.a))
     .filter((r): r is { part: string; term: string } => 'part' in r);
   if (partsOnPin.some((r) => project.parts.find((p) => p.id === r.part)?.type === 'ldr' || (r.term === 'w' && project.parts.find((p) => p.id === r.part)?.type === 'pot'))) return 'adc';
-  void touches;
   return 'digital';
 }
 
@@ -55,6 +82,8 @@ function fit(oldPin: Pin, need: Need, cand: Pin): number {
   const ck = kindOf(cand);
   if (ck !== k) return k === 'power' && ck.startsWith('power') ? 1 : -1;
   if (k !== 'signal') return 10;
+  // the I2C bus is shared: more parts may use the same pin
+  if (need === 'sda' || need === 'scl') return cand.functions.some((f) => new RegExp(`^i2c\\d?-${need}$`).test(f)) ? 10 : -1;
   if (need === 'adc' && !cand.functions.includes('adc')) return -1;
   if (need === 'pwm' && !(cand.functions.includes('pwm') && cand.functions.includes('digital'))) return -1;
   if (need === 'digital' && !cand.functions.includes('digital')) return -1;
@@ -76,14 +105,27 @@ export function switchBoard(project: StudioProject, from: Board, to: Board): Swi
   const moved: string[] = [];
   const dropped: string[] = [];
   const pinRefs = [...new Set(project.wires.flatMap((w) => [w.a, w.b]).filter((r): r is { pin: string } => 'pin' in r).map((r) => r.pin))];
-  const need = new Map(pinRefs.map((id) => [id, oldPins.get(id) ? needsOf(project, oldPins.get(id)!) : 'digital'] as const));
+  const all = withBreadboards(project).wires;
+  const need = new Map(pinRefs.map((id) => [id, oldPins.get(id) ? needsOf(project, oldPins.get(id)!, all) : 'digital'] as const));
+
+  // Displays and sensors on the I2C bus first: they work on the board's own I2C pins only.
+  for (const id of pinRefs) {
+    const line = need.get(id);
+    if (line !== 'sda' && line !== 'scl') continue;
+    const n = wirePin(to, line);
+    if (!n) continue;
+    map.set(id, n.id);
+    used.add(n.id);
+    if (n.id !== id) moved.push(`${id} → ${n.id}`);
+  }
 
   // Same name first (GND1, 5V, D9 between Arduino boards), if that pin can do the job.
   for (const id of pinRefs) {
+    if (map.has(id)) continue;
     const o = oldPins.get(id);
     const n = to.pins.find((p) => p.id === id);
     // ...but not onto a serial or start-up pin unless the old pin was one too.
-    if (o && n && fit(o, need.get(id)!, n) >= 0 && (!n.boot || o.boot)) {
+    if (o && n && !used.has(id) && fit(o, need.get(id)!, n) >= 0 && (!n.boot || o.boot)) {
       map.set(id, id);
       if (kindOf(n) === 'signal') used.add(id);
     }
@@ -174,5 +216,6 @@ export function switchBoard(project: StudioProject, from: Board, to: Board): Swi
   const sy = Math.round(dy / 10) * 10;
   const parts = seatOnBreadboards({ ...project, parts: project.parts.map((p) => ({ ...p, x: p.x + sx, y: p.y + sy })) }).parts;
 
-  return { project: { ...project, boardId: to.id, parts, wires, code }, moved, dropped };
+  // the new board may be bigger, or have its USB port on another side
+  return { project: spreadParts({ ...project, boardId: to.id, parts, wires, code }, to), moved, dropped };
 }

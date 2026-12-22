@@ -1,6 +1,7 @@
 import { boards } from '../data';
 import type { Board } from '../engine';
-import { newProject, readProject, type ReadResult, type StudioProject } from './project';
+import { newProject, type ReadResult, type StudioProject } from './project';
+import { projectFileText, readProjectText } from './projectFile';
 // Saving projects as files on the learner's computer, and opening them again.
 // A .diodebench file is the project as JSON (the same as the older .json exports, which still open).
 
@@ -47,7 +48,7 @@ export function saveJsonToComputer(name: string, data: unknown) {
 }
 
 export function saveProjectToComputer(p: StudioProject) {
-  return saveFile(`${safeName(p.name)}.diodebench`, new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }), 'Diodebench project', '.diodebench');
+  return saveFile(`${safeName(p.name)}.diodebench`, new Blob([projectFileText(p)], { type: 'application/json' }), 'Diodebench project', '.diodebench');
 }
 
 /** Saves the code alone: a .ino sketch for the Arduino IDE, or a .py file for MicroPython boards. */
@@ -60,10 +61,10 @@ export function saveCodeToComputer(p: StudioProject, board?: Board) {
 /** Reads a project file. It gets a new id, so opening the same file twice gives two projects. */
 export async function readProjectFile(file: File): Promise<ReadResult> {
   try {
-    const data: unknown = JSON.parse(await file.text());
-    if (typeof data !== 'object' || data === null) return { problem: 'damaged' };
+    const { project, problem } = readProjectText(await file.text());
+    if (!project) return { problem: problem ?? 'damaged' };
     const now = Date.now();
-    return readProject({ ...data, id: newProject('x').id, created: now, updated: now });
+    return { project: { ...project, id: newProject('x').id, created: now, updated: now } };
   } catch {
     return { problem: 'damaged' };
   }
