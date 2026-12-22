@@ -148,7 +148,7 @@ export function describeProject(project: StudioProject, board: Board, o: Describ
 /** Text to paste into Claude or ChatGPT: a short intro, the question, then the project. */
 export function aiQuestion(project: StudioProject, board: Board, question: string, o: DescribeOptions = {}): string {
   return [
-    `I'm learning electronics with CircuitNest, a simulator for Arduino-style boards. My project is called "${project.name}".`,
+    `I'm learning electronics with Diodebench, a simulator for Arduino-style boards. My project is called "${project.name}".`,
     '',
     `My question: ${question.trim() || 'Please look at my project and tell me if anything is wrong.'}`,
     '',

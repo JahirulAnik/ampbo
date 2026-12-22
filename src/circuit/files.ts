@@ -2,9 +2,10 @@ import { boards } from '../data';
 import type { Board } from '../engine';
 import { isProject, newProject, type StudioProject } from './project';
 // Saving projects as files on the learner's computer, and opening them again.
-// A .circuitnest file is the project as JSON (the same as the older .json exports, which still open).
+// A .diodebench file is the project as JSON (the same as the older .json exports, which still open).
 
-export const PROJECT_FILE_TYPES = '.circuitnest,.json,application/json';
+// .circuitnest: files saved before the app was renamed
+export const PROJECT_FILE_TYPES = '.diodebench,.circuitnest,.json,application/json';
 
 const safeName = (name: string) => name.replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'project';
 
@@ -46,7 +47,7 @@ export function saveJsonToComputer(name: string, data: unknown) {
 }
 
 export function saveProjectToComputer(p: StudioProject) {
-  return saveFile(`${safeName(p.name)}.circuitnest`, new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }), 'CircuitNest project', '.circuitnest');
+  return saveFile(`${safeName(p.name)}.diodebench`, new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }), 'Diodebench project', '.diodebench');
 }
 
 /** Saves the code alone: a .ino sketch for the Arduino IDE, or a .py file for MicroPython boards. */

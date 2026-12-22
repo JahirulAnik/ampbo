@@ -1,9 +1,9 @@
 {
-  "name": "circuitnest",
+  "name": "diodebench",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "CircuitNest: learn electronics by building. 3D boards, a circuit simulator and an Arduino code runner in the browser.",
+  "description": "Diodebench: learn electronics by building. 3D boards, a circuit simulator and an Arduino code runner in the browser.",
   "license": "UNLICENSED",
   "scripts": {
     "dev": "vite",

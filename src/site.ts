@@ -1,11 +1,11 @@
-// Who runs this copy of CircuitNest. Fill this in before publishing the site.
+// Who runs this copy of Diodebench. Fill this in before publishing the site.
 // In Germany (and some other countries) a public website needs a legal notice ("Impressum")
 // with the name and postal address of the person responsible, and a way to contact them.
 // Leave a field empty and the About page shows that it still needs to be filled in.
 
 export const SITE = {
-  name: 'CircuitNest',
-  /** Address of the published site, e.g. https://yourname.github.io/circuitnest/ */
+  name: 'Diodebench',
+  /** Address of the published site, e.g. https://yourname.github.io/diodebench/ */
   url: '',
   owner: {
     /** Full name of the person responsible for the site. */

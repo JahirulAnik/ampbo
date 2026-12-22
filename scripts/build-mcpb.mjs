@@ -1,4 +1,4 @@
-// Builds the CircuitNest Claude Desktop Extension (release/circuitnest.mcpb): the connector, its logo and a
+// Builds the Diodebench Claude Desktop Extension (release/diodebench.mcpb): the connector, its logo and a
 // manifest with the developer's name. People install it by opening the file with Claude Desktop.
 // Run: npm run build:mcpb   (uses Anthropic's official packer, @anthropic-ai/mcpb, through npx)
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,5 +20,5 @@ cpSync('connector/dist/assets', `${dir}/server/assets`, { recursive: true });
 writeFileSync(`${dir}/server/package.json`, JSON.stringify({ type: 'module' }) + '\n');
 
 run(`npx -y @anthropic-ai/mcpb@2 validate ${dir}/manifest.json`);
-run(`npx -y @anthropic-ai/mcpb@2 pack ${dir} release/circuitnest.mcpb`);
-console.log('\nReady: release/circuitnest.mcpb (open it with Claude Desktop to install)');
+run(`npx -y @anthropic-ai/mcpb@2 pack ${dir} release/diodebench.mcpb`);
+console.log('\nReady: release/diodebench.mcpb (open it with Claude Desktop to install)');

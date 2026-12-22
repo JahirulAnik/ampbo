@@ -322,7 +322,7 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
   };
   const openFile = (file: File) => {
     void readProjectFile(file).then((p) => {
-      if (!p) return setToast('That file is not a CircuitNest project.');
+      if (!p) return setToast('That file is not a Diodebench project.');
       setList((l) => [p, ...l]);
       setToast(`Opened “${p.name}” from your computer. It is in your projects now.`);
     });
@@ -367,7 +367,7 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
             ＋ New blank project
           </button>
           <button onClick={onBrowse}>📚 Start from an example</button>
-          <label className="file-btn btn-like" title="Open a .circuitnest file saved on your computer">
+          <label className="file-btn btn-like" title="Open a .diodebench file saved on your computer">
             📂 Open from computer
             <input type="file" accept={PROJECT_FILE_TYPES} onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -474,7 +474,7 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
                 <button className="small-btn" onClick={() => void share(p)}>
                   Share link
                 </button>
-                <button className="small-btn" onClick={() => exportOne(p)} title="Save as a .circuitnest file">
+                <button className="small-btn" onClick={() => exportOne(p)} title="Save as a .diodebench file">
                   💾 Save to computer
                 </button>
                 <ConfirmButton label={`Delete ${p.name}`} confirmText={`Delete “${p.name}”?`} onConfirm={() => remove([p], `Deleted “${p.name}”.`)}>

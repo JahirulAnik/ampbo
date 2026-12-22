@@ -3,8 +3,8 @@ import { boards } from '../data';
 import { isProject, isUntouchedStarter, loadProjects, onProjectsSaved, replaceProjects, type StudioProject } from '../circuit/project';
 import { fingerprint } from './sync';
 // A project folder on the learner's PC, like "Open folder" in VS Code (Chrome and Edge only).
-// Each project gets its own folder: Name/Name.circuitnest (circuit and code) and Name/Name.ino (opens in the Arduino IDE).
-// CircuitNest saves into the folder after every change and, when the tab comes back into view, opens projects put there
+// Each project gets its own folder: Name/Name.diodebench (circuit and code) and Name/Name.ino (opens in the Arduino IDE).
+// Diodebench saves into the folder after every change and, when the tab comes back into view, opens projects put there
 // and code edited in another program. It never deletes a file the learner may need.
 
 // ---------- the parts of the File System Access API used here (a fake folder implements them in the tests) ----------
@@ -30,7 +30,7 @@ export interface DirHandleLike {
   requestPermission?(o: { mode: 'readwrite' }): Promise<PermissionState>;
 }
 
-/** What CircuitNest wrote for each project: its folder, a fingerprint of the project, and when the code file was written. */
+/** What Diodebench wrote for each project: its folder, a fingerprint of the project, and when the code file was written. */
 export interface FolderEntry {
   dir: string;
   /** The project's name when its folder was named: a new name in the app gives a new folder. */
@@ -57,7 +57,9 @@ export function sketchName(name: string): string {
 const isPython = (p: StudioProject) => boards.find((b) => b.id === p.boardId)?.language === 'python';
 /** The code file: Name.ino for the Arduino IDE, main.py for MicroPython boards. */
 export const codeFileName = (dir: string, p: StudioProject) => (isPython(p) ? 'main.py' : `${dir}.ino`);
-const projectFileName = (dir: string) => `${dir}.circuitnest`;
+const projectFileName = (dir: string) => `${dir}.diodebench`;
+/** A project file: .diodebench, or .circuitnest from before the app was renamed. */
+const isProjectFile = (name: string) => /\.(diodebench|circuitnest)$/i.test(name);
 
 function unique(base: string, taken: Set<string>): string {
   if (!taken.has(base.toLowerCase())) return base;
@@ -112,7 +114,7 @@ export async function writeFolder(root: DirHandleLike, projects: StudioProject[]
     next[p.id] = { dir, name: p.name, fp, codeTime: (await code.getFile()).lastModified };
     existing.add(dir.toLowerCase());
     written++;
-    // renamed: the old folder goes only if it holds nothing but the files CircuitNest wrote there
+    // renamed: the old folder goes only if it holds nothing but the files Diodebench wrote there
     if (entry && entry.dir !== dir) await removeIfOurs(root, entry.dir, p);
   }
   // deleted in the app: keep the files, remember not to open them again
@@ -168,7 +170,7 @@ export async function scanFolder(root: DirHandleLike, projects: StudioProject[],
     }
     if (!dir) return;
     const p = list2[i];
-    // a folder CircuitNest did not write in this browser (put there, or chosen again): it belongs to this project now,
+    // a folder Diodebench did not write in this browser (put there, or chosen again): it belongs to this project now,
     // and is written again on the next save; a folder renamed on the PC is followed
     const known = next[p.id];
     if (!known) next[p.id] = { dir: dir.name, name: p.name, fp: '', codeTime: 0 };
@@ -193,10 +195,10 @@ export async function scanFolder(root: DirHandleLike, projects: StudioProject[],
   };
 
   for (const e of await list(root)) {
-    if (e.kind === 'file' && e.name.endsWith('.circuitnest')) await consider(e, null);
+    if (e.kind === 'file' && isProjectFile(e.name)) await consider(e, null);
     if (e.kind !== 'directory') continue;
     const inner = await list(e);
-    const file = (inner.find((x) => x.kind === 'file' && x.name === projectFileName(e.name)) ?? inner.find((x) => x.kind === 'file' && x.name.endsWith('.circuitnest'))) as
+    const file = (inner.find((x) => x.kind === 'file' && x.name === projectFileName(e.name)) ?? inner.find((x) => x.kind === 'file' && isProjectFile(x.name))) as
       | FileHandleLike
       | undefined;
     if (file) await consider(file, e);
@@ -239,7 +241,7 @@ let root: DirHandleLike | null = null;
 // the chosen folder is kept in IndexedDB (the browser remembers it; localStorage cannot hold it)
 function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open('circuitnest', 1);
+    const open = indexedDB.open('diodebench', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('handles');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
@@ -324,7 +326,7 @@ export async function connectFolder(): Promise<void> {
   const pick = (window as unknown as { showDirectoryPicker: (o: object) => Promise<DirHandleLike> }).showDirectoryPicker;
   let h: DirHandleLike;
   try {
-    h = await pick({ id: 'circuitnest-projects', mode: 'readwrite', startIn: 'documents' });
+    h = await pick({ id: 'diodebench-projects', mode: 'readwrite', startIn: 'documents' });
   } catch (e) {
     if ((e as Error).name !== 'AbortError') set({ error: `That folder cannot be used: ${(e as Error).message}` });
     return;

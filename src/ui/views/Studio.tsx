@@ -698,7 +698,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   };
   const importFile = (file: File) => {
     void readProjectFile(file).then((p) => {
-      if (!p) return setToast('That file is not a CircuitNest project.');
+      if (!p) return setToast('That file is not a Diodebench project.');
       addProject(p);
       setToast(`Opened "${p.name}" from your computer.`);
     });
@@ -916,7 +916,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
               </label>
               <div className="row-gap">
                 <button className="small-btn" onClick={() => void share()}>🔗 Copy share link</button>
-                <button className="small-btn" onClick={exportFile} title="Save this project as a .circuitnest file">💾 Save to computer</button>
+                <button className="small-btn" onClick={exportFile} title="Save this project as a .diodebench file">💾 Save to computer</button>
                 <button className="small-btn" onClick={() => void saveCodeToComputer(project, board)} title="Save the code as a file for the Arduino IDE">⬇ Code file</button>
                 <label className="small-btn file-btn">
                   📂 Open from computer

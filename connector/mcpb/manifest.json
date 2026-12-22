@@ -1,10 +1,10 @@
 {
   "manifest_version": "0.3",
-  "name": "circuitnest",
-  "display_name": "CircuitNest",
+  "name": "diodebench",
+  "display_name": "Diodebench",
   "version": "1.0.0",
-  "description": "Design Arduino, ESP32 and Raspberry Pi Pico circuits with Claude, test them in the CircuitNest simulator, and open the finished project in CircuitNest.",
-  "long_description": "CircuitNest is a free place to learn electronics. With this extension Claude can build complete projects for you: it looks up the board's pins and the parts (LEDs, resistors, buttons, sensors, displays, motors and ready-made modules), wires them, writes the Arduino code, and runs the project in the CircuitNest simulator. The simulator reports what happened (which LEDs blinked, readings, serial output) and any problems, so Claude can fix the design before you see it. You get a link that opens the finished project in CircuitNest. You can also paste a CircuitNest share link to have your own project checked.\n\nTry: *Use CircuitNest to build a traffic light on an Arduino Uno.*",
+  "description": "Design Arduino, ESP32 and Raspberry Pi Pico circuits with Claude, test them in the Diodebench simulator, and open the finished project in Diodebench.",
+  "long_description": "Diodebench is a free place to learn electronics. With this extension Claude can build complete projects for you: it looks up the board's pins and the parts (LEDs, resistors, buttons, sensors, displays, motors and ready-made modules), wires them, writes the Arduino code, and runs the project in the Diodebench simulator. The simulator reports what happened (which LEDs blinked, readings, serial output) and any problems, so Claude can fix the design before you see it. You get a link that opens the finished project in Diodebench. You can also paste a Diodebench share link to have your own project checked.\n\nTry: *Use Diodebench to build a traffic light on an Arduino Uno.*",
   "author": {
     "name": "Md Jahirul Islam Anik",
     "url": "https://github.com/JahirulAnik"
@@ -39,15 +39,15 @@
         "${__dirname}/server/stdio.js"
       ],
       "env": {
-        "CIRCUITNEST_URL": "${user_config.site_url}"
+        "DIODEBENCH_URL": "${user_config.site_url}"
       }
     }
   },
   "user_config": {
     "site_url": {
       "type": "string",
-      "title": "CircuitNest address",
-      "description": "Where the project links open. Use your published CircuitNest address, or http://localhost:5173/ while CircuitNest runs on this computer (npm run dev).",
+      "title": "Diodebench address",
+      "description": "Where the project links open. Use your published Diodebench address, or http://localhost:5173/ while Diodebench runs on this computer (npm run dev).",
       "default": "http://localhost:5173/",
       "required": false
     }
@@ -55,7 +55,7 @@
   "tools": [
     {
       "name": "list_boards",
-      "description": "The boards CircuitNest can simulate, with their pins by kind."
+      "description": "The boards Diodebench can simulate, with their pins by kind."
     },
     {
       "name": "get_board",
@@ -71,7 +71,7 @@
     },
     {
       "name": "check_project",
-      "description": "Reads a CircuitNest share link, runs it and describes it."
+      "description": "Reads a Diodebench share link, runs it and describes it."
     },
     {
       "name": "list_examples",

@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
-// The PC link: the board in CircuitNest talks to the learner's real PC, like a board on a USB cable.
+// The PC link: the board in Diodebench talks to the learner's real PC, like a board on a USB cable.
 // Everything the sketch prints with Serial.print() goes to the PC; what the PC sends arrives in Serial.read().
 // Two ways to connect:
-//  - socket: a program on the PC runs a small WebSocket server (ws://localhost:8765); CircuitNest connects to it.
+//  - socket: a program on the PC runs a small WebSocket server (ws://localhost:8765); Diodebench connects to it.
 //    One message per line from the board; every message from the program arrives as bytes (UTF-8, like a real port).
 //  - serial: a COM port through Web Serial (Chrome, Edge): a USB-serial adapter or a virtual COM port pair,
 //    so programs like the Arduino IDE Serial Monitor see the board as a COM port.
@@ -236,8 +236,8 @@ function openSocket(url: string) {
     set({
       status: 'waiting',
       error: wasOpen
-        ? 'Your PC program closed the connection. CircuitNest connects again when it is back.'
-        : 'No program answers at this address yet. Start your PC program: CircuitNest keeps trying.',
+        ? 'Your PC program closed the connection. Diodebench connects again when it is back.'
+        : 'No program answers at this address yet. Start your PC program: Diodebench keeps trying.',
     });
     retryTimer = setTimeout(() => {
       retryTimer = null;

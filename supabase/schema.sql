@@ -1,4 +1,4 @@
--- CircuitNest: accounts and projects saved online.
+-- Diodebench: accounts and projects saved online.
 -- Paste all of this into Supabase → SQL Editor → New query, then press Run. Running it again is safe.
 
 -- One row per project. The whole project (board, parts, wires, code) is in "data".

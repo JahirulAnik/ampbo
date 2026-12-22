@@ -1,34 +1,34 @@
-CircuitNest
-Copyright (c) 2026 the owner of CircuitNest (named in the legal notice of the app).
+Diodebench
+Copyright (c) 2026 the owner of Diodebench (named in the legal notice of the app).
 All rights reserved.
 
-CircuitNest, including its source code, board and part data, 3D models, texts,
+Diodebench, including its source code, board and part data, 3D models, texts,
 lessons, example projects and graphics, is proprietary software. It is not open
 source.
 
-1. Using the app. Anyone may use the published CircuitNest web app free of
+1. Using the app. Anyone may use the published Diodebench web app free of
    charge, for personal, educational and classroom use.
 
-2. Your own work. Projects, circuits and code that you create in CircuitNest
+2. Your own work. Projects, circuits and code that you create in Diodebench
    belong to you. You may use the starter code and example code shown in the app
    in your own electronics projects, including commercial ones.
 
 3. Restrictions. Without prior written permission from the owner, you may not
    copy, modify, translate, redistribute, sublicense or sell the source code,
-   the data or the content of CircuitNest, publish a copy or a modified version
+   the data or the content of Diodebench, publish a copy or a modified version
    of the app, or use them to build a competing product.
 
-4. Third-party components. CircuitNest uses open-source libraries and other
+4. Third-party components. Diodebench uses open-source libraries and other
    third-party material. They remain under their own licences, which are listed
    in public/third-party-licenses.txt (shipped with the app as
    third-party-licenses.txt) and on the app's About page. Nothing in this
    licence limits the rights those licences give you.
 
-5. No warranty. CircuitNest is provided "as is", without warranty of any kind.
+5. No warranty. Diodebench is provided "as is", without warranty of any kind.
    Its simulator and wiring checks are learning tools; always check a circuit
    against the datasheets before connecting real power. To the extent permitted
    by law, the owner is not liable for any damage arising from its use.
 
 Arduino(R) is a trademark of Arduino S.r.l. Raspberry Pi is a trademark of
-Raspberry Pi Ltd. CircuitNest is not affiliated with or endorsed by them or by
+Raspberry Pi Ltd. Diodebench is not affiliated with or endorsed by them or by
 any other board maker named in the app.

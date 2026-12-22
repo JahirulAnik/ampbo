@@ -45,7 +45,7 @@ export function AccountPage() {
 
   const download = () => {
     const today = new Date().toISOString().slice(0, 10);
-    void saveJsonToComputer(`circuitnest-data-${today}.json`, {
+    void saveJsonToComputer(`diodebench-data-${today}.json`, {
       app: SITE.name,
       exported: new Date().toISOString(),
       account: loggedIn ? { email: a.email ?? null, name: a.name ?? null, username: a.username ?? null, loginWith: a.provider ?? null } : null,

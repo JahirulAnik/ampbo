@@ -1,8 +1,8 @@
-# CircuitNest
+# Diodebench
 
 A free web app for learning electronics: explore real boards in 3D, build circuits, write Arduino code and run it on a virtual board.
 
-> **Private project.** CircuitNest is proprietary: © 2026 its owner, all rights reserved. It is free to *use*, but the code, data and content may not be copied or republished. See [LICENSE](LICENSE).
+> **Private project.** Diodebench is proprietary: © 2026 its owner, all rights reserved. It is free to *use*, but the code, data and content may not be copied or republished. See [LICENSE](LICENSE).
 
 The site has a start page and six sections, plus a search box in the top bar (Ctrl+K) that finds parts, boards, projects, missions and lessons from everyday words ("light", "distance", "screen") and forgives typos:
 
@@ -50,8 +50,8 @@ All paths are relative and pages use `#/` addresses, so the site works at any ad
 
 ## AI help
 
-* **Ask AI** (Workbench toolbar): writes a full description of the project and the user's question, copies it, and opens Claude or ChatGPT. The user pastes it, so it runs on their own account; nothing is sent from CircuitNest.
-* **Claude connector** (`connector/`): lets people build and test CircuitNest projects from inside Claude with their own Claude account. Setup: [connector/README.md](connector/README.md). Going public (Vercel + Claude’s Connectors Directory): [connector/DIRECTORY.md](connector/DIRECTORY.md).
+* **Ask AI** (Workbench toolbar): writes a full description of the project and the user's question, copies it, and opens Claude or ChatGPT. The user pastes it, so it runs on their own account; nothing is sent from Diodebench.
+* **Claude connector** (`connector/`): lets people build and test Diodebench projects from inside Claude with their own Claude account. Setup: [connector/README.md](connector/README.md). Going public (Vercel + Claude’s Connectors Directory): [connector/DIRECTORY.md](connector/DIRECTORY.md).
 
 ## How it fits together
 
@@ -79,7 +79,7 @@ assets/boards/*.svg ─┘            │
 
 ## License
 
-Proprietary: © 2026 the owner of CircuitNest, all rights reserved. Free to use as a web app; no permission to copy, modify or republish the code, data or content. See [LICENSE](LICENSE).
+Proprietary: © 2026 the owner of Diodebench, all rights reserved. Free to use as a web app; no permission to copy, modify or republish the code, data or content. See [LICENSE](LICENSE).
 
 The app ships with open-source libraries under their own licences (MIT, Apache-2.0, BSD, ISC). `npm run licenses` (part of `npm run build`) writes their notices to `public/third-party-licenses.txt`, which is published with the app and linked from the About page.
 

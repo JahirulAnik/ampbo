@@ -82,14 +82,14 @@ describe('A project folder on the PC', () => {
   });
 
   it('saves each project in its own sketch folder, and only again when it changed', async () => {
-    const root = new FakeDir('CircuitNest');
+    const root = new FakeDir('Diodebench');
     const a = proj('a', 'Blinking LED');
     const b = proj('b', 'Weather station', { boardId: 'raspberry-pi-4' });
     let r = await writeFolder(root, [a, b], {});
     expect(r.written).toBe(2);
-    expect(root.tree()).toEqual(['Blinking_LED/Blinking_LED.circuitnest', 'Blinking_LED/Blinking_LED.ino', 'Weather_station/Weather_station.circuitnest', 'Weather_station/main.py']);
+    expect(root.tree()).toEqual(['Blinking_LED/Blinking_LED.diodebench', 'Blinking_LED/Blinking_LED.ino', 'Weather_station/Weather_station.diodebench', 'Weather_station/main.py']);
     expect(root.at('Blinking_LED/Blinking_LED.ino')!.data).toBe(a.code);
-    expect(JSON.parse(root.at('Blinking_LED/Blinking_LED.circuitnest')!.data).id).toBe('a');
+    expect(JSON.parse(root.at('Blinking_LED/Blinking_LED.diodebench')!.data).id).toBe('a');
     r = await writeFolder(root, [a, b], r.index);
     expect(r.written).toBe(0);
     r = await writeFolder(root, [{ ...a, code: 'changed', updated: 20 }, b], r.index);
@@ -98,7 +98,7 @@ describe('A project folder on the PC', () => {
   });
 
   it('never writes into a folder that belongs to something else', async () => {
-    const root = new FakeDir('CircuitNest');
+    const root = new FakeDir('Diodebench');
     const theirs = await root.getDirectoryHandle('Blink', { create: true });
     await (await theirs.getFileHandle('Blink.ino', { create: true }).then((h) => h.createWritable())).write('');
     root.at('Blink/Blink.ino')!.data = 'my own sketch';
@@ -108,17 +108,17 @@ describe('A project folder on the PC', () => {
   });
 
   it('a project renamed in the app moves to a new folder; the old one goes only if it holds nothing else', async () => {
-    const root = new FakeDir('CircuitNest');
+    const root = new FakeDir('Diodebench');
     let r = await writeFolder(root, [proj('a', 'Blink'), proj('b', 'Fan')], {});
     root.at('Fan/Fan.ino'); // the learner adds a note to the Fan folder
     (await root.getDirectoryHandle('Fan')).entries.set('notes.txt', new FakeFile('notes.txt', 'wiring notes'));
     r = await writeFolder(root, [proj('a', 'Blink fast', { updated: 20 }), proj('b', 'Cooling fan', { updated: 20 })], r.index);
     expect(root.tree()).toEqual([
-      'Blink_fast/Blink_fast.circuitnest',
+      'Blink_fast/Blink_fast.diodebench',
       'Blink_fast/Blink_fast.ino',
-      'Cooling_fan/Cooling_fan.circuitnest',
+      'Cooling_fan/Cooling_fan.diodebench',
       'Cooling_fan/Cooling_fan.ino',
-      'Fan/Fan.circuitnest',
+      'Fan/Fan.diodebench',
       'Fan/Fan.ino',
       'Fan/notes.txt',
     ]);
@@ -126,7 +126,7 @@ describe('A project folder on the PC', () => {
   });
 
   it('a deleted project keeps its files and is not opened again', async () => {
-    const root = new FakeDir('CircuitNest');
+    const root = new FakeDir('Diodebench');
     let r = await writeFolder(root, [proj('a', 'Blink'), proj('b', 'Fan')], {});
     r = await writeFolder(root, [proj('b', 'Fan')], r.index);
     expect(root.at('Blink/Blink.ino')).toBeDefined();
@@ -136,21 +136,23 @@ describe('A project folder on the PC', () => {
     expect(s.projects.map((p) => p.id)).toEqual(['b']);
   });
 
-  it('opens projects put into the folder, also a loose .circuitnest file', async () => {
-    const root = new FakeDir('CircuitNest');
+  it('opens projects put into the folder, also a loose .diodebench file', async () => {
+    const root = new FakeDir('Diodebench');
     const other = new FakeDir('From USB');
     await writeFolder(other, [proj('x', 'Traffic light')], {});
     root.entries.set('Traffic_light', other.entries.get('Traffic_light')!);
-    root.entries.set('robot.circuitnest', new FakeFile('robot.circuitnest', JSON.stringify(proj('y', 'Robot')), ++clock));
-    root.entries.set('junk.circuitnest', new FakeFile('junk.circuitnest', 'not json', ++clock));
+    root.entries.set('robot.diodebench', new FakeFile('robot.diodebench', JSON.stringify(proj('y', 'Robot')), ++clock));
+    root.entries.set('junk.diodebench', new FakeFile('junk.diodebench', 'not json', ++clock));
+    // saved before the app was renamed
+    root.entries.set('old.circuitnest', new FakeFile('old.circuitnest', JSON.stringify(proj('z', 'Old project')), ++clock));
     const s = await scanFolder(root, [proj('a', 'Blink')], {});
-    expect(s.added.sort()).toEqual(['Robot', 'Traffic light']);
-    expect(s.projects.map((p) => p.id).sort()).toEqual(['a', 'x', 'y']);
+    expect(s.added.sort()).toEqual(['Old project', 'Robot', 'Traffic light']);
+    expect(s.projects.map((p) => p.id).sort()).toEqual(['a', 'x', 'y', 'z']);
     expect(s.index.x.dir).toBe('Traffic_light');
   });
 
   it('takes code edited in the Arduino IDE', async () => {
-    const root = new FakeDir('CircuitNest');
+    const root = new FakeDir('Diodebench');
     const a = proj('a', 'Blink');
     const r = await writeFolder(root, [a], {});
     let s = await scanFolder(root, [a], r.index);
@@ -167,7 +169,7 @@ describe('A project folder on the PC', () => {
   });
 
   it('choosing a folder again does not replace newer work in the app with older files', async () => {
-    const root = new FakeDir('CircuitNest');
+    const root = new FakeDir('Diodebench');
     const a = proj('a', 'Blink', { updated: 10 });
     await writeFolder(root, [a], {});
     const newer = { ...a, code: 'newer in the app', updated: clock + 100 };
@@ -176,18 +178,18 @@ describe('A project folder on the PC', () => {
     const w = await writeFolder(root, s.projects, s.index);
     expect(w.written).toBe(1);
     expect(root.at('Blink/Blink.ino')!.data).toBe('newer in the app');
-    expect(root.tree()).toEqual(['Blink/Blink.circuitnest', 'Blink/Blink.ino']);
+    expect(root.tree()).toEqual(['Blink/Blink.diodebench', 'Blink/Blink.ino']);
   });
 
   it('untouched starter projects are not written', async () => {
-    const root = new FakeDir('CircuitNest');
+    const root = new FakeDir('Diodebench');
     const r = await writeFolder(root, [proj('s', 'Blinking LED', { starter: true, created: 5, updated: 5 })], {});
     expect(r.written).toBe(0);
     expect(root.tree()).toEqual([]);
   });
 
   it('index entries survive as plain data', async () => {
-    const root = new FakeDir('CircuitNest');
+    const root = new FakeDir('Diodebench');
     const r = await writeFolder(root, [proj('a', 'Blink')], {});
     const copy = JSON.parse(JSON.stringify(r.index)) as FolderIndex;
     expect((await writeFolder(root, [proj('a', 'Blink')], copy)).written).toBe(0);

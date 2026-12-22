@@ -44,7 +44,7 @@ export function GuideDialog({ open, onClose }: { open: boolean; onClose: () => v
     <dialog ref={ref} className="guide" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-labelledby="guide-title">
       <div className="guide-body">
         <div className="row-between">
-          <h2 id="guide-title">How to use CircuitNest</h2>
+          <h2 id="guide-title">How to use Diodebench</h2>
           <button className="icon" onClick={onClose} aria-label="Close">✕</button>
         </div>
         <ol className="guide-steps">

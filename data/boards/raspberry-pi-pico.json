@@ -707,7 +707,7 @@
     }
   ],
   "model3d": {
-    "note": "The board shape, USB port, button and chip positions come from Raspberry Pi's official STEP model; colours and labels are added by CircuitNest.",
+    "note": "The board shape, USB port, button and chip positions come from Raspberry Pi's official STEP model; colours and labels are added by Diodebench.",
     "pcb": {
       "width": 51,
       "depth": 21,

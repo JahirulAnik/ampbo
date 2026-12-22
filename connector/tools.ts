@@ -1,5 +1,5 @@
-// The CircuitNest connector for Claude: tools that let Claude look up boards and parts, design a circuit with
-// code, test it in the CircuitNest simulator, and hand the user a link that opens the project in CircuitNest.
+// The Diodebench connector for Claude: tools that let Claude look up boards and parts, design a circuit with
+// code, test it in the Diodebench simulator, and hand the user a link that opens the project in Diodebench.
 // Everything is worked out from the request alone: nothing is stored, and no user data is kept.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import * as z from 'zod/v4';
@@ -13,20 +13,20 @@ import { autoBreadboard } from '../src/circuit/autoBreadboard';
 import { describeProject } from '../src/circuit/describe';
 import { BLACK, RED, SIG, frame, make } from '../src/circuit/templates';
 import { EXAMPLES } from '../src/circuit/examples';
-// the CircuitNest logo, built into the connector so every Claude app can show it
+// the Diodebench logo, built into the connector so every Claude app can show it
 import { LOGO_PNG } from './logo';
 import { LIBRARY_NAMES } from '../src/sim/compile';
 
 export const ICONS = [{ src: LOGO_PNG, mimeType: 'image/png', sizes: ['128x128'] }];
 
-export const INSTRUCTIONS = `CircuitNest is a free learning app where people build Arduino-style circuits and run their code in a simulator.
-Use these tools to design a working project for the user and give them a link that opens it in CircuitNest.
+export const INSTRUCTIONS = `Diodebench is a free learning app where people build Arduino-style circuits and run their code in a simulator.
+Use these tools to design a working project for the user and give them a link that opens it in Diodebench.
 How to work:
 1. Pick a board with list_boards (default: arduino-uno-r3) and read its pins with get_board. Use the pin ids for wires and the pin's "in code" name in the sketch.
 2. Pick parts with list_parts. For beginners prefer the "Easy modules" (they have their resistor built in). A bare LED always needs a resistor (220–470 Ω). On 3.3 V boards, power sensors from 3V3 unless they need 5 V.
 3. Call build_project with the parts, the wires and the full Arduino code. The simulator runs these libraries: ${LIBRARY_NAMES}. It tests the project in the simulator and reports problems: fix them and call it again until it reports none.
 4. Always give the user the link from build_project and tell them to open it, then press ▶ Run.
-If the user shares a CircuitNest link, call check_project to see their project and what the simulator says about it.`;
+If the user shares a Diodebench link, call check_project to see their project and what the simulator says about it.`;
 
 const site = (base: string) => (base.endsWith('/') ? base : `${base}/`);
 const linkFor = async (base: string, p: StudioProject) => `${site(base)}#/workbench/${await encodeProject(p)}`;
@@ -105,7 +105,7 @@ function simulate(project: StudioProject, board: Board, seconds = 3) {
 function report(title: string, link: string, s: ReturnType<typeof simulate>, seconds: number): string {
   return [
     title,
-    `Open in CircuitNest: ${link}`,
+    `Open in Diodebench: ${link}`,
     '',
     s.error
       ? `The code does not compile${s.error.line ? ` (line ${s.error.line})` : ''}: ${s.error.message}`
@@ -121,14 +121,14 @@ function report(title: string, link: string, s: ReturnType<typeof simulate>, sec
 }
 
 export function createServer(baseUrl: string): McpServer {
-  const server = new McpServer({ name: 'circuitnest', title: 'CircuitNest', version: '1.0.0', icons: ICONS, websiteUrl: site(baseUrl) }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'diodebench', title: 'Diodebench', version: '1.0.0', icons: ICONS, websiteUrl: site(baseUrl) }, { instructions: INSTRUCTIONS });
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
   server.registerTool(
     'list_boards',
     {
       title: 'List boards',
-      description: 'The boards CircuitNest can simulate (Arduino, ESP32, Raspberry Pi Pico, STM32...), with their logic voltage and pins by kind.',
+      description: 'The boards Diodebench can simulate (Arduino, ESP32, Raspberry Pi Pico, STM32...), with their logic voltage and pins by kind.',
       inputSchema: {},
       annotations: readOnly,
     },
@@ -186,7 +186,7 @@ export function createServer(baseUrl: string): McpServer {
     {
       title: 'Build and test a project',
       description:
-        'Builds a CircuitNest project from parts, wires and Arduino code, tests it in the simulator, and returns a link that opens it in CircuitNest plus what the simulator saw. Fix any problems it reports and call it again.',
+        'Builds a Diodebench project from parts, wires and Arduino code, tests it in the simulator, and returns a link that opens it in Diodebench plus what the simulator saw. Fix any problems it reports and call it again.',
       inputSchema: {
         name: z.string().describe('Project name, for example "Night light"'),
         board_id: z.string().default('arduino-uno-r3').describe('Board id from list_boards'),
@@ -274,10 +274,10 @@ export function createServer(baseUrl: string): McpServer {
   server.registerTool(
     'check_project',
     {
-      title: 'Check a CircuitNest project',
-      description: "Opens a CircuitNest share link (the user gets it from the project menu: Copy share link), runs it in the simulator and describes it: parts, connections, code, readings and problems.",
+      title: 'Check a Diodebench project',
+      description: "Opens a Diodebench share link (the user gets it from the project menu: Copy share link), runs it in the simulator and describes it: parts, connections, code, readings and problems.",
       inputSchema: {
-        link: z.string().max(40000).describe('A CircuitNest share link, or the code after #/workbench/'),
+        link: z.string().max(40000).describe('A Diodebench share link, or the code after #/workbench/'),
         seconds: z.number().min(1).max(10).default(3),
       },
       annotations: readOnly,
@@ -285,7 +285,7 @@ export function createServer(baseUrl: string): McpServer {
     async ({ link, seconds }) => {
       const code = link.includes('#/workbench/') ? link.slice(link.indexOf('#/workbench/') + '#/workbench/'.length) : link.trim();
       const project = await decodeProject(code.split(/[?\s]/)[0]);
-      if (!project) return fail('That does not look like a CircuitNest share link. In CircuitNest, open the project menu (☰ next to the project name) and choose Copy share link.');
+      if (!project) return fail('That does not look like a Diodebench share link. In Diodebench, open the project menu (☰ next to the project name) and choose Copy share link.');
       const board = boards.find((b) => b.id === project.boardId);
       if (!board) return fail(`The project uses a board this connector does not know (${project.boardId}).`);
       const s = simulate(project, board, seconds);
@@ -297,7 +297,7 @@ export function createServer(baseUrl: string): McpServer {
     'list_examples',
     {
       title: 'List example projects',
-      description: 'Ready-made CircuitNest example projects (blinking LED, traffic light, night light...) with a link to open each one.',
+      description: 'Ready-made Diodebench example projects (blinking LED, traffic light, night light...) with a link to open each one.',
       inputSchema: { board_id: z.string().default('arduino-uno-r3').describe('Board to build them on') },
       annotations: readOnly,
     },

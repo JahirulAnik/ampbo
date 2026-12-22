@@ -125,7 +125,7 @@ export function loadProjects(): StudioProject[] {
 }
 
 /** Sent on window when projects were replaced from elsewhere (the account), so open pages reload them. */
-export const PROJECTS_CHANGED = 'circuitnest:projects-changed';
+export const PROJECTS_CHANGED = 'diodebench:projects-changed';
 const saveListeners = new Set<() => void>();
 
 /** Calls fn after every save of the project list (the account uses it to save online). Returns a function that stops it. */

@@ -178,7 +178,7 @@ export function AccountDialog() {
       <dialog ref={ref} className="guide account" onClose={closeAccount} onClick={(e) => e.target === ref.current && closeAccount()} aria-labelledby="account-title">
         <div className="guide-body">
           <div className="row-between">
-            <h2 id="account-title">Log in to CircuitNest</h2>
+            <h2 id="account-title">Log in to Diodebench</h2>
             <button className="icon" onClick={closeAccount} aria-label="Close">
               ✕
             </button>

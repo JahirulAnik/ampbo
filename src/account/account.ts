@@ -7,7 +7,13 @@ import type { Client } from './client';
 // The account: logging in (email link or GitHub) and keeping the projects of this browser and the account in step.
 // The browser stays the working copy, so everything works offline and without an account; the account gets each change a moment later.
 
-const AUTH_KEY = 'circuitnest-auth';
+const AUTH_KEY = 'diodebench-auth';
+// The app was called CircuitNest before: people logged in then stay logged in.
+const OLD_AUTH_KEY = 'circuitnest-auth';
+if (typeof localStorage !== 'undefined' && !localStorage.getItem(AUTH_KEY) && localStorage.getItem(OLD_AUTH_KEY)) {
+  localStorage.setItem(AUTH_KEY, localStorage.getItem(OLD_AUTH_KEY)!);
+  localStorage.removeItem(OLD_AUTH_KEY);
+}
 const BASE_KEY = 'board-explorer:sync-base';
 const RETURN_KEY = 'board-explorer:login-return';
 /** A project bigger than this is not saved online (the database allows 500 kB). */

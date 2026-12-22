@@ -1,4 +1,4 @@
-# CircuitNest PC link: a program on your PC that talks to your board in CircuitNest,
+# Diodebench PC link: a program on your PC that talks to your board in Diodebench,
 # just like a program talks to a real board on a USB cable.
 #
 #   Board -> PC: everything the sketch prints with Serial.print() / Serial.println()
@@ -6,8 +6,8 @@
 #
 # How to use it:
 #   1. Install Python 3 (python.org), then in a terminal:   pip install websockets
-#   2. Start this program:                                   python circuitnest_pc_link.py
-#   3. In CircuitNest press "PC link", then Connect, then Run.
+#   2. Start this program:                                   python diodebench_pc_link.py
+#   3. In Diodebench press "PC link", then Connect, then Run.
 #
 # This file is your connector: change on_line() and the loop in talk_to_board() for your own project.
 
@@ -16,7 +16,7 @@ import asyncio
 import websockets  # pip install websockets
 
 ADDRESS = "localhost"
-PORT = 8765  # CircuitNest connects to ws://localhost:8765
+PORT = 8765  # Diodebench connects to ws://localhost:8765
 
 
 def on_line(line: str) -> None:
@@ -34,7 +34,7 @@ async def talk_to_board(send) -> None:
 
 
 async def board(ws) -> None:
-    print("CircuitNest board connected")
+    print("Diodebench board connected")
 
     async def listen() -> None:
         try:
@@ -50,12 +50,12 @@ async def board(ws) -> None:
         pass
     finally:
         listener.cancel()
-        print("CircuitNest board disconnected")
+        print("Diodebench board disconnected")
 
 
 async def main() -> None:
     async with websockets.serve(board, ADDRESS, PORT):
-        print(f"Waiting for CircuitNest on ws://{ADDRESS}:{PORT} ... (Ctrl+C stops)")
+        print(f"Waiting for Diodebench on ws://{ADDRESS}:{PORT} ... (Ctrl+C stops)")
         await asyncio.Future()  # run until stopped
 
 
