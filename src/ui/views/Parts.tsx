@@ -154,7 +154,7 @@ function PartDetail({ type, boardId, onBack, openWorkbench }: { type: string; bo
           )}
           {d.props.some((p) => p.live) && (
             <p className="muted small">
-              In the simulator you can change {d.props.filter((p) => p.live).map((p) => p.label.toLowerCase()).join(' and ')} while it runs: click the part and use the Part panel.
+              In the simulator you can change {d.props.filter((p) => p.live).map((p) => p.label.toLowerCase()).join(' and ')} while it runs: click the part to open its settings.
             </p>
           )}
         </section>

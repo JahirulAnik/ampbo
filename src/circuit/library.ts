@@ -79,7 +79,7 @@ const BASE_PARTS: CompDef[] = [
   {
     type: 'btnmod', keywords: 'button push press click input switch', name: 'Button module', category: 'Easy modules', prefix: 'BTN', w: 44, h: 40,
     description: 'A push button with its resistor built in. Press it and OUT goes HIGH; let go and it goes LOW. Read it with digitalRead().',
-    tip: 'Switch to 👆 Use mode (or press ▶ Run) and hold the button on the canvas.',
+    tip: 'Press ▶ Run, then click and hold the button to press it.',
     terminals: [{ id: 'vcc', label: 'VCC (+)', x: -12, y: 30 }, { id: 'out', label: 'OUT', x: 0, y: 30 }, { id: 'gnd', label: 'GND', x: 12, y: 30 }],
     props: [],
   },
@@ -177,7 +177,7 @@ const BASE_PARTS: CompDef[] = [
   {
     type: 'switch', keywords: 'switch slide toggle on off', name: 'Slide switch', category: 'Switches & inputs', prefix: 'S', w: 50, h: 30,
     description: 'Connects the middle leg (COM) to one side or the other, and stays there. Good for on/off.',
-    tip: 'Click it to flip it.',
+    tip: 'Click it while the circuit runs to flip it.',
     terminals: [{ id: 'a', label: 'Side A', x: -24, y: 25 }, { id: 'com', label: 'Middle (COM)', x: 0, y: 25 }, { id: 'b', label: 'Side B', x: 24, y: 25 }],
     props: [{ key: 'pos', label: 'Position', kind: 'choice', value: 'a', choices: [{ value: 'a', label: 'COM to A' }, { value: 'b', label: 'COM to B' }], live: true }],
   },

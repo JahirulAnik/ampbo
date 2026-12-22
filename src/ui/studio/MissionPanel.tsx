@@ -125,7 +125,7 @@ export function MissionPanel(p: Props) {
           <span className="ms-dot">{p.codeOk ? '✓' : 3}</span>
           <div>
             <strong>Read the code</strong>
-            <span className="muted small">The starter code is in the Code tab. Read its comments; you can change it any time.</span>
+            <span className="muted small">The starter code is on the 💻 Code page. Read its comments; you can change it any time.</span>
             <button className="link small" onClick={p.onResetCode}>
               Reset to the starter code
             </button>

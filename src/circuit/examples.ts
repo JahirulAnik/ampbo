@@ -282,7 +282,7 @@ void loop() {
     minutes: 3,
     summary: 'A battery, a switch, a resistor and an LED: a complete circuit without any board.',
     learn: ['What a closed circuit is', 'Why an LED needs a resistor', "Ohm's law"],
-    how: ['Current flows from the battery\'s +, through the switch, the resistor and the LED, back to −.', 'Flip the switch (👆 Use mode) to open or close the loop.', '9 V − 2 V for the LED = 7 V across 470 Ω ≈ 15 mA: just right.'],
+    how: ['Current flows from the battery\'s +, through the switch, the resistor and the LED, back to −.', 'Press ▶ Run, then click the switch to open or close the loop.', '9 V − 2 V for the LED = 7 V across 470 Ω ≈ 15 mA: just right.'],
     ideas: ['Try a smaller resistor and watch the current (and the LED!)', 'Add a second LED in series'],
     build: fromTemplate('battery'),
   },
@@ -318,7 +318,7 @@ void loop() {
       return make(
         b,
         'Parking sensor',
-        'Move the sensor\'s distance slider in the Part panel.',
+        'Click the sensor and move its distance slider.',
         [part('LED1', 'ledmod', x0, y0, { color: 'red' }), part('BUZ1', 'buzzmod', x0 + 100, y0), s.part],
         [wire(P(led.id), T('LED1', 'sig'), SIG[0]), wire(T('LED1', 'gnd'), P(gnd(b)), BLACK), wire(P(rail5(b)), T('BUZ1', 'vcc'), RED), wire(P(buz.id), T('BUZ1', 'sig'), SIG[3]), wire(T('BUZ1', 'gnd'), P(gnd(b)), BLACK), ...s.wires],
         `// Parking sensor: the closer it gets, the faster it beeps.

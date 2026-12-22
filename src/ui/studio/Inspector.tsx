@@ -142,7 +142,7 @@ export function Inspector(p: Props) {
         <li><strong>Wire:</strong> click a terminal (a small dot), then the dot it connects to. Board pins work the same.</li>
         <li><strong>Move:</strong> drag a part. <strong>R</strong> rotates the selected part, <strong>Delete</strong> removes it.</li>
         <li><strong>Run:</strong> press ▶ Run. Current flows along the wires, and hovering any dot shows its voltage.</li>
-        <li><strong>Use:</strong> switch to 👆 Use mode to press buttons and flip switches.</li>
+        <li><strong>Use:</strong> while it runs, click buttons and switches to use them.</li>
       </ol>
       <p className="muted small">Select a part to change its value and see its live readings.</p>
     </div>

@@ -49,7 +49,7 @@ export const MORE_PARTS: CompDef[] = [
   {
     type: 'touch', name: 'Touch sensor (TTP223)', category: 'Switches & inputs', prefix: 'TOUCH', w: 40, h: 40,
     description: 'A button with no moving parts: touch the pad and OUT goes HIGH.',
-    tip: 'Click and hold it on the canvas (👆 Use mode) to touch it.',
+    tip: 'Click and hold it while the circuit runs to touch it.',
     keywords: 'touch capacitive button pad finger ttp223',
     terminals: [{ id: 'vcc', label: 'VCC', x: -12, y: 30 }, { id: 'out', label: 'OUT', x: 0, y: 30 }, { id: 'gnd', label: 'GND', x: 12, y: 30 }],
     props: [],

@@ -173,7 +173,7 @@ void loop() {
     minutes: 5,
     summary: 'Read a knob with analogRead() and dim an LED with analogWrite().',
     needs: ['knobmod', 'ledmod'],
-    goal: 'Run it, then click the knob and move its slider in the Part panel: the LED should get brighter and dimmer.',
+    goal: 'Run it, then click the knob and move its slider: the LED should get brighter and dimmer.',
     learn: [
       'analogRead() turns a voltage into a number (0 to 1023 on most boards).',
       'analogWrite() on a PWM pin (marked ~) switches it on and off very fast: the LED looks dimmer or brighter.',
@@ -293,7 +293,7 @@ void loop() {
     minutes: 6,
     summary: 'Use an ultrasonic sensor to measure how far away something is, like a bat.',
     needs: ['hcsr04'],
-    goal: 'The Serial Monitor (Code tab) shows the distance. Click the sensor and move its distance slider.',
+    goal: 'The Serial Monitor (💻 Code page) shows the distance. Click the sensor and move its distance slider.',
     learn: [
       'The HC-SR04 sends a click of sound when TRIG gets a 10 µs pulse, then holds ECHO HIGH until the echo comes back.',
       'pulseIn(ECHO, HIGH) measures that time in microseconds. Sound needs 58 µs per centimetre there and back.',

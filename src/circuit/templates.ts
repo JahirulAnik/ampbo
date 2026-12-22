@@ -76,7 +76,7 @@ export const TEMPLATES: Template[] = [
       return make(
         b,
         'Button and LED',
-        'Hold the button (switch to 👆 Use mode, or just press ▶ Run) and the LED lights up. The pin uses its built-in pull-up resistor: it reads HIGH until the button connects it to GND, so pressed reads LOW.',
+        'Press ▶ Run, then hold the button: the LED lights up. The pin uses its built-in pull-up resistor: it reads HIGH until the button connects it to GND, so pressed reads LOW.',
         [part('SW1', 'button', x0, y0 + 130), part('R1', 'resistor', x0, y0, { ohms: ledOhms(b) }), part('LED1', 'led', x0 + 110, y0 - 20, { color: 'green' })],
         [
           wire(P(ledPin.id), T('R1', 'a'), SIG[0]),
@@ -167,7 +167,7 @@ void loop() {
       return make(
         b,
         'Night light',
-        'Move the light slider of the LDR in the Part panel: in the dark its resistance rises, the voltage on the analog pin drops, and the code makes the LED brighter.',
+        'Press ▶ Run, then click the LDR and move its light slider: in the dark its resistance rises, the voltage on the analog pin drops, and the code makes the LED brighter.',
         [part('LDR1', 'ldr', x0, y0), part('R1', 'resistor', x0 + 20, y0 + 110, { ohms: 10000 }, 90), part('R2', 'resistor', x0 + 160, y0 + 40, { ohms: ledOhms(b) }), part('LED1', 'led', x0 + 260, y0 + 20, { color: 'yellow' })],
         [
           wire(P(railLogic(b)), T('LDR1', 'a'), RED),
