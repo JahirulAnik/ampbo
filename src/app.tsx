@@ -14,6 +14,8 @@ import { BoardGuide } from './ui/BoardGuide';
 import { useRoute, type View } from './ui/router';
 import { AccountButton, AccountDialog } from './ui/Account';
 import { startAccount } from './account/account';
+import { getItem, setItem, useStorageProblem } from './storage';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { startFolder } from './account/folder';
 import type { PinStatus, Selection } from './ui/selection';
 
@@ -38,7 +40,7 @@ const GUIDE_KEY = 'board-explorer:guide-hidden';
 function load(): { boardId: string; parts: PlacedPart[]; wiring: Connection[] } {
   const fallback = { boardId: boards.find((b) => b.id === 'arduino-uno-r3')?.id ?? boards[0].id, parts: [], wiring: [] };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = getItem(STORAGE_KEY);
     if (!raw) return fallback;
     const s: Saved = JSON.parse(raw);
     if (!boards.some((b) => b.id === s.boardId)) return fallback;
@@ -98,15 +100,16 @@ export function App() {
   const [selection, setSelection] = useState<Selection>(null);
   const hoverPart: string | null = null;
   const [lessonPins, setLessonPins] = useState<string[]>([]);
-  const [strip, setStrip] = useState(() => localStorage.getItem(GUIDE_KEY) !== '1');
+  const [strip, setStrip] = useState(() => getItem(GUIDE_KEY) !== '1');
   const [guideOpen, setGuideOpen] = useState(false);
+  const storageProblem = useStorageProblem();
 
   const board = boards.find((b) => b.id === boardId)!;
   const findings = useMemo(() => check(board, parts, wiring), [board, parts, wiring]);
 
   useEffect(() => {
     const s: Saved = { boardId, parts: parts.map((p) => ({ uid: p.uid, partId: p.def.id, props: p.props })), wiring };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    setItem(STORAGE_KEY, JSON.stringify(s));
   }, [boardId, parts, wiring]);
 
   // Logged in before, or coming back from a login link: load the account.
@@ -170,7 +173,7 @@ export function App() {
 
   const hideStrip = () => {
     setStrip(false);
-    localStorage.setItem(GUIDE_KEY, '1');
+    setItem(GUIDE_KEY, '1');
   };
 
   const boardPane = (compact: boolean, hideNames = false) => (
@@ -185,11 +188,11 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <a className="brand" href="#/home">
+        <a className="brand" href="#/home" aria-label="Diodebench, start page">
           <span className="logo" aria-hidden>
             <svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" /><rect x="9" y="9" width="6" height="6" rx="1" fill="#f6f1e7" />{[7, 12, 17].map((p) => (<g key={p} fill="currentColor"><rect x={p - 0.75} y="1" width="1.5" height="3" /><rect x={p - 0.75} y="20" width="1.5" height="3" /><rect x="1" y={p - 0.75} width="3" height="1.5" /><rect x="20" y={p - 0.75} width="3" height="1.5" /></g>))}</svg>
           </span>
-          Diodebench
+          <span className="brand-name">Diodebench</span>
         </a>
         <nav className="tabs" aria-label="Pages">
           {NAV.map((n) => (
@@ -219,6 +222,18 @@ export function App() {
 
         {['boards', 'learn'].includes(route.view) && <BoardPicker boardId={boardId} onChange={changeBoard} />}
 
+        {storageProblem && (
+          <div className="storage-full" role="alert">
+            <span>
+              <strong>Your browser could not store the last changes:</strong> its storage is full or blocked. They are only kept until you close this tab. Save your projects to
+              your computer, or delete projects you no longer need.
+            </span>
+            <a className="btn" href="#/projects/mine">
+              My projects
+            </a>
+          </div>
+        )}
+        <ErrorBoundary resetKey={`${route.view}/${route.sub ?? ''}`}>
         <Suspense fallback={<p className="page-loading">Loading…</p>}>
 
         {route.view === 'home' && (
@@ -280,6 +295,7 @@ export function App() {
           />
         )}
         </Suspense>
+        </ErrorBoundary>
       </main>
 
       <footer className="footer">

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { boards } from '../data';
-import { isProject, isUntouchedStarter, loadProjects, onProjectsSaved, replaceProjects, type StudioProject } from '../circuit/project';
+import { isUntouchedStarter, loadProjects, onProjectsSaved, readProject, replaceProjects, type StudioProject } from '../circuit/project';
+import { getJson, setItem } from '../storage';
 import { fingerprint } from './sync';
 // A project folder on the learner's PC, like "Open folder" in VS Code (Chrome and Edge only).
 // Each project gets its own folder: Name/Name.diodebench (circuit and code) and Name/Name.ino (opens in the Arduino IDE).
@@ -80,10 +81,9 @@ async function writeText(dir: DirHandleLike, name: string, text: string): Promis
   await w.close();
   return h;
 }
-async function readProject(h: FileHandleLike): Promise<StudioProject | null> {
+async function readFile(h: FileHandleLike): Promise<StudioProject | null> {
   try {
-    const p = JSON.parse(await (await h.getFile()).text());
-    return isProject(p) && boards.some((b) => b.id === p.boardId) ? p : null;
+    return readProject(JSON.parse(await (await h.getFile()).text())).project ?? null;
   } catch {
     return null;
   }
@@ -156,7 +156,7 @@ export async function scanFolder(root: DirHandleLike, projects: StudioProject[],
   const at = (id: string) => list2.findIndex((p) => p.id === id);
 
   const consider = async (fileHandle: FileHandleLike, dir: DirHandleLike | null) => {
-    const found = await readProject(fileHandle);
+    const found = await readFile(fileHandle);
     if (!found || next[found.id]?.gone) return;
     let i = at(found.id);
     if (i < 0) {
@@ -254,14 +254,8 @@ function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<
     };
   });
 }
-const readIndex = (): FolderIndex => {
-  try {
-    return JSON.parse(localStorage.getItem(INDEX_KEY) ?? '{}') as FolderIndex;
-  } catch {
-    return {};
-  }
-};
-const writeIndex = (i: FolderIndex) => localStorage.setItem(INDEX_KEY, JSON.stringify(i));
+const readIndex = () => getJson<FolderIndex>(INDEX_KEY, {}, (v) => typeof v === 'object' && !Array.isArray(v));
+const writeIndex = (i: FolderIndex) => setItem(INDEX_KEY, JSON.stringify(i));
 
 let busy: Promise<void> = Promise.resolve();
 /** Runs folder work one job at a time. */

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { getItem, setItem } from '../storage';
 // The PC link: the board in Diodebench talks to the learner's real PC, like a board on a USB cable.
 // Everything the sketch prints with Serial.print() goes to the PC; what the PC sends arrives in Serial.read().
 // Two ways to connect:
@@ -40,11 +41,10 @@ export interface Transport {
 
 export const DEFAULT_URL = 'ws://localhost:8765';
 const URL_KEY = 'board-explorer:pc-link-url';
-const store = typeof localStorage === 'undefined' ? null : localStorage;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-let state: LinkState = { status: 'off', kind: 'socket', url: store?.getItem(URL_KEY) || DEFAULT_URL, baud: 9600, toPc: 0, fromPc: 0, dropped: 0 };
+let state: LinkState = { status: 'off', kind: 'socket', url: getItem(URL_KEY) || DEFAULT_URL, baud: 9600, toPc: 0, fromPc: 0, dropped: 0 };
 const listeners = new Set<() => void>();
 function set(patch: Partial<LinkState>) {
   state = { ...state, ...patch };
@@ -187,7 +187,7 @@ export function connectSocket(url = state.url) {
   }
   closeTransport();
   wanted = 'socket';
-  store?.setItem(URL_KEY, u);
+  setItem(URL_KEY, u);
   resetCounts();
   set({ kind: 'socket', url: u, status: 'connecting', error: undefined, port: undefined });
   openSocket(u);

@@ -6,7 +6,7 @@ import * as z from 'zod/v4';
 import type { Board } from '../src/engine';
 import { boards } from '../src/data';
 import { CATEGORIES, LIBRARY, compDef, defaultProps } from '../src/circuit/library';
-import { decodeProject, encodeProject, type StudioPart, type StudioProject, type StudioWire, type TermRef } from '../src/circuit/project';
+import { readShared, encodeProject, type StudioPart, type StudioProject, type StudioWire, type TermRef } from '../src/circuit/project';
 import { StudioEngine } from '../src/circuit/engine';
 import { checkCircuit } from '../src/circuit/checks';
 import { autoBreadboard } from '../src/circuit/autoBreadboard';
@@ -284,7 +284,8 @@ export function createServer(baseUrl: string): McpServer {
     },
     async ({ link, seconds }) => {
       const code = link.includes('#/workbench/') ? link.slice(link.indexOf('#/workbench/') + '#/workbench/'.length) : link.trim();
-      const project = await decodeProject(code.split(/[?\s]/)[0]);
+      const { project, problem } = await readShared(code.split(/[?\s]/)[0]);
+      if (problem === 'newer') return fail('This project uses a part or board this connector does not know yet. Update the connector, or open the link in Diodebench.');
       if (!project) return fail('That does not look like a Diodebench share link. In Diodebench, open the project menu (☰ next to the project name) and choose Copy share link.');
       const board = boards.find((b) => b.id === project.boardId);
       if (!board) return fail(`The project uses a board this connector does not know (${project.boardId}).`);

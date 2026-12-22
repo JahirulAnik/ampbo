@@ -66,6 +66,9 @@ const FIELDS: Record<string, Record<string, CT>> = {
 const SERIALS = new Set(['Serial', 'Serial1', 'Serial2', 'Serial3']);
 const WIRES = new Set(['Wire', 'Wire1']);
 const BUDGET = 3000;
+const MAX_NODES = 200_000;
+/** Whether the table itself has the name (not something every JavaScript object has, like "constructor"). */
+const own = (table: object, name: string) => Object.prototype.hasOwnProperty.call(table, name);
 
 const isNum = (t: CT) => t.k === 'int' || t.k === 'float' || t.k === 'bool' || t.k === 'char';
 const tag = (t: CT): string => (t.k === 'float' ? 'f' : t.k === 'char' ? 'c' : t.k === 'bool' ? 'b' : t.k === 'str' ? 's' : t.k === 'int' && !t.signed ? 'u' : 'i');
@@ -104,6 +107,9 @@ class Compiler {
   private loopDepth = 0;
   private switchDepth = 0;
   private uid = 0;
+  private nodes = 0;
+  /** RAM taken by global arrays, in bytes. */
+  private ram = 0;
 
   constructor(private p: SimProfile) {}
 
@@ -218,7 +224,7 @@ class Compiler {
   declare(name: string, t: CT, isConst: boolean, line: number, isStaticGlobal = false): Sym {
     const scope = this.scopes[this.scopes.length - 1];
     if (scope.has(name)) throw new SimError(`"${name}" is already declared here.`, line);
-    if (this.p.constants[name] !== undefined || ['HIGH', 'LOW', 'INPUT', 'OUTPUT', 'INPUT_PULLUP'].includes(name)) {
+    if (own(this.p.constants, name) || ['HIGH', 'LOW', 'INPUT', 'OUTPUT', 'INPUT_PULLUP'].includes(name)) {
       throw new SimError(`"${name}" is a built-in name on this board: pick another variable name.`, line);
     }
     const js = isStaticGlobal || this.scopes.length === 1 ? `g_${name}_${this.uid++}` : `v_${name}_${this.uid++}`;
@@ -267,13 +273,14 @@ class Compiler {
     if (!this.funcs.has('setup')) throw new SimError('Every sketch needs a void setup() { } function.', 1);
     if (!this.funcs.has('loop')) throw new SimError('Every sketch needs a void loop() { } function.', 1);
 
-    const out: string[] = ['"use strict";', 'let t0, t1, t2, t3, t4, t5;'];
+    const out: string[] = ['"use strict";', ''];
     const init: string[] = [];
     for (const g of globals) {
       const { decls, inits } = this.declStmt(g, true);
       out.push(...decls);
       init.push(...inits);
     }
+    out[1] = `let ${Array.from({ length: Math.max(1, this.maxTemps) }, (_, i) => `t${i}`).join(', ')};`;
     const bodies: string[] = [];
     for (const f of funcs) bodies.push(this.func(f));
     out.push(...this.statics.map((s) => `let ${s};`));
@@ -313,6 +320,7 @@ class Compiler {
         const list = it.init ? (it.init.k === 'list' ? it.init.items : null) : [];
         if (!list) throw new SimError('A two-dimensional array is filled with lists in braces, like {{1, 2}, {3, 4}}.', it.line);
         const n = rows ?? list.length;
+        this.reserve(n * cols * this.bytesOf(base), d.isConst, global || d.isStatic, it.line);
         if (list.length > n) throw new SimError(`Too many rows: the array has room for ${n}.`, it.line);
         if ((base.k === 'char' || base.k === 'str') && list.length && list.every((x) => x.k === 'str')) {
           t = { k: 'arr', of: STR, len: n };
@@ -351,6 +359,8 @@ class Compiler {
         if (len === null) len = items.length;
         if (items.length > len) throw new SimError(`Too many values: the array has room for ${len}.`, it.line);
         t = { k: 'arr', of: base, len };
+        if (base.k === 'obj' && len > 64) throw new SimError(`An array can hold at most 64 ${base.cls} objects in the simulator.`, it.line);
+        this.reserve(this.bytesOf(t), d.isConst, global || d.isStatic, it.line);
         const fill = base.k === 'str' ? '""' : base.k === 'obj' ? 'null' : '0';
         value = base.k === 'obj' ? `Array.from({ length: ${len} }, () => rt.make(${JSON.stringify(base.cls)}, []))` : `rt.arr(${len}, [${items.join(', ')}], ${fill})`;
       } else if (base.k === 'obj') {
@@ -510,9 +520,46 @@ class Compiler {
     return o.c;
   }
 
+  // ---------- memory ----------
+
+  bytesOf(t: CT): number {
+    switch (t.k) {
+      case 'int':
+        return t.bits / 8;
+      case 'float':
+        return 4;
+      case 'bool':
+      case 'char':
+        return 1;
+      case 'str':
+        return 6;
+      case 'arr':
+        return t.len * this.bytesOf(t.of);
+      default:
+        return 2;
+    }
+  }
+
+  /** An array must fit into the board's memory, as on the real board. Only AVR boards also copy constants into RAM. */
+  reserve(bytes: number, isConst: boolean, global: boolean, line: number) {
+    const { ramKB, flashKB } = this.p.board.specs;
+    const inFlash = isConst && !this.p.avr;
+    const room = (inFlash ? flashKB : ramKB) * 1024;
+    const used = inFlash || !global ? bytes : (this.ram += bytes);
+    if (used <= Math.min(room, 4_000_000)) return;
+    const size = (b: number) => (b < 1024 ? `${b} bytes` : b < 1024 ** 2 ? `${+(b / 1024).toFixed(1)} KB` : `${+(b / 1024 ** 2).toFixed(1)} MB`);
+    throw new SimError(`Not enough memory: ${used > bytes ? 'your arrays need' : 'this array needs'} ${size(used)}, but the ${this.p.board.name} has ${size(room)} of ${inFlash ? 'program memory' : 'RAM'}. Make it smaller.`, line);
+  }
+
   // ---------- expressions ----------
 
+  /** Compiles an expression. The limit stops sketches that would take forever to compile. */
   ex(e: Expr): Out {
+    if (++this.nodes > MAX_NODES) throw new SimError('This sketch is too big for the simulator.', e.line);
+    return this.expr(e);
+  }
+
+  private expr(e: Expr): Out {
     switch (e.k) {
       case 'num':
         return { c: String(e.value), t: e.float ? FLOAT : Math.abs(e.value) > (this.p.intBits === 16 ? 32767 : 2147483647) ? INT(32) : INT(this.p.intBits) };
@@ -563,7 +610,7 @@ class Compiler {
         if (arr.t.k !== 'arr') throw new SimError('Only arrays can be indexed with [ ].', e.line);
         const i = this.ex(e.index);
         if (!isNum(i.t)) throw new SimError('An array index must be a number.', e.line);
-        return { c: `${arr.c}[rt.idx(${arr.c}, ${i.c})]`, t: arr.t.of };
+        return { c: `rt.at(${arr.c}, ${i.c})`, t: arr.t.of };
       }
       case 'member': {
         const o = this.ex(e.obj);
@@ -579,7 +626,7 @@ class Compiler {
   ident(name: string, line: number): Out {
     const s = this.lookup(name);
     if (s) return { c: s.js, t: s.t };
-    if (name in CONSTS) return { c: String(CONSTS[name][0]), t: CONSTS[name][1] };
+    if (own(CONSTS, name)) return { c: String(CONSTS[name][0]), t: CONSTS[name][1] };
     if (name === '__DATE__' || name === '__TIME__') {
       // the moment the sketch was compiled, as the C compiler writes it: "Dec 20 2026" and "14:05:09"
       const d = new Date();
@@ -587,7 +634,7 @@ class Compiler {
       const text = name === '__DATE__' ? `${d.toLocaleString('en-US', { month: 'short' })} ${String(d.getDate()).padStart(2, ' ')} ${d.getFullYear()}` : `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
       return { c: JSON.stringify(text), t: STR };
     }
-    if (this.p.constants[name] !== undefined) return { c: String(this.p.constants[name]), t: INT(this.p.intBits) };
+    if (own(this.p.constants, name)) return { c: String(this.p.constants[name]), t: INT(this.p.intBits) };
     if (/^A\d+$/.test(name) || /^D\d+$/.test(name) || /^P[A-C]\d+$/.test(name) || /^GP\d+$/.test(name)) {
       throw new SimError(`Pin ${name} does not exist on the ${this.p.board.name}.`, line);
     }
@@ -597,25 +644,8 @@ class Compiler {
   }
 
   sizeOf(e: Expr & { k: 'sizeof' }): number {
-    const size = (t: CT): number => {
-      switch (t.k) {
-        case 'int':
-          return t.bits / 8;
-        case 'float':
-          return 4;
-        case 'bool':
-        case 'char':
-          return 1;
-        case 'str':
-          return 6;
-        case 'arr':
-          return t.len * size(t.of);
-        default:
-          return 2;
-      }
-    };
-    if (e.type) return size(this.type(e.type, e.line));
-    return size(this.ex(e.arg!).t);
+    if (e.type) return this.bytesOf(this.type(e.type, e.line));
+    return this.bytesOf(this.ex(e.arg!).t);
   }
 
   binary(op: string, a: Out, b: Out, line: number): Out {
@@ -674,7 +704,7 @@ class Compiler {
     if (e.k === 'id') {
       const s = this.lookup(e.name);
       if (!s) {
-        if (this.p.constants[e.name] !== undefined || e.name in CONSTS) throw new SimError(`${e.name} is a built-in constant: it cannot be changed.`, e.line);
+        if (own(this.p.constants, e.name) || own(CONSTS, e.name)) throw new SimError(`${e.name} is a built-in constant: it cannot be changed.`, e.line);
         throw new SimError(`"${e.name}" is not declared.${this.suggest(e.name)}`, e.line);
       }
       if (s.isConst) throw new SimError(`"${e.name}" is const: it cannot be changed.`, e.line);
@@ -685,8 +715,10 @@ class Compiler {
       const arr = this.ex(e.obj);
       if (arr.t.k !== 'arr') throw new SimError('Only array elements can be assigned with [ ].', e.line);
       const i = this.ex(e.index);
+      // a row like keys[i++] is worked out once, not every time it is used
+      const row = e.obj.k === 'id' ? arr.c : this.temp();
       const ti = this.temp();
-      return { get: `${arr.c}[${ti}]`, set: (v) => `${arr.c}[${ti}] = ${v}`, t: arr.t.of, pre: `${ti} = rt.idx(${arr.c}, ${i.c}), ` };
+      return { get: `${row}[${ti}]`, set: (v) => `${row}[${ti}] = ${v}`, t: arr.t.of, pre: `${row === arr.c ? '' : `${row} = ${arr.c}, `}${ti} = rt.idx(${row}, ${i.c}), ` };
     }
     throw new SimError('You can only change a variable or an array element.', e.line);
   }
@@ -769,7 +801,7 @@ class Compiler {
     if (OBJ_CLASSES.has(name)) return { c: `rt.make(${JSON.stringify(name)}, [${e.args.map((a) => this.ctorArg(a)).join(', ')}])`, t: { k: 'obj', cls: name } };
     // function-style casts
     const castTo: Record<string, CT> = { int: INT(this.p.intBits), long: INT(32), byte: INT(8, false), word: INT(16, false), char: { k: 'char' }, float: FLOAT, double: FLOAT, bool: BOOL, boolean: BOOL };
-    if (castTo[name]) {
+    if (own(castTo, name)) {
       const [a] = this.args(e, 1, 1, name);
       return { c: this.coerce(a, castTo[name], line), t: castTo[name] };
     }
@@ -886,7 +918,7 @@ class Compiler {
       case 'isnan':
       case 'isinf': {
         const [a] = this.args(e, 1, 1, name);
-        return { c: name === 'isnan' ? `(Number.isNaN(${N(a)}) ? 1 : 0)` : `(Number.isFinite(${N(a)}) || Number.isNaN(${N(a)}) ? 0 : 1)`, t: BOOL };
+        return { c: name === 'isnan' ? `(Number.isNaN(${N(a)}) ? 1 : 0)` : `rt.isinf(${N(a)})`, t: BOOL };
       }
       case 'bitRead': {
         const [a, b] = this.args(e, 2, 2, name);
@@ -932,7 +964,9 @@ class Compiler {
       return { c: `rt.wire('${objE.name}', '${m}', [${args.join(', ')}])`, t: ret[m] ?? VOID };
     }
     const obj = this.ex(objE);
-    const args = e.args.map((a) => this.ex(a).c);
+    // compiled once: compiling them twice doubled the work with every print(print(...)) inside another
+    const outs = e.args.map((a) => this.ex(a));
+    const args = outs.map((o) => o.c);
     if (obj.t.k === 'str') {
       const ret: Record<string, CT> = { length: INT(this.p.intBits, false), toInt: INT(32), toFloat: FLOAT, indexOf: INT(this.p.intBits), charAt: { k: 'char' }, equals: BOOL, equalsIgnoreCase: BOOL, startsWith: BOOL, endsWith: BOOL };
       return { c: `rt.strm(${obj.c}, '${m}', [${args.join(', ')}])`, t: ret[m] ?? STR };
@@ -941,7 +975,7 @@ class Compiler {
       const ret: Record<string, CT> = { read: INT(this.p.intBits), attached: BOOL, attach: INT(8, false), begin: BOOL, readTemperature: FLOAT, readHumidity: FLOAT, readPressure: FLOAT, readAltitude: FLOAT, computeHeatIndex: FLOAT, width: INT(16), height: INT(16), Color: INT(32, false), ColorHSV: INT(32, false), getPixelColor: INT(32, false), numPixels: INT(16, false) };
       const cls = obj.t.cls;
       const t = cls === 'DHT' && m === 'begin' ? VOID : (this.classRet(cls, m) ?? ret[m] ?? VOID);
-      const otags = e.args.map((a) => `'${tag(this.ex(a).t)}'`);
+      const otags = outs.map((o) => `'${tag(o.t)}'`);
       if (BLOCKING[cls]?.includes(m)) return { c: `(yield* rt.objWait(${obj.c}, '${m}', [${args.join(', ')}]))`, t };
       return { c: `rt.obj(${obj.c}, '${m}', [${args.join(', ')}], [${otags.join(', ')}])`, t };
     }

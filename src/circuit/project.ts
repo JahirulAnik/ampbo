@@ -1,6 +1,8 @@
 import { boards } from '../data';
 import { bodyBox } from './layout';
 import { seatOnBreadboards } from './breadboard';
+import { LIBRARY } from './library';
+import { getItem, setItem, setStorageProblem } from '../storage';
 // A Studio project: the board, the parts placed around it, the wires between any two terminals, and the code.
 
 /** One end of a wire: a terminal of a part, or a pin of the board. */
@@ -71,12 +73,12 @@ const KEY = 'board-explorer:projects';
 /** Adds a project to the saved list and makes it the open one (used before opening the Workbench). */
 export function openProject(p: StudioProject) {
   saveProjects([p, ...loadProjects()]);
-  localStorage.setItem('board-explorer:project-current', p.id);
+  setItem('board-explorer:project-current', p.id);
 }
 
 /** Makes an already saved project the one the Workbench opens. */
 export function selectProject(id: string) {
-  localStorage.setItem('board-explorer:project-current', id);
+  setItem('board-explorer:project-current', id);
 }
 
 /** Projects saved before boards were drawn at real-world scale: move the parts next to the (smaller) board. */
@@ -114,14 +116,115 @@ function uniqueIds(p: StudioProject): StudioProject {
   return changed ? { ...p, parts } : p;
 }
 
-export function loadProjects(): StudioProject[] {
+// ---------- reading one project ----------
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isRef = (r: unknown) => isObj(r) && (typeof r.pin === 'string' || (typeof r.part === 'string' && typeof r.term === 'string'));
+const isPart = (x: unknown) => isObj(x) && typeof x.id === 'string' && typeof x.type === 'string';
+const isSetting = (v: unknown) => typeof v === 'string' || Number.isFinite(v);
+const isWire = (w: unknown) => isObj(w) && typeof w.id === 'string' && isRef(w.a) && isRef(w.b);
+const PART_TYPES = new Set(LIBRARY.map((d) => d.type));
+
+/** Checks the shape of a project read from storage, a file, a link or the account, down to its parts and wires. */
+export function isProject(p: unknown): p is StudioProject {
+  return (
+    isObj(p) &&
+    typeof p.id === 'string' &&
+    typeof p.name === 'string' &&
+    typeof p.boardId === 'string' &&
+    typeof p.code === 'string' &&
+    Array.isArray(p.parts) &&
+    p.parts.every(isPart) &&
+    Array.isArray(p.wires) &&
+    p.wires.every(isWire)
+  );
+}
+
+/** damaged: not a whole project. newer: it uses a part or board that a newer version of the app added. */
+export type ProjectProblem = 'damaged' | 'newer';
+export type ReadResult = { project: StudioProject; problem?: undefined } | { project?: undefined; problem: ProjectProblem };
+
+/** A part with everything it needs: a missing or impossible value becomes the usual one. A complete part comes back unchanged. */
+function wholePart(x: StudioPart): StudioPart {
+  const props = isObj(x.props) ? x.props : {};
+  if (props === x.props && Object.values(props).every(isSetting) && [x.x, x.y, x.rot].every(Number.isFinite)) return x;
+  const num = (v: number) => (Number.isFinite(v) ? v : 0);
+  return { ...x, x: num(x.x), y: num(x.y), rot: num(x.rot) as StudioPart['rot'], props: Object.fromEntries(Object.entries(props).filter(([, v]) => isSetting(v))) };
+}
+
+/** Small things older versions did not store get their usual value. A complete project comes back unchanged. */
+function fillGaps(p: StudioProject): StudioProject {
+  const whole = p.parts.map(wholePart);
+  const parts = whole.every((x, i) => x === p.parts[i]) ? p.parts : whole;
+  const wires = p.wires.every((w) => typeof w.color === 'string') ? p.wires : p.wires.map((w) => ({ ...w, color: typeof w.color === 'string' ? w.color : WIRE_COLORS[4] }));
+  if (parts === p.parts && wires === p.wires && typeof p.description === 'string') return p;
+  return { ...p, parts, wires, description: typeof p.description === 'string' ? p.description : '' };
+}
+
+/**
+ * Reads one project from anywhere. A project this version cannot use is reported, never changed and never thrown away:
+ * one bad project must not affect the others.
+ */
+export function readProject(raw: unknown): ReadResult {
+  if (!isProject(raw)) return { problem: 'damaged' };
+  if (!boards.some((b) => b.id === raw.boardId) || raw.parts.some((x) => !PART_TYPES.has(x.type))) return { problem: 'newer' };
   try {
-    const list = JSON.parse(localStorage.getItem(KEY) ?? '[]');
     // parts left half a hole off a breadboard (by older versions) click back onto the holes
-    return Array.isArray(list) ? list.filter(isProject).map(upgradeLayout).map(uniqueIds).map(seatOnBreadboards) : [];
+    return { project: seatOnBreadboards(uniqueIds(upgradeLayout(fillGaps(raw)))) };
   } catch {
-    return [];
+    return { problem: 'damaged' };
   }
+}
+
+/** What to tell someone who opens such a project. */
+export const problemText = (problem: ProjectProblem, what: string) =>
+  problem === 'newer'
+    ? `${what} uses a part or board this version of Diodebench does not know yet. Reload the page to get the newest version, then open it again.`
+    : `${what} does not contain a whole Diodebench project.`;
+
+// ---------- all saved projects ----------
+
+/** A stored project this version cannot open. It stays in storage untouched. */
+export interface UnreadableProject {
+  id: string | null;
+  name: string;
+  updated: number;
+  problem: ProjectProblem;
+  raw: unknown;
+}
+
+function readStored(): { projects: StudioProject[]; unreadable: UnreadableProject[] } {
+  const projects: StudioProject[] = [];
+  const unreadable: UnreadableProject[] = [];
+  const text = getItem(KEY);
+  let list: unknown = [];
+  try {
+    list = JSON.parse(text ?? '[]');
+  } catch {
+    // not even a list any more: keep a copy, so it can still be rescued
+    if (text) setItem(`${KEY}-damaged`, text);
+  }
+  for (const raw of Array.isArray(list) ? list : []) {
+    const r = readProject(raw);
+    if (r.project) projects.push(r.project);
+    else {
+      const o = isObj(raw) ? raw : {};
+      unreadable.push({ id: typeof o.id === 'string' ? o.id : null, name: typeof o.name === 'string' && o.name ? o.name : 'Unnamed project', updated: Number(o.updated) || 0, problem: r.problem, raw });
+    }
+  }
+  return { projects, unreadable };
+}
+
+/** Every project this version can open. Changes still waiting to be saved are saved first, so nothing reads old data. */
+export function loadProjects(): StudioProject[] {
+  flushProjects();
+  return readStored().projects;
+}
+
+/** Stored projects this version cannot open (damaged, or made with a newer version). */
+export function unreadableProjects(): UnreadableProject[] {
+  flushProjects();
+  return readStored().unreadable;
 }
 
 /** Sent on window when projects were replaced from elsewhere (the account), so open pages reload them. */
@@ -134,21 +237,43 @@ export function onProjectsSaved(fn: () => void): () => void {
   return () => saveListeners.delete(fn);
 }
 
-export function saveProjects(list: StudioProject[]) {
-  localStorage.setItem(KEY, JSON.stringify(list));
+/**
+ * Saves the project list. Stored projects this version cannot open are kept as they are,
+ * except the ones in `forget` (deleted by the learner, or safe in an account they are logging out of).
+ */
+export function saveProjects(list: StudioProject[], forget: (u: UnreadableProject) => boolean = () => false) {
+  dropWaiting();
+  const ids = new Set(list.map((p) => p.id));
+  const kept = readStored().unreadable.filter((u) => !(u.id !== null && ids.has(u.id)) && !forget(u));
+  setStorageProblem(!setItem(KEY, JSON.stringify([...list, ...kept.map((u) => u.raw)])));
   for (const fn of saveListeners) fn();
 }
 
-/** Stores projects that came from elsewhere (the account, the folder on the PC) and tells open pages to load them again. */
-export function replaceProjects(list: StudioProject[]) {
-  saveProjects(list);
-  window.dispatchEvent(new Event(PROJECTS_CHANGED));
+// ---------- saving in a moment ----------
+
+let waiting: { list: StudioProject[]; timer: ReturnType<typeof setTimeout> } | null = null;
+function dropWaiting() {
+  if (waiting) clearTimeout(waiting.timer);
+  waiting = null;
+}
+/** Saves a moment later, so many small changes in a row are saved once. */
+export function saveProjectsSoon(list: StudioProject[]) {
+  dropWaiting();
+  waiting = { list, timer: setTimeout(flushProjects, 300) };
+}
+/** Saves what is still waiting, now: before another page reads the projects, and before the tab closes. */
+export function flushProjects() {
+  if (waiting) saveProjects(waiting.list);
+}
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.addEventListener('pagehide', flushProjects);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushProjects());
 }
 
-/** Basic shape check for projects read from storage, files or links. */
-export function isProject(p: unknown): p is StudioProject {
-  const x = p as StudioProject;
-  return Boolean(x && typeof x.id === 'string' && typeof x.name === 'string' && typeof x.boardId === 'string' && Array.isArray(x.parts) && Array.isArray(x.wires) && typeof x.code === 'string');
+/** Stores projects that came from elsewhere (the account, the folder on the PC) and tells open pages to load them again. */
+export function replaceProjects(list: StudioProject[], forget?: (u: UnreadableProject) => boolean) {
+  saveProjects(list, forget);
+  window.dispatchEvent(new Event(PROJECTS_CHANGED));
 }
 
 // ---------- sharing ----------
@@ -173,15 +298,20 @@ export async function encodeProject(p: StudioProject): Promise<string> {
   return `j${toB64(bytes)}`;
 }
 
-export async function decodeProject(s: string): Promise<StudioProject | null> {
+export async function readShared(s: string): Promise<ReadResult> {
   try {
     const kind = s[0];
     let bytes: Uint8Array = fromB64(s.slice(1));
     if (kind === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
-    const data = JSON.parse(new TextDecoder().decode(bytes));
-    const p = { ...newProject(data.boardId), ...data, id: newProject('x').id };
-    return isProject(p) ? p : null;
+    const data: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!isObj(data) || typeof data.boardId !== 'string') return { problem: 'damaged' };
+    return readProject({ ...newProject(data.boardId), ...data, id: newProject('x').id });
   } catch {
-    return null;
+    return { problem: 'damaged' };
   }
+}
+
+/** The project in a share link, or null when this version cannot use it. */
+export async function decodeProject(s: string): Promise<StudioProject | null> {
+  return (await readShared(s)).project ?? null;
 }

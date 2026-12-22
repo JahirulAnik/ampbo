@@ -163,8 +163,9 @@ function pinAnchors(board: Board): Map<string, THREE.Vector3> {
 }
 
 /** World (board-mm) position of a part terminal: the tip of its pin, just above the desk. */
-function termPoint(board: Board, part: StudioPart, term: string, desk: number, plugged: boolean): THREE.Vector3 {
-  const t = compDef(part.type).terminals.find((x) => x.id === term)!;
+function termPoint(board: Board, part: StudioPart, term: string, desk: number, plugged: boolean): THREE.Vector3 | null {
+  const t = compDef(part.type).terminals.find((x) => x.id === term);
+  if (!t) return null;
   const a = (part.rot * Math.PI) / 180;
   const ox = (t.x * Math.cos(a) - t.y * Math.sin(a)) / PX_PER_MM;
   const oz = (t.x * Math.sin(a) + t.y * Math.cos(a)) / PX_PER_MM;
@@ -324,7 +325,7 @@ export function BenchParts({ board, bench, desk, labels = true }: { board: Board
                     const h = holeAt(board, p, l.x, l.z);
                     const info = h ? BB_HOLE_BY_ID.get(h) : null;
                     document.body.style.cursor = h ? 'pointer' : 'grab';
-                    setHover(h && info ? { key: `h:${p.id}.${h}`, label: `${p.id} · ${info.label}`, pos: termPoint(board, p, h, desk, false) } : null);
+                    setHover(h && info ? { key: `h:${p.id}.${h}`, label: `${p.id} · ${info.label}`, pos: termPoint(board, p, h, desk, false)! } : null);
                   }
                 : undefined
             }
@@ -382,7 +383,7 @@ export function BenchParts({ board, bench, desk, labels = true }: { board: Board
           p.type === 'breadboard'
             ? null
             : compDef(p.type).terminals.map((t) => {
-                const pos = termPoint(board, p, t.id, desk, plugged.has(p.id));
+                const pos = termPoint(board, p, t.id, desk, plugged.has(p.id))!;
                 const key = `t:${p.id}.${t.id}`;
                 const on = hover?.key === key;
                 return (

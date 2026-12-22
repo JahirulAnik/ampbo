@@ -43,7 +43,7 @@ export function termPos(project: StudioProject, board: Board, r: TermRef): { x: 
     return p ? pinXY(board, p) : null;
   }
   const part = project.parts.find((x) => x.id === r.part);
-  return part ? termOffset(part, r.term) : null;
+  return part && compDef(part.type).terminals.some((t) => t.id === r.term) ? termOffset(part, r.term) : null;
 }
 
 /** A sensible wire colour: red for +, black for ground, a bright colour for signals. */

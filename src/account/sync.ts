@@ -1,4 +1,4 @@
-import { isUntouchedStarter, type StudioProject } from '../circuit/project';
+import { isUntouchedStarter, readProject, type StudioProject, type UnreadableProject } from '../circuit/project';
 // Merging the projects in this browser with the ones saved in the account.
 // "base" remembers each project as it was at the last successful sync (by a fingerprint), so a project missing on one side
 // can be told apart: deleted there (remove it here too) or new here (save it there).
@@ -112,8 +112,52 @@ export function merge(local: StudioProject[], remote: StudioProject[], base: Rec
   return { local: [...added, ...local.flatMap((l) => (out.has(l.id) ? [out.get(l.id)!] : []))], upsert, remove, base: next, changed };
 }
 
+export interface SyncPlan {
+  merged: MergeResult;
+  /** What the last sync knew, without the projects that are left alone. */
+  base: Record<string, string>;
+  /** Projects left alone, here and in the account: this version cannot read one of the two copies. */
+  untouched: Record<string, string>;
+  /** Damaged copies in this browser that the account's good copy replaces. */
+  repaired: Set<string>;
+}
+
+/**
+ * Plans a full sync from what is stored here and the rows of the account.
+ * A project this version cannot read (damaged, or made with a newer version) is never changed or deleted on either side.
+ */
+export function planSync(local: StudioProject[], unreadable: UnreadableProject[], rows: { id: string; data: unknown }[], lastBase: Record<string, string>): SyncPlan {
+  const alone = new Set<string>();
+  const repaired = new Set<string>();
+  const remote: StudioProject[] = [];
+  for (const r of rows) {
+    const read = readProject({ ...(r.data as object), id: r.id });
+    if (read.project) remote.push(read.project);
+    else alone.add(r.id);
+  }
+  for (const u of unreadable) {
+    if (u.id === null) continue;
+    const online = remote.find((p) => p.id === u.id);
+    if (online && (online.updated ?? 0) >= u.updated) repaired.add(u.id);
+    else alone.add(u.id);
+  }
+  const split = Object.entries(lastBase);
+  const base = Object.fromEntries(split.filter(([id]) => !alone.has(id) && !repaired.has(id)));
+  const merged = merge(
+    local.filter((p) => !alone.has(p.id)),
+    remote.filter((p) => !alone.has(p.id)),
+    base,
+  );
+  return {
+    merged: { ...merged, local: [...merged.local, ...local.filter((p) => alone.has(p.id))] },
+    base,
+    untouched: Object.fromEntries(split.filter(([id]) => alone.has(id))),
+    repaired,
+  };
+}
+
 /** Changes made in this browser since the last sync, to send without downloading everything first. */
-export function localChanges(local: StudioProject[], base: Record<string, string>): { upsert: StudioProject[]; remove: string[]; fingerprints: Record<string, string> } {
+export function localChanges(local: StudioProject[], base: Record<string, string>, unreadable: Set<string> = new Set()): { upsert: StudioProject[]; remove: string[]; fingerprints: Record<string, string> } {
   const fingerprints: Record<string, string> = {};
   const upsert: StudioProject[] = [];
   for (const p of local) {
@@ -122,5 +166,6 @@ export function localChanges(local: StudioProject[], base: Record<string, string
     if (base[p.id] !== h && !(base[p.id] === undefined && isUntouchedStarter(p))) upsert.push(p);
   }
   const ids = new Set(local.map((p) => p.id));
-  return { upsert, remove: Object.keys(base).filter((id) => !ids.has(id)), fingerprints };
+  // a project this version cannot open is still here: it was not deleted
+  return { upsert, remove: Object.keys(base).filter((id) => !ids.has(id) && !unreadable.has(id)), fingerprints };
 }

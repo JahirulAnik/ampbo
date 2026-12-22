@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { SITE } from '../site';
-import { isProject, loadProjects, onProjectsSaved, replaceProjects, type StudioProject } from '../circuit/project';
-import { fingerprint, localChanges, merge } from './sync';
+import { loadProjects, onProjectsSaved, replaceProjects, unreadableProjects, type StudioProject, type UnreadableProject } from '../circuit/project';
+import { getItem, getJson, removeItem, setItem } from '../storage';
+import { fingerprint, localChanges, planSync } from './sync';
 import type { Client } from './client';
 // The account: logging in (email link or GitHub) and keeping the projects of this browser and the account in step.
 // The browser stays the working copy, so everything works offline and without an account; the account gets each change a moment later.
@@ -10,9 +11,10 @@ import type { Client } from './client';
 const AUTH_KEY = 'diodebench-auth';
 // The app was called CircuitNest before: people logged in then stay logged in.
 const OLD_AUTH_KEY = 'circuitnest-auth';
-if (typeof localStorage !== 'undefined' && !localStorage.getItem(AUTH_KEY) && localStorage.getItem(OLD_AUTH_KEY)) {
-  localStorage.setItem(AUTH_KEY, localStorage.getItem(OLD_AUTH_KEY)!);
-  localStorage.removeItem(OLD_AUTH_KEY);
+const oldLogin = getItem(OLD_AUTH_KEY);
+if (oldLogin && !getItem(AUTH_KEY)) {
+  setItem(AUTH_KEY, oldLogin);
+  removeItem(OLD_AUTH_KEY);
 }
 const BASE_KEY = 'board-explorer:sync-base';
 const RETURN_KEY = 'board-explorer:login-return';
@@ -112,16 +114,12 @@ function cleanUrl() {
 
 /** Goes back to the page they were on when they started logging in. */
 function restorePage() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(RETURN_KEY) ?? 'null') as { hash: string; at: number } | null;
-    localStorage.removeItem(RETURN_KEY);
-    if (!saved || Date.now() - saved.at > 3_600_000 || !saved.hash.startsWith('#/')) return;
-    if (!location.hash || location.hash === '#/' || location.hash === '#/home') location.hash = saved.hash;
-  } catch {
-    localStorage.removeItem(RETURN_KEY);
-  }
+  const saved = getJson<{ hash?: string; at?: number } | null>(RETURN_KEY, null);
+  removeItem(RETURN_KEY);
+  if (!saved?.hash?.startsWith('#/') || Date.now() - (saved.at ?? 0) > 3_600_000) return;
+  if (!location.hash || location.hash === '#/' || location.hash === '#/home') location.hash = saved.hash;
 }
-const rememberPage = () => localStorage.setItem(RETURN_KEY, JSON.stringify({ hash: location.hash, at: Date.now() }));
+const rememberPage = () => setItem(RETURN_KEY, JSON.stringify({ hash: location.hash, at: Date.now() }));
 const redirectTo = () => `${location.origin}${location.pathname}`;
 
 export function friendlyError(message: string, code?: string | null): string {
@@ -157,7 +155,7 @@ export function startAccount() {
     cleanUrl();
     set({ note: { kind: 'error', text: friendlyError(error, errorCode) }, open: true });
   }
-  if (code || localStorage.getItem(AUTH_KEY)) {
+  if (code || getItem(AUTH_KEY)) {
     set({ status: 'starting' });
     void boot(Boolean(code));
   }
@@ -257,8 +255,9 @@ export async function logOut() {
   const base = readBase(uid);
   const keep = loadProjects().filter((p) => base[p.id] !== fingerprint(p));
   set({ ...LOGGED_OUT });
-  replaceProjects(keep);
-  localStorage.removeItem(BASE_KEY);
+  // projects this version cannot open leave too, when they are safe in the account
+  replaceProjects(keep, (u) => u.id !== null && u.id in base);
+  removeItem(BASE_KEY);
   await c.auth.signOut({ scope: 'local' }).catch(() => undefined);
   showToast(
     keep.length
@@ -277,7 +276,7 @@ export async function deleteAccount(): Promise<string | null> {
   const { error } = await c.rpc('delete_my_account');
   if (error) return friendlyError(error.message, error.code);
   set({ ...LOGGED_OUT });
-  localStorage.removeItem(BASE_KEY);
+  removeItem(BASE_KEY);
   await c.auth.signOut({ scope: 'local' }).catch(() => undefined);
   showToast('Your account and the projects saved in it are deleted. The copies in this browser stay here until you delete them.');
   return null;
@@ -285,23 +284,17 @@ export async function deleteAccount(): Promise<string | null> {
 
 // ---------- keeping projects in step ----------
 
+type Base = { user: string; items: Record<string, string> };
+const storedBase = () => getJson<Base | null>(BASE_KEY, null, (v) => typeof (v as Base).user === 'string' && typeof (v as Base).items === 'object' && (v as Base).items !== null);
 function readBase(uid: string): Record<string, string> {
-  try {
-    const b = JSON.parse(localStorage.getItem(BASE_KEY) ?? 'null') as { user: string; items: Record<string, string> } | null;
-    return b && b.user === uid ? b.items : {};
-  } catch {
-    return {};
-  }
+  const b = storedBase();
+  return b && b.user === uid ? b.items : {};
 }
-const writeBase = (uid: string, items: Record<string, string>) => localStorage.setItem(BASE_KEY, JSON.stringify({ user: uid, items }));
+const writeBase = (uid: string, items: Record<string, string>) => setItem(BASE_KEY, JSON.stringify({ user: uid, items }));
 /** The account that synced in this browser before, if it was someone else. */
 function otherAccountBase(uid: string): Record<string, string> | null {
-  try {
-    const b = JSON.parse(localStorage.getItem(BASE_KEY) ?? 'null') as { user: string; items: Record<string, string> } | null;
-    return b && b.user !== uid ? b.items : null;
-  } catch {
-    return null;
-  }
+  const b = storedBase();
+  return b && b.user !== uid ? b.items : null;
 }
 
 let running: Promise<void> | null = null;
@@ -375,18 +368,15 @@ async function syncAll() {
     const { data, error } = await c.from('projects').select('id, data').limit(1000);
     if (error) throw error;
     if (state.userId !== uid) return;
-    const remote = (data ?? []).flatMap((r: { id: string; data: unknown }) => {
-      const p = { ...(r.data as object), id: r.id };
-      return isProject(p) ? [p] : [];
-    });
     let local = loadProjects();
     // someone else synced in this browser before: their projects are in their account, so they leave this browser
     const other = otherAccountBase(uid);
     if (other) local = local.filter((p) => !(p.id in other));
-    const base = readBase(uid);
-    const m = merge(local, remote, base);
-    if (m.changed || other) replaceProjects(m.local);
-    const next = { ...m.base };
+    const plan = planSync(local, unreadableProjects(), data ?? [], readBase(uid));
+    const { base, merged: m, repaired } = plan;
+    const forget = (u: UnreadableProject) => u.id !== null && (repaired.has(u.id) || Boolean(other && u.id in other));
+    if (m.changed || other || repaired.size) replaceProjects(m.local, forget);
+    const next = { ...plan.untouched, ...m.base };
     const undo = (id: string) => (base[id] === undefined ? delete next[id] : (next[id] = base[id]));
     let problem: unknown = null;
     let tooBig: string[] = [];
@@ -412,13 +402,15 @@ async function syncAll() {
   }
 }
 
+const unreadableIds = () => new Set(unreadableProjects().flatMap((u) => (u.id === null ? [] : [u.id])));
+
 /** Sends only what changed in this browser since the last sync. */
 async function pushChanges() {
   const c = client;
   const uid = state.userId;
   if (!c || !uid) return;
   const base = readBase(uid);
-  const ch = localChanges(loadProjects(), base);
+  const ch = localChanges(loadProjects(), base, unreadableIds());
   if (!ch.upsert.length && !ch.remove.length) {
     if (state.sync === 'idle') set({ sync: 'saved', syncedAt: Date.now() });
     return;

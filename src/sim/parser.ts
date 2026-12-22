@@ -84,6 +84,8 @@ const BIN_PREC: Record<string, number> = {
 };
 const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>=']);
 
+const MAX_DEPTH = 256;
+
 export function parse(tokens: Token[]): Program {
   let p = 0;
   const peek = (o = 0) => tokens[Math.min(p + o, tokens.length - 1)];
@@ -236,7 +238,19 @@ export function parse(tokens: Token[]): Program {
     }
   };
 
-  const unary = (): Expr => {
+  // brackets, blocks and signs inside each other: C++ compilers stop at 256 levels too
+  let depth = 0;
+  const nested = <T>(read: () => T): T => {
+    if (++depth > MAX_DEPTH) throw new SimError('Too many brackets or blocks inside each other.', peek().line);
+    try {
+      return read();
+    } finally {
+      depth--;
+    }
+  };
+
+  const unary = (): Expr => nested(readUnary);
+  const readUnary = (): Expr => {
     const t = peek();
     if (t.kind === 'op' && (t.text === '!' || t.text === '-' || t.text === '+' || t.text === '~')) {
       next();
@@ -358,7 +372,8 @@ export function parse(tokens: Token[]): Program {
     return { k: 'block', body, line: t.line };
   };
 
-  const statement = (): Stmt => {
+  const statement = (): Stmt => nested(readStatement);
+  const readStatement = (): Stmt => {
     const t = peek();
     if (is('{')) return block();
     if (is(';')) {

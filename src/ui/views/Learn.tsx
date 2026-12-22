@@ -1,3 +1,4 @@
+import { getJson, isTextList, setItem } from '../../storage';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Board } from '../../engine';
 import { lessons, pinGroup, type Block } from '../../learn/lessons';
@@ -19,8 +20,8 @@ const DONE_KEY = 'board-explorer:lessons-done';
 export function Learn({ board, lessonId, boardPane, onLesson, onSelect, onHighlight, onBuild }: Props) {
   const index = Math.max(0, lessons.findIndex((l) => l.id === lessonId));
   const lesson = lessons[index];
-  const [done, setDone] = useState<string[]>(() => JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]'));
-  useEffect(() => localStorage.setItem(DONE_KEY, JSON.stringify(done)), [done]);
+  const [done, setDone] = useState<string[]>(() => getJson(DONE_KEY, [], isTextList));
+  useEffect(() => void setItem(DONE_KEY, JSON.stringify(done)), [done]);
   useEffect(() => {
     onHighlight([]);
     onSelect(null);

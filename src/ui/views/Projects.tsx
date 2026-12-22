@@ -6,8 +6,8 @@ import { compDef } from '../../circuit/library';
 import { MISSIONS } from '../../circuit/missions';
 import { StudioEngine } from '../../circuit/engine';
 import { ConfirmButton } from '../ConfirmButton';
-import { EMPTY_SKETCH, PROJECTS_CHANGED, encodeProject, loadProjects, newProject, openProject, saveProjects, selectProject, type StudioProject } from '../../circuit/project';
-import { PROJECT_FILE_TYPES, readProjectFile, saveProjectToComputer } from '../../circuit/files';
+import { EMPTY_SKETCH, PROJECTS_CHANGED, encodeProject, loadProjects, newProject, openProject, problemText, saveProjects, selectProject, unreadableProjects, type StudioProject, type UnreadableProject } from '../../circuit/project';
+import { PROJECT_FILE_TYPES, readProjectFile, saveJsonToComputer, saveProjectToComputer } from '../../circuit/files';
 import { openAccount, useAccount } from '../../account/account';
 import { FolderControls } from '../FolderControls';
 import { Stage } from '../Stage';
@@ -276,6 +276,40 @@ function origin(p: StudioProject): { label: string; kind: string } {
   return { label: 'Your own project', kind: 'own' };
 }
 
+/** Stored projects this version cannot open. Nothing happens to them unless the learner decides it. */
+function Unreadable({ items, onDelete }: { items: UnreadableProject[]; onDelete: (u: UnreadableProject) => void }) {
+  return (
+    <section className="unreadable" aria-label="Projects that cannot be opened">
+      <strong>
+        {items.length === 1 ? 'One project cannot be opened right now.' : `${items.length} projects cannot be opened right now.`} {items.length === 1 ? 'It is' : 'They are'} kept safe.
+      </strong>
+      <ul>
+        {items.map((u, i) => (
+          <li key={u.id ?? i}>
+            <span>
+              “{u.name}”:{' '}
+              {u.problem === 'newer' ? 'uses a part or board this version does not know yet. Reload the page to get the newest version.' : 'is damaged. Save a copy if you want to keep what is left.'}
+            </span>
+            <span className="row-gap">
+              {u.problem === 'newer' && (
+                <button className="small-btn" onClick={() => location.reload()}>
+                  Reload the page
+                </button>
+              )}
+              <button className="small-btn" onClick={() => void saveJsonToComputer('project-copy.json', u.raw)}>
+                💾 Save a copy
+              </button>
+              <ConfirmButton label={`Delete ${u.name}`} confirmText={`Delete “${u.name}”?`} onConfirm={() => onDelete(u)}>
+                🗑 Delete
+              </ConfirmButton>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: () => void; onBrowse: () => void; startBoard: Board }) {
   const [list, setList] = useState<StudioProject[]>(() => loadProjects());
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -283,12 +317,15 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
   const [toast, setToast] = useState<string | null>(null);
   // the last delete, kept so it can be undone
   const [undo, setUndo] = useState<{ items: StudioProject[]; text: string } | null>(null);
+  // projects this version cannot open: kept safe, never saved over
+  const [unreadable, setUnreadable] = useState<UnreadableProject[]>(() => unreadableProjects());
   useEffect(() => saveProjects(list), [list]);
   // projects changed in another tab or came from the account
   useEffect(() => {
     const on = (e: Event) => {
       if (e instanceof StorageEvent && e.key !== 'board-explorer:projects') return;
       setList(loadProjects());
+      setUnreadable(unreadableProjects());
     };
     window.addEventListener('storage', on);
     window.addEventListener(PROJECTS_CHANGED, on);
@@ -321,8 +358,8 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
     void saveProjectToComputer(p).then((r) => r !== 'cancelled' && setToast(r === 'saved' ? `Saved “${p.name}” on your computer.` : `Downloaded “${p.name}”. Find it in your Downloads folder.`));
   };
   const openFile = (file: File) => {
-    void readProjectFile(file).then((p) => {
-      if (!p) return setToast('That file is not a Diodebench project.');
+    void readProjectFile(file).then(({ project: p, problem }) => {
+      if (!p) return setToast(problemText(problem, 'That file'));
       setList((l) => [p, ...l]);
       setToast(`Opened “${p.name}” from your computer. It is in your projects now.`);
     });
@@ -428,6 +465,15 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
             🧹 Delete empty projects
           </ConfirmButton>
         </div>
+      )}
+      {unreadable.length > 0 && (
+        <Unreadable
+          items={unreadable}
+          onDelete={(u) => {
+            saveProjects(list, (x) => JSON.stringify(x.raw) === JSON.stringify(u.raw));
+            setUnreadable(unreadableProjects());
+          }}
+        />
       )}
       {!sorted.length && (
         <div className="empty">

@@ -1,19 +1,13 @@
 import { boards } from '../../data';
 import { MISSIONS } from '../../circuit/missions';
+import { getJson, isTextList } from '../../storage';
 import { BoardThumb } from '../BoardPicker';
 
-const read = (key: string, fallback: unknown) => {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? '') ?? fallback;
-  } catch {
-    return fallback;
-  }
-};
 
 /** The start page: one clear path from "what is a board?" to building your own idea. */
 export function Home({ onBoard }: { onBoard: (id: string) => void }) {
-  const done: string[] = read('board-explorer:missions-done', []);
-  const lessons: string[] = read('board-explorer:lessons-done', []);
+  const done = getJson<string[]>('board-explorer:missions-done', [], isTextList);
+  const lessons = getJson<string[]>('board-explorer:lessons-done', [], isTextList);
   const nextMission = MISSIONS.find((m) => !done.includes(m.id)) ?? MISSIONS[0];
   const started = done.length > 0 || lessons.length > 0;
 

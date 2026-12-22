@@ -27,6 +27,9 @@ const OPS = [
   '+', '-', '*', '/', '%', '=', '<', '>', '!', '~', '&', '|', '^', '?', ':', ';', ',', '.', '(', ')', '[', ']', '{', '}',
 ];
 
+/** Far more than any real sketch needs; stops #defines that multiply each other. */
+const MAX_TOKENS = 200_000;
+
 const ESC: Record<string, string> = { n: '\n', t: '\t', r: '\r', '0': '\0', '\\': '\\', "'": "'", '"': '"' };
 
 export interface Lexed {
@@ -45,6 +48,7 @@ export function lex(src: string): Lexed {
   let lineStart = true;
 
   const push = (t: Token) => {
+    if (tokens.length > MAX_TOKENS) throw new SimError('This sketch is too big for the simulator.', t.line);
     if (t.kind === 'id' && defines.has(t.text)) {
       for (const d of defines.get(t.text)!) tokens.push({ ...d, line: t.line });
     } else tokens.push(t);

@@ -3,7 +3,8 @@ import { boards } from '../../data';
 import { CATEGORIES, LIBRARY, compDef, defaultProps } from '../../circuit/library';
 import { checkCircuit } from '../../circuit/checks';
 import { StudioEngine } from '../../circuit/engine';
-import { PROJECTS_CHANGED, decodeProject, encodeProject, loadProjects, sameRef, saveProjects, type StudioProject, type TermRef } from '../../circuit/project';
+import { PROJECTS_CHANGED, encodeProject, flushProjects, loadProjects, problemText, readShared, sameRef, saveProjectsSoon, type StudioProject, type TermRef } from '../../circuit/project';
+import { getItem, getJson, isTextList, setItem } from '../../storage';
 import { readProjectFile, saveCodeToComputer, saveProjectToComputer, PROJECT_FILE_TYPES } from '../../circuit/files';
 import { openAccount, useAccount } from '../../account/account';
 import { attachBoard, detachBoard, usePcLink } from '../../sim/pcLink';
@@ -62,7 +63,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     void defaultBoardId;
     return beginnerProjects();
   });
-  const [currentId, setCurrentId] = useState<string>(() => localStorage.getItem(CURRENT_KEY) ?? '');
+  const [currentId, setCurrentId] = useState<string>(() => getItem(CURRENT_KEY) ?? '');
   const account = useAccount();
   const pcLink = usePcLink();
   const [linkOpen, setLinkOpen] = useState(false);
@@ -74,16 +75,16 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const placingNow = useRef<string | null>(null);
   placingNow.current = placing;
   // the "Start building" card: closed for good once the user closes it
-  const [showStart, setShowStart] = useState(() => localStorage.getItem('board-explorer:hide-quickstart') !== '1');
+  const [showStart, setShowStart] = useState(() => getItem('board-explorer:hide-quickstart') !== '1');
   useEffect(() => {
-    if (!showStart) localStorage.setItem('board-explorer:hide-quickstart', '1');
+    if (!showStart) setItem('board-explorer:hide-quickstart', '1');
   }, [showStart]);
   const [mode, setMode] = useState<'edit' | 'use'>('edit');
-  const [showPalette, setShowPalette] = useState(() => localStorage.getItem('board-explorer:hide-palette') !== '1');
+  const [showPalette, setShowPalette] = useState(() => getItem('board-explorer:hide-palette') !== '1');
   // the bottom panel: parts to add, or the lessons (guided missions)
-  const [dockTab, setDockTab] = useState<'parts' | 'lessons'>(() => (localStorage.getItem('board-explorer:dock-tab') === 'lessons' ? 'lessons' : 'parts'));
-  useEffect(() => localStorage.setItem('board-explorer:dock-tab', dockTab), [dockTab]);
-  useEffect(() => localStorage.setItem('board-explorer:hide-palette', showPalette ? '0' : '1'), [showPalette]);
+  const [dockTab, setDockTab] = useState<'parts' | 'lessons'>(() => (getItem('board-explorer:dock-tab') === 'lessons' ? 'lessons' : 'parts'));
+  useEffect(() => void setItem('board-explorer:dock-tab', dockTab), [dockTab]);
+  useEffect(() => void setItem('board-explorer:hide-palette', showPalette ? '0' : '1'), [showPalette]);
   // Full screen: the Workbench covers the whole window (works everywhere), and also asks the browser
   // for real full screen when it allows it (some embedded browsers refuse).
   const [full, setFull] = useState(false);
@@ -115,7 +116,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [full]);
-  const [view3d, setView3d] = useState(() => localStorage.getItem('board-explorer:bench-3d') === '1');
+  const [view3d, setView3d] = useState(() => getItem('board-explorer:bench-3d') === '1');
   // refit the canvas when the work area changes size
   useEffect(() => {
     const t = setTimeout(() => setView(fitView(project, board, canvasWrap.current?.querySelector('svg') ?? null)), 120);
@@ -137,18 +138,18 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       window.clearTimeout(t);
     };
   }, []);
-  useEffect(() => localStorage.setItem('board-explorer:bench-3d', view3d ? '1' : '0'), [view3d]);
+  useEffect(() => void setItem('board-explorer:bench-3d', view3d ? '1' : '0'), [view3d]);
   // the part card opens when a part is clicked (not while it is dragged, or just after it is added)
   const [cardOpen, setCardOpen] = useState(false);
   // the small cards that float over the work area (the part card shows whenever a part or wire is selected)
   const [card, setCard] = useState<'steps' | 'checks' | 'help' | null>(() => (project.mission ? 'steps' : null));
   // Two pages: Build (big work area, parts below it) and Code (big editor, live circuit beside it).
-  const [page, setPage] = useState<'build' | 'code'>(() => (localStorage.getItem('board-explorer:wb-page') === 'code' ? 'code' : 'build'));
-  useEffect(() => localStorage.setItem('board-explorer:wb-page', page), [page]);
+  const [page, setPage] = useState<'build' | 'code'>(() => (getItem('board-explorer:wb-page') === 'code' ? 'code' : 'build'));
+  useEffect(() => void setItem('board-explorer:wb-page', page), [page]);
   const [palCat, setPalCat] = useState<string>('all');
   // 3D: does dragging the desk turn the view, or move (slide) it?
   const [pan3d, setPan3d] = useState(false);
-  const [doneMissions, setDoneMissions] = useState<string[]>(() => JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]'));
+  const [doneMissions, setDoneMissions] = useState<string[]>(() => getJson(DONE_KEY, [], isTextList));
   const observer = useRef(new Observer());
   const [view, setView] = useState<View>({ x: 40, y: 40, k: 0.8 });
   const [running, setRunning] = useState(false);
@@ -176,12 +177,9 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   // Save projects (debounced) and remember the open one.
   const latest = useRef(projects);
   latest.current = projects;
-  useEffect(() => {
-    const t = setTimeout(() => saveProjects(projects), 300);
-    return () => clearTimeout(t);
-  }, [projects]);
-  // and once more when leaving the page, so the last change is never lost
-  useEffect(() => () => saveProjects(latest.current), []);
+  useEffect(() => saveProjectsSoon(projects), [projects]);
+  // The last change is saved when leaving the page; a page that opens before that saves it by itself (see loadProjects).
+  useEffect(() => () => flushProjects(), []);
   // Another browser tab saved, or projects came from the account: take them, keeping the newer copy of each, so nothing erases newer work.
   useEffect(() => {
     const on = (e: Event) => {
@@ -206,20 +204,20 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       window.removeEventListener(PROJECTS_CHANGED, on);
     };
   }, []);
-  useEffect(() => localStorage.setItem(CURRENT_KEY, project.id), [project.id]);
+  useEffect(() => void setItem(CURRENT_KEY, project.id), [project.id]);
 
   // Open a shared project from a link.
   useEffect(() => {
     if (!shared || importedLinks.has(shared)) return;
     importedLinks.add(shared); // effects can run twice; import each link once
-    void decodeProject(shared).then((p) => {
+    void readShared(shared).then(({ project: p, problem }) => {
       if (p) {
         p.name = `${p.name} (shared)`;
         latest.current = [p, ...latest.current];
         setProjects((list) => [p, ...list]);
         setCurrentId(p.id);
         setToast('Opened the shared project. It is saved in your projects.');
-      } else setToast('That link does not contain a valid project.');
+      } else setToast(problemText(problem, 'That link'));
       onConsumedShare();
     });
   }, [shared, onConsumedShare]);
@@ -455,7 +453,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const termName = (r: TermRef) => ('pin' in r ? `pin ${r.pin}` : (() => {
     const part = project.parts.find((q) => q.id === r.part);
     if (part?.type === 'breadboard') return `${r.part} hole ${r.term}`;
-    return `${r.part} ${compDef(part?.type ?? '').terminals.find((t) => t.id === r.term)?.label ?? r.term}`;
+    return `${r.part} ${(part && compDef(part.type).terminals.find((t) => t.id === r.term)?.label) ?? r.term}`;
   })());
 
   // Re-solve when the circuit changes (when not running; the run loop solves every frame).
@@ -615,7 +613,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     if (mission && achieved && !doneMissions.includes(mission.id)) {
       const next = [...doneMissions, mission.id];
       setDoneMissions(next);
-      localStorage.setItem(DONE_KEY, JSON.stringify(next));
+      setItem(DONE_KEY, JSON.stringify(next));
     }
   }, [achieved, mission, doneMissions]);
 
@@ -697,8 +695,8 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     void saveProjectToComputer(project).then((r) => r !== 'cancelled' && setToast(r === 'saved' ? `Saved “${project.name}” on your computer.` : `Downloaded “${project.name}”. Find it in your Downloads folder.`));
   };
   const importFile = (file: File) => {
-    void readProjectFile(file).then((p) => {
-      if (!p) return setToast('That file is not a Diodebench project.');
+    void readProjectFile(file).then(({ project: p, problem }) => {
+      if (!p) return setToast(problemText(problem, 'That file'));
       addProject(p);
       setToast(`Opened "${p.name}" from your computer.`);
     });

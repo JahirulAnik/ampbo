@@ -58,7 +58,7 @@ export function termName(project: StudioProject, r: TermRef): string {
   if ('pin' in r) return `pin ${r.pin}`;
   const part = project.parts.find((p) => p.id === r.part);
   if (part?.type === 'breadboard') return `${r.part} hole ${r.term}`;
-  return `${r.part} ${compDef(part?.type ?? '').terminals.find((t) => t.id === r.term)?.label ?? r.term}`;
+  return `${r.part} ${(part && compDef(part.type).terminals.find((t) => t.id === r.term)?.label) ?? r.term}`;
 }
 
 /** Groups of things joined together (each group is one electrical connection), breadboard strips included. */

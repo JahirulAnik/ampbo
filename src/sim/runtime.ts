@@ -138,6 +138,10 @@ export class PixelObj {
 }
 
 const SERIAL_LIMIT = 30000;
+/** Longest text a sketch can build. */
+const TEXT_LIMIT = 100_000;
+/** Drawing kept for an OLED that is never cleared. */
+const OLED_LIMIT = 5000;
 
 export class Runtime {
   /** Virtual time in milliseconds since the sketch started. */
@@ -215,6 +219,15 @@ export class Runtime {
     return i;
   }
 
+  /** Reads an array element. */
+  at(arr: unknown[], i: number): unknown {
+    return arr[this.idx(arr, i)];
+  }
+
+  isinf(v: number): number {
+    return Number.isFinite(v) || Number.isNaN(v) ? 0 : 1;
+  }
+
   arr(len: number, init: unknown[], fill: unknown): unknown[] {
     if (!Number.isInteger(len) || len < 0) this.fail('Array size must be a whole number.');
     if (init.length > len) this.fail(`Too many values for an array of ${len}.`);
@@ -243,7 +256,9 @@ export class Runtime {
   }
 
   cat(a: unknown, at: TypeTag, b: unknown, bt: TypeTag): string {
-    return this.str(a, at) + this.str(b, bt);
+    const text = this.str(a, at) + this.str(b, bt);
+    if (text.length > TEXT_LIMIT) this.fail(`This text got too long (over ${TEXT_LIMIT} characters): a real board would have run out of memory long before.`);
+    return text;
   }
 
   // ---------- pins ----------
@@ -517,6 +532,12 @@ export class Runtime {
     }
   }
 
+  /** Adds to an OLED's drawing. A sketch that never clears the screen must not fill the memory: the oldest parts go first. */
+  private draw(o: OledObj, op: OledOp) {
+    if (o.pending.length >= OLED_LIMIT) o.pending = o.pending.slice(-OLED_LIMIT / 2);
+    o.pending.push(op);
+  }
+
   // ---------- objects ----------
 
   make(cls: string, args: unknown[]): unknown {
@@ -528,7 +549,8 @@ export class Runtime {
     if (cls === 'DHT') return new DhtObj(args[0] === undefined ? null : this.pin(Number(args[0])), Number(args[1] ?? 22));
     if (cls === 'Adafruit_BME280') return new BmeObj();
     if (cls === 'LiquidCrystal_I2C') {
-      const o = new LcdObj(Number(args[0] ?? 0x27), Number(args[1] ?? 16), Number(args[2] ?? 2));
+      const size = (v: unknown, usual: number, max: number) => Math.max(1, Math.min(max, Math.trunc(Number(v ?? usual)) || usual));
+      const o = new LcdObj(Number(args[0] ?? 0x27), size(args[1], 16, 40), size(args[2], 2, 4));
       this.lcds.push(o);
       return o;
     }
@@ -691,7 +713,7 @@ export class Runtime {
         const lines = text.split('\n');
         lines.forEach((line, i) => {
           if (line) {
-            o.pending.push({ k: 'text', x: o.cx, y: o.cy, size: o.size, color: o.color, text: line });
+            this.draw(o, { k: 'text', x: o.cx, y: o.cy, size: o.size, color: o.color, text: line });
             o.cx += line.length * 6 * o.size;
           }
           if (i < lines.length - 1) {
@@ -703,24 +725,24 @@ export class Runtime {
         return text.length;
       }
       case 'drawPixel':
-        o.pending.push({ k: 'pixel', x: n(0), y: n(1), color: n(2, 1) });
+        this.draw(o, { k: 'pixel', x: n(0), y: n(1), color: n(2, 1) });
         return undefined;
       case 'drawLine':
-        o.pending.push({ k: 'line', x0: n(0), y0: n(1), x1: n(2), y1: n(3), color: n(4, 1) });
+        this.draw(o, { k: 'line', x0: n(0), y0: n(1), x1: n(2), y1: n(3), color: n(4, 1) });
         return undefined;
       case 'drawFastHLine':
-        o.pending.push({ k: 'line', x0: n(0), y0: n(1), x1: n(0) + n(2), y1: n(1), color: n(3, 1) });
+        this.draw(o, { k: 'line', x0: n(0), y0: n(1), x1: n(0) + n(2), y1: n(1), color: n(3, 1) });
         return undefined;
       case 'drawFastVLine':
-        o.pending.push({ k: 'line', x0: n(0), y0: n(1), x1: n(0), y1: n(1) + n(2), color: n(3, 1) });
+        this.draw(o, { k: 'line', x0: n(0), y0: n(1), x1: n(0), y1: n(1) + n(2), color: n(3, 1) });
         return undefined;
       case 'drawRect':
       case 'fillRect':
-        o.pending.push({ k: 'rect', x: n(0), y: n(1), w: n(2), h: n(3), color: n(4, 1), fill: method === 'fillRect' });
+        this.draw(o, { k: 'rect', x: n(0), y: n(1), w: n(2), h: n(3), color: n(4, 1), fill: method === 'fillRect' });
         return undefined;
       case 'drawCircle':
       case 'fillCircle':
-        o.pending.push({ k: 'circle', x: n(0), y: n(1), r: n(2), color: n(3, 1), fill: method === 'fillCircle' });
+        this.draw(o, { k: 'circle', x: n(0), y: n(1), r: n(2), color: n(3, 1), fill: method === 'fillCircle' });
         return undefined;
       case 'width':
         return o.w;

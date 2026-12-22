@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { deleteAccount, logOut, openAccount, syncNow, useAccount } from '../../account/account';
 import { useFolder } from '../../account/folder';
 import { saveJsonToComputer } from '../../circuit/files';
-import { PROJECTS_CHANGED, isUntouchedStarter, loadProjects } from '../../circuit/project';
+import { PROJECTS_CHANGED, isUntouchedStarter, loadProjects, unreadableProjects } from '../../circuit/project';
 import { SITE } from '../../site';
 import { initials } from '../Account';
 import { ago } from '../agoText';
@@ -49,7 +49,7 @@ export function AccountPage() {
       app: SITE.name,
       exported: new Date().toISOString(),
       account: loggedIn ? { email: a.email ?? null, name: a.name ?? null, username: a.username ?? null, loginWith: a.provider ?? null } : null,
-      projects: loadProjects(),
+      projects: [...loadProjects(), ...unreadableProjects().map((u) => u.raw)],
     });
   };
 

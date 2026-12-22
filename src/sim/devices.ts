@@ -218,7 +218,7 @@ export function makeDevice(rt: Runtime, cls: string, args: unknown[]): Dev | und
       return o;
     }
     case 'LedControl': {
-      const o = new MatrixObj(pinOrNull(args[0]), pinOrNull(args[1]), pinOrNull(args[2]), Number(args[3] ?? 1));
+      const o = new MatrixObj(pinOrNull(args[0]), pinOrNull(args[1]), pinOrNull(args[2]), Math.max(1, Math.min(8, Math.trunc(Number(args[3] ?? 1)) || 1)));
       for (const id of [o.din, o.clk, o.cs]) if (id) rt.state(id).mode = 'OUTPUT';
       rt.devs.push(o);
       return o;
@@ -253,7 +253,9 @@ export function deviceField(o: unknown, prop: string): unknown {
 }
 
 function showNumber(o: TmObj, num: number, base: number, dots: number, leadingZero: boolean, length: number, pos: number) {
-  // the same digits TM1637Display::showNumberBaseEx() makes
+  // the same digits TM1637Display::showNumberBaseEx() makes; the display has 4
+  length = Math.max(0, Math.min(4, Math.trunc(length) || 0));
+  if (!length) return;
   let negative = num < 0;
   let n = Math.abs(Math.trunc(num));
   const digits = new Array(length).fill(0);
