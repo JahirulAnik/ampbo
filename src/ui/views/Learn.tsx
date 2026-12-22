@@ -1,5 +1,5 @@
-import { getJson, isTextList, setItem } from '../../storage';
 import { useEffect, useState, type ReactNode } from 'react';
+import { markDone, useProgress } from '../../progress';
 import type { Board } from '../../engine';
 import { lessons, pinGroup, type Block } from '../../learn/lessons';
 import type { Selection } from '../selection';
@@ -14,14 +14,11 @@ interface Props {
   onBuild: (parts: string[]) => void;
 }
 
-const DONE_KEY = 'board-explorer:lessons-done';
-
 /** Lessons, with the 3D board beside the text so every pin can be shown. */
 export function Learn({ board, lessonId, boardPane, onLesson, onSelect, onHighlight, onBuild }: Props) {
   const index = Math.max(0, lessons.findIndex((l) => l.id === lessonId));
   const lesson = lessons[index];
-  const [done, setDone] = useState<string[]>(() => getJson(DONE_KEY, [], isTextList));
-  useEffect(() => void setItem(DONE_KEY, JSON.stringify(done)), [done]);
+  const done = useProgress().lessons;
   useEffect(() => {
     onHighlight([]);
     onSelect(null);
@@ -29,7 +26,7 @@ export function Learn({ board, lessonId, boardPane, onLesson, onSelect, onHighli
   }, [lesson.id]);
 
   const next = () => {
-    if (!done.includes(lesson.id)) setDone([...done, lesson.id]);
+    markDone('lessons', lesson.id);
     if (index < lessons.length - 1) onLesson(lessons[index + 1].id);
   };
 

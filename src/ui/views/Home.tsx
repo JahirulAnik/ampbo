@@ -1,13 +1,13 @@
 import { boards } from '../../data';
 import { MISSIONS } from '../../circuit/missions';
-import { getJson, isTextList } from '../../storage';
+import { useProgress } from '../../progress';
+import { useGuest } from '../../account/guest';
 import { BoardThumb } from '../BoardPicker';
-
 
 /** The start page: one clear path from "what is a board?" to building your own idea. */
 export function Home({ onBoard }: { onBoard: (id: string) => void }) {
-  const done = getJson<string[]>('board-explorer:missions-done', [], isTextList);
-  const lessons = getJson<string[]>('board-explorer:lessons-done', [], isTextList);
+  const { missions: done, lessons } = useProgress();
+  const guest = useGuest();
   const nextMission = MISSIONS.find((m) => !done.includes(m.id)) ?? MISSIONS[0];
   const started = done.length > 0 || lessons.length > 0;
 
@@ -21,7 +21,7 @@ export function Home({ onBoard }: { onBoard: (id: string) => void }) {
     <div className="home">
       <section className="hero">
         <div className="hero-text">
-          <p className="eyebrow">Free · no account needed · works in your browser</p>
+          <p className="eyebrow">{guest ? 'Free · try it without an account · works in your browser' : 'Free · works in your browser'}</p>
           <h1>Learn electronics by building.</h1>
           <p className="lead">Explore real boards in 3D, wire LEDs, buttons, sensors and motors, write Arduino code and run it on a virtual board, before you touch real hardware.</p>
           <div className="row-gap">
@@ -32,7 +32,7 @@ export function Home({ onBoard }: { onBoard: (id: string) => void }) {
               🧪 Build your own idea
             </a>
           </div>
-          <p className="muted small">Takes 2 minutes. Your work is saved in this browser; log in to keep it in your account.</p>
+          <p className="muted small">{guest ? 'Takes 2 minutes, and you do not need an account to try it. Log in when you want to keep what you build.' : 'Takes 2 minutes. Everything you build is saved.'}</p>
         </div>
         <div className="hero-demo" aria-hidden>
           <svg viewBox="0 0 320 220">
@@ -85,7 +85,7 @@ export function Home({ onBoard }: { onBoard: (id: string) => void }) {
       </section>
 
       <section aria-label="Boards">
-        <h2 className="sec-title">8 boards to explore</h2>
+        <h2 className="sec-title">{boards.length} boards to explore</h2>
         <div className="board-strip">
           {boards.map((b) => (
             <button key={b.id} className="strip-item" onClick={() => onBoard(b.id)}>

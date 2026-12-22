@@ -4,8 +4,8 @@ const STEPS = [
   { title: 'Pick your board', text: 'Choose the board you own from the cards at the top. Everything on the site follows that choice.' },
   { title: 'Explore it in 3D', text: 'Drag to turn the board. Tap a numbered marker or a single pin, and its description appears right under the board.' },
   { title: 'Build on the Workbench', text: 'Open the Workbench and start a 🎯 mission. Each step ticks itself off: place the parts, wire them, read the code, press ▶ Run.' },
-  { title: 'Build your own idea', text: 'Add any parts from the list on the left, click a dot and then another dot to draw a wire, and write your code. Switch to 3D to see it on a desk.' },
-  { title: 'Test it, then build it for real', text: 'The Checks tab warns about anything that could damage a real board. When it works here, copy the code into the Arduino IDE.' },
+  { title: 'Build your own idea', text: 'Add parts from the list below the work area, click a dot and then another dot to draw a wire, and write your code. Switch to 3D to build on a desk.' },
+  { title: 'Test it, then build it for real', text: 'The ⚠ button warns about anything that could damage a real board. When it works here, copy the code into the Arduino IDE.' },
 ];
 
 /** Short onboarding strip, shown until the user closes it. */
@@ -73,6 +73,11 @@ export function GuideDialog({ open, onClose }: { open: boolean; onClose: () => v
           <dt>Compare</dt>
           <dd>All boards side by side, to choose the right one for a project.</dd>
         </dl>
+        <h3>Your account</h3>
+        <p>
+          You can look at everything and build one project without an account. Log in (free, with GitHub or your email) to keep all your projects, open them on any computer,
+          share them, and save them as files on your PC.
+        </p>
         <h3>Mouse and touch</h3>
         <dl className="facts">
           <dt>Turn</dt>

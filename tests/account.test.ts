@@ -1,65 +1,23 @@
 // The whole account flow against a pretend Supabase: log in, sync, change, delete, log out.
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StudioProject } from '../src/circuit/project';
+import { asStored, makeClient, page, server, store } from './pretend';
 
-// ---------- a pretend browser and server ----------
-
-const store = new Map<string, string>();
-const on = { addEventListener: () => undefined, removeEventListener: () => undefined, dispatchEvent: () => true };
-Object.assign(globalThis, {
-  localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) },
-  window: Object.assign({ setTimeout: (f: () => void, ms: number) => setTimeout(f, ms) }, on),
-  document: Object.assign({ visibilityState: 'visible' }, on),
-  location: { hash: '#/projects/mine', origin: 'http://test', pathname: '/', search: '' },
-});
-
-type Row = { owner: string; id: string; name: string; data: unknown };
-const rows = new Map<string, Row>();
-let deletes: string[] = [];
-let offline = false;
-/** The database stores JSON with its own key order. */
-const asStored = (v: unknown): unknown =>
-  Array.isArray(v) ? v.map(asStored) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => b.localeCompare(a)).map(([k, x]) => [k, asStored(x)])) : v;
-const answer = <T>(data: T) => Promise.resolve(offline ? { data: null, error: { message: 'Failed to fetch' } } : { data, error: null });
-
-let say: (event: string, session: unknown) => void = () => undefined;
-const session = { user: { id: 'me', email: 'me@example.test', user_metadata: {}, app_metadata: { provider: 'email' } } };
-vi.mock('../src/account/client', () => ({
-  makeClient: () => ({
-    auth: {
-      onAuthStateChange: (cb: typeof say) => void (say = cb),
-      verifyOtp: async () => (say('SIGNED_IN', session), { error: null }),
-      signOut: async () => (say('SIGNED_OUT', null), { error: null }),
-      getSession: async () => ({ data: { session: null } }),
-    },
-    from: () => ({
-      select: () => ({ limit: () => answer([...rows.values()].map(({ id, data }) => ({ id, data }))) }),
-      upsert: (list: Row[]) => {
-        if (!offline) for (const r of list) rows.set(r.id, { ...r, data: asStored(JSON.parse(JSON.stringify(r.data))) });
-        return answer(null);
-      },
-      delete: () => ({
-        eq: () => ({
-          in: (_: string, ids: string[]) => {
-            if (!offline) for (const id of ids) deletes.push(rows.get(id)?.name ?? id), rows.delete(id);
-            return answer(null);
-          },
-        }),
-      }),
-    }),
-  }),
-}));
+vi.mock('../src/account/client', () => ({ makeClient: () => makeClient() }));
 
 let P: typeof import('../src/circuit/project');
 let A: typeof import('../src/account/account');
-beforeAll(async () => {
+let G: typeof import('../src/progress');
+/** The app the way it starts when the page is loaded: only what this browser stored is left. */
+async function load() {
+  vi.resetModules();
   P = await import('../src/circuit/project');
   A = await import('../src/account/account');
-  A.startAccount();
-});
+  G = await import('../src/progress');
+}
 
 const proj = (name: string, extra: object = {}): StudioProject => ({ ...P.newProject('arduino-uno-r3', name), ...extra });
-const online = () => [...rows.values()].map((r) => r.name).sort();
+const led = { id: 'LED1', type: 'led', x: 0, y: 0, rot: 0 as const, props: {} };
 const here = () => P.loadProjects().map((p) => p.name).sort();
 const wait = (ms = 2000) => vi.advanceTimersByTimeAsync(ms);
 const logIn = async () => {
@@ -69,13 +27,11 @@ const logIn = async () => {
 };
 
 beforeEach(async () => {
+  vi.useRealTimers();
+  server.reset();
+  await load();
   vi.useFakeTimers();
-  offline = false;
-  if (A.getAccount().status === 'in') await A.logOut();
-  await wait(10);
-  store.clear();
-  rows.clear();
-  deletes = [];
+  A.startAccount();
 });
 
 describe('projects in the account', () => {
@@ -83,30 +39,37 @@ describe('projects in the account', () => {
 
   it('logging in brings both sides together, and leaves what this version cannot read alone', async () => {
     const future = newer('Made with a newer version');
-    const clock = proj('Clock from another computer');
-    for (const p of [future, clock]) rows.set(p.id, { owner: 'me', id: p.id, name: p.name, data: asStored(p) });
+    server.put(future);
+    server.put(proj('Clock from another computer'));
     store.set('board-explorer:projects', JSON.stringify([{ id: 'broken', name: 'Broken', parts: [null] }, proj('My robot')]));
     await logIn();
-    expect(online()).toEqual(['Clock from another computer', 'Made with a newer version', 'My robot']);
-    expect(rows.get(future.id)!.data).toEqual(asStored(future));
+    expect(server.names()).toEqual(['Clock from another computer', 'Made with a newer version', 'My robot']);
+    expect(server.row(future.id)!.data).toEqual(asStored(future));
     expect(here()).toEqual(['Clock from another computer', 'My robot']);
     expect(P.unreadableProjects().map((u) => u.name)).toEqual(['Broken']);
-    expect(deletes).toEqual([]);
+    expect(server.deletes).toEqual([]);
+  });
+
+  it('on a new computer the project they changed last comes first', async () => {
+    const at = (name: string, updated: number) => proj(name, { created: 1, updated });
+    for (const p of [at('Clock', 200), at('Robot', 900), at('Lamp', 500)]) server.put(p);
+    await logIn();
+    expect(P.loadProjects().map((p) => p.name)).toEqual(['Robot', 'Lamp', 'Clock']);
   });
 
   it('a project that gets damaged here deletes nothing online, and comes back from the account', async () => {
     P.saveProjects([proj('My robot'), proj('My clock')]);
     await logIn();
-    expect(online()).toEqual(['My clock', 'My robot']);
+    expect(server.names()).toEqual(['My clock', 'My robot']);
     // this used to empty the list and then delete everything online
     const [robot, clock] = JSON.parse(store.get('board-explorer:projects')!);
     store.set('board-explorer:projects', JSON.stringify([{ ...robot, parts: [null] }, clock]));
     P.saveProjects(P.loadProjects());
     await wait();
-    expect(online()).toEqual(['My clock', 'My robot']);
+    expect(server.names()).toEqual(['My clock', 'My robot']);
     await A.syncNow();
     await wait();
-    expect(deletes).toEqual([]);
+    expect(server.deletes).toEqual([]);
     expect(here()).toEqual(['My clock', 'My robot']);
     expect(P.unreadableProjects()).toEqual([]);
   });
@@ -117,17 +80,18 @@ describe('projects in the account', () => {
     const list = P.loadProjects().map((p) => (p.name === 'My clock' ? { ...p, name: 'My better clock', updated: Date.now() + 1 } : p));
     P.saveProjectsSoon(list);
     await wait(2500);
-    expect(online()).toEqual(['My better clock', 'My robot']);
+    expect(server.names()).toEqual(['My better clock', 'My robot']);
     P.saveProjects(P.loadProjects().filter((p) => p.name !== 'My robot'));
     await wait();
-    expect(online()).toEqual(['My better clock']);
-    expect(deletes).toEqual(['My robot']);
+    expect(server.names()).toEqual(['My better clock']);
+    expect(server.deletes).toEqual(['My robot']);
   });
 
   it('a project deleted on another computer goes away here too', async () => {
-    P.saveProjects([proj('My robot'), proj('My clock')]);
+    const robot = proj('My robot');
+    P.saveProjects([robot, proj('My clock')]);
     await logIn();
-    for (const r of [...rows.values()]) if (r.name === 'My robot') rows.delete(r.id);
+    server.rows.delete(`me/${robot.id}`);
     await A.syncNow();
     expect(here()).toEqual(['My clock']);
   });
@@ -135,14 +99,14 @@ describe('projects in the account', () => {
   it('offline changes wait here and are saved later', async () => {
     P.saveProjects([proj('My robot')]);
     await logIn();
-    offline = true;
+    server.offline = true;
     P.saveProjects([...P.loadProjects(), proj('Made on the train')]);
     await wait();
     expect(A.getAccount().sync).toBe('offline');
-    expect(online()).toEqual(['My robot']);
-    offline = false;
+    expect(server.names()).toEqual(['My robot']);
+    server.offline = false;
     await wait(61_000);
-    expect(online()).toEqual(['Made on the train', 'My robot']);
+    expect(server.names()).toEqual(['Made on the train', 'My robot']);
   });
 
   it('logging out clears this browser, but keeps what never reached the account', async () => {
@@ -153,7 +117,189 @@ describe('projects in the account', () => {
     await wait();
     expect(here()).toEqual([]);
     expect(P.unreadableProjects().map((u) => u.name)).toEqual(['Broken']);
-    expect(online()).toEqual(['My robot']);
+    expect(server.names()).toEqual(['My robot']);
     expect(A.getAccount().status).toBe('guest');
+  });
+
+  it('logging out with an example nobody touched does not say that something could not be saved', async () => {
+    P.saveProjects([proj('Blinking LED', { starter: true }), proj('My robot')]);
+    await logIn();
+    expect(server.names()).toEqual(['My robot']);
+    await A.logOut();
+    await wait();
+    expect(here()).toEqual([]);
+    expect(A.getAccount().toast).toMatch(/^Logged out\. Your projects are safe/);
+  });
+});
+
+describe('an old login without internet', () => {
+  it('still counts: they stay logged in, nothing gets lost, and it is saved when the internet is back', async () => {
+    P.saveProjects([proj('My robot')]);
+    await logIn();
+    // the next day, on the train
+    server.offline = server.expired = true;
+    await load();
+    expect(A.getAccount().status).toBe('starting'); // known before anything is asked
+    A.startAccount();
+    expect(A.getAccount()).toMatchObject({ status: 'in', userId: 'me' });
+    await wait(100);
+    expect(A.getAccount()).toMatchObject({ status: 'in', userId: 'me', sync: 'offline' });
+    P.saveProjects([...P.loadProjects(), proj('Made on the train')]);
+    await wait();
+    expect(here()).toEqual(['Made on the train', 'My robot']);
+    expect(server.names()).toEqual(['My robot']);
+    server.renewLogin();
+    await wait(100); // right away, not at the next try
+    expect(A.getAccount().sync).toBe('saved');
+    expect(server.names()).toEqual(['Made on the train', 'My robot']);
+  });
+
+  it('an answer given to nobody never looks like an empty account', async () => {
+    P.saveProjects([proj('My robot')]);
+    await logIn();
+    store.delete('diodebench-auth'); // the server sees nobody, and would answer with an empty list
+    await A.syncNow();
+    expect(A.getAccount().sync).toBe('offline');
+    expect(here()).toEqual(['My robot']);
+    expect(server.deletes).toEqual([]);
+  });
+
+  it('a login that ended by itself makes them a guest, with their projects still in this browser', async () => {
+    P.saveProjects([proj('My robot')]);
+    await logIn();
+    server.endLogin();
+    await wait(10);
+    expect(A.getAccount().status).toBe('guest');
+    expect(here()).toEqual(['My robot']);
+    expect(server.names()).toEqual(['My robot']);
+  });
+});
+
+describe('going on after logging in', () => {
+  const ask = (project: StudioProject) => A.askLogin({ title: 'Log in to keep both projects', text: '', project });
+
+  it('what they wanted to open is waiting, next to what they built', async () => {
+    P.saveProjects([proj('My robot', { parts: [led] })]);
+    const next = proj('Traffic light');
+    ask(next);
+    await A.sendEmailLink('me@example.test');
+    A.closeAccount(); // reading the email
+    await logIn();
+    expect(here()).toEqual(['My robot', 'Traffic light']);
+    expect(server.names()).toEqual(['My robot', 'Traffic light']);
+    expect(P.selectedProject()).toBe(next.id);
+    expect(page.hash).toBe('#/workbench');
+    expect(A.getAccount().toast).toBe('Logged in. Your 2 projects are saved in your account.');
+  });
+
+  it('an example nobody changed makes room for it', async () => {
+    const looked = proj('Night light');
+    P.rememberMade(looked);
+    P.saveProjects([looked]);
+    ask(proj('Traffic light'));
+    await logIn();
+    expect(here()).toEqual(['Traffic light']);
+    expect(server.names()).toEqual(['Traffic light']);
+  });
+
+  it('with a login email on its way, the last thing they wanted counts', async () => {
+    ask(proj('Traffic light'));
+    await A.sendEmailLink('me@example.test');
+    A.closeAccount();
+    ask(proj('Night light'));
+    A.closeAccount();
+    await logIn();
+    expect(here()).toEqual(['Night light']);
+  });
+
+  it('a lesson they already started in the account opens there, not a second time', async () => {
+    const started = proj('Hello, LED', { mission: 'blink-builtin', parts: [led] });
+    server.put(started);
+    const again = proj('Hello, LED', { mission: 'blink-builtin' });
+    ask(again);
+    await logIn();
+    expect(P.loadProjects()).toEqual([started]);
+    expect(P.selectedProject()).toBe(started.id);
+    // built on this one before logging in: both stay
+    await A.logOut();
+    P.saveProjects([{ ...again, parts: [led, { ...led, id: 'LED2' }], updated: again.updated + 1 }]);
+    await logIn();
+    expect(here()).toEqual(['Hello, LED', 'Hello, LED']);
+  });
+
+  it('another open tab only hears about the login: the tab they are in goes on', async () => {
+    ask(proj('Traffic light'));
+    await A.sendEmailLink('me@example.test');
+    server.loggedInElsewhere();
+    await wait();
+    expect(A.getAccount()).toMatchObject({ status: 'in', open: false });
+    expect(A.getAccount().toast).toBeUndefined();
+    expect(here()).toEqual([]);
+    expect(store.has('board-explorer:login-return')).toBe(true);
+  });
+
+  it('a login cancelled at GitHub: back on their page, and what they wanted waits for the next try', async () => {
+    page.hash = '#/parts/lcd';
+    ask(proj('LCD test'));
+    await A.loginWithGitHub();
+    Object.assign(page, { search: '?error=access_denied&error_description=The+user+has+denied+your+application+access.', hash: '' });
+    await load();
+    A.startAccount();
+    expect(A.getAccount()).toMatchObject({ status: 'guest', open: true, note: { kind: 'error', text: 'The login was cancelled.' } });
+    expect(page).toMatchObject({ search: '', hash: '#/parts/lcd' });
+    await A.sendEmailLink('me@example.test');
+    await logIn();
+    expect(here()).toEqual(['LCD test']);
+  });
+});
+
+describe('finished lessons', () => {
+  const saved = (owner = 'me') => server.row('_progress', owner)?.data;
+
+  it('go into the account, come together from every computer, and leave with the logout', async () => {
+    G.markDone('missions', 'first-led');
+    await logIn();
+    expect(saved()).toEqual({ missions: ['first-led'], lessons: [] });
+    // finished on another computer meanwhile
+    server.rows.set('me/_progress', { owner: 'me', id: '_progress', name: '', data: { missions: ['first-led', 'dimmer'], lessons: [] } });
+    G.markDone('lessons', 'voltage');
+    await wait(2500);
+    expect(saved()).toEqual({ missions: ['first-led', 'dimmer'], lessons: ['voltage'] });
+    expect(G.getProgress()).toEqual({ missions: ['first-led', 'dimmer'], lessons: ['voltage'] });
+    await A.logOut();
+    expect(G.getProgress()).toEqual({ missions: [], lessons: [] });
+    await logIn();
+    expect(G.getProgress()).toEqual({ missions: ['first-led', 'dimmer'], lessons: ['voltage'] });
+    expect(here()).toEqual([]);
+    expect(server.deletes).toEqual([]);
+  });
+
+  it('stay here on logging out when they could not be saved', async () => {
+    await logIn();
+    server.offline = true;
+    G.markDone('missions', 'first-led');
+    await A.logOut();
+    expect(G.getProgress().missions).toEqual(['first-led']);
+  });
+
+  it('something unreadable in the account counts as nothing', () => {
+    for (const bad of [null, 'x', { missions: 'all', lessons: [1] }, []]) expect(G.readProgress(bad)).toEqual({ missions: [], lessons: [] });
+  });
+});
+
+describe('someone else on this computer', () => {
+  it('gets neither the projects nor the finished lessons of the person before', async () => {
+    P.saveProjects([proj('My robot')]);
+    G.markDone('missions', 'first-led');
+    await logIn();
+    server.endLogin(); // not logged out: the projects are still in this browser
+    await wait(10);
+    server.next = 'other';
+    await logIn();
+    expect(here()).toEqual([]);
+    expect(G.getProgress()).toEqual({ missions: [], lessons: [] });
+    expect(server.names('other')).toEqual([]);
+    expect(server.names('me')).toEqual(['My robot']);
+    expect(A.getAccount().toast).toBe('Logged in. What you build is saved in your account.');
   });
 });

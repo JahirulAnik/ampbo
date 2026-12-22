@@ -3,10 +3,12 @@ import { boards } from '../../data';
 import { CATEGORIES, LIBRARY, compDef, defaultProps } from '../../circuit/library';
 import { checkCircuit } from '../../circuit/checks';
 import { StudioEngine } from '../../circuit/engine';
-import { PROJECTS_CHANGED, encodeProject, flushProjects, loadProjects, problemText, readShared, sameRef, saveProjectsSoon, type StudioProject, type TermRef } from '../../circuit/project';
-import { getItem, getJson, isTextList, setItem } from '../../storage';
+import { PROJECTS_CHANGED, encodeProject, flushProjects, isUntouchedStarter, loadProjects, problemText, readShared, sameRef, saveProjectsSoon, selectProject, selectedProject, type StudioProject, type TermRef } from '../../circuit/project';
+import { getItem, setItem } from '../../storage';
+import { markDone, useProgress } from '../../progress';
 import { readProjectFile, saveCodeToComputer, saveProjectToComputer, PROJECT_FILE_TYPES } from '../../circuit/files';
 import { openAccount, useAccount } from '../../account/account';
+import { forMembers, isGuest, withRoom } from '../../account/guest';
 import { attachBoard, detachBoard, usePcLink } from '../../sim/pcLink';
 import { PcLinkButton, PcLinkDialog, PcLinkLine } from '../bench/PcLink';
 import { TEMPLATES } from '../../circuit/templates';
@@ -34,9 +36,7 @@ import { MissionPanel, hasWire } from '../studio/MissionPanel';
 import { LEVELS, MISSIONS, Observer, missionById, type Mission } from '../../circuit/missions';
 import { newProject } from '../../circuit/project';
 
-const CURRENT_KEY = 'board-explorer:project-current';
-
-/** The two starter projects: a blinking LED, and a button that lights an LED (Arduino Uno). */
+/** The starter projects: a blinking LED, and a button that lights an LED (Arduino Uno). A guest has room for one. */
 export function beginnerProjects(): StudioProject[] {
   const uno = boards.find((b) => b.id === 'arduino-uno-r3')!;
   const led = TEMPLATES.find((t) => t.id === 'led')!.build(uno);
@@ -44,9 +44,16 @@ export function beginnerProjects(): StudioProject[] {
   return [
     { ...led, starter: true, updated: led.created },
     { ...button, id: `${button.id}b`, created: led.created + 1, updated: led.created + 1, starter: true },
-  ];
+  ].slice(0, isGuest() ? 1 : 2);
 }
-const DONE_KEY = 'board-explorer:missions-done';
+/** The projects to open the Workbench with. A guest does not need starters next to their own project, and one starter is enough. */
+function openingProjects(): StudioProject[] {
+  const list = loadProjects();
+  if (!list.length) return beginnerProjects();
+  if (!isGuest()) return list;
+  const own = list.filter((p) => !isUntouchedStarter(p));
+  return own.length ? own : [list.find((p) => p.id === selectedProject()) ?? list[0]];
+}
 /** A picture for each lesson in the lessons strip. */
 const LESSON_ICON: Record<string, string> = { 'blink-builtin': '💡', 'first-led': '🔴', 'button-led': '🔘', dimmer: '🎛️', alarm: '🔔', 'servo-sweep': '🦾', distance: '📏', oled: '🖥️', traffic: '🚦' };
 
@@ -56,15 +63,10 @@ const importedLinks = new Set<string>();
 export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId: string; sub?: string; onConsumedSub: () => void }) {
   const shared = sub && !sub.startsWith('m-') && sub !== 'new' ? sub : undefined;
   const onConsumedShare = onConsumedSub;
-  const [projects, setProjects] = useState<StudioProject[]>(() => {
-    const list = loadProjects();
-    if (list.length) return list;
-    // First visit: two beginner projects on the Uno.
-    void defaultBoardId;
-    return beginnerProjects();
-  });
-  const [currentId, setCurrentId] = useState<string>(() => getItem(CURRENT_KEY) ?? '');
+  const [projects, setProjects] = useState<StudioProject[]>(openingProjects);
+  const [currentId, setCurrentId] = useState<string>(selectedProject);
   const account = useAccount();
+  const guest = account.status === 'guest';
   const pcLink = usePcLink();
   const [linkOpen, setLinkOpen] = useState(false);
   const project = projects.find((p) => p.id === currentId) ?? projects[0];
@@ -149,7 +151,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const [palCat, setPalCat] = useState<string>('all');
   // 3D: does dragging the desk turn the view, or move (slide) it?
   const [pan3d, setPan3d] = useState(false);
-  const [doneMissions, setDoneMissions] = useState<string[]>(() => getJson(DONE_KEY, [], isTextList));
+  const doneMissions = useProgress().missions;
   const observer = useRef(new Observer());
   const [view, setView] = useState<View>({ x: 40, y: 40, k: 0.8 });
   const [running, setRunning] = useState(false);
@@ -196,6 +198,8 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
         const next = [...fresh, ...merged];
         return next.length ? next : beginnerProjects();
       });
+      const open = e instanceof CustomEvent ? (e.detail as { open?: string } | null)?.open : undefined;
+      if (open) setCurrentId(open);
     };
     window.addEventListener('storage', on);
     window.addEventListener(PROJECTS_CHANGED, on);
@@ -204,23 +208,32 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       window.removeEventListener(PROJECTS_CHANGED, on);
     };
   }, []);
-  useEffect(() => void setItem(CURRENT_KEY, project.id), [project.id]);
+  useEffect(() => selectProject(project.id), [project.id]);
+
+  /** Puts a new project into the list, in place of the ones that go, and opens it. */
+  const put = useCallback((p: StudioProject, gone: Set<string>) => {
+    // recorded at once, so a second call before the next render (double click, dev mode) sees it
+    latest.current = [p, ...latest.current.filter((x) => !gone.has(x.id))];
+    setProjects((list) => [p, ...list.filter((x) => x.id !== p.id && !gone.has(x.id))]);
+    setCurrentId(p.id);
+  }, []);
 
   // Open a shared project from a link.
   useEffect(() => {
+    if (!shared) importedLinks.clear(); // done: the same link can be opened again
     if (!shared || importedLinks.has(shared)) return;
     importedLinks.add(shared); // effects can run twice; import each link once
     void readShared(shared).then(({ project: p, problem }) => {
       if (p) {
         p.name = `${p.name} (shared)`;
-        latest.current = [p, ...latest.current];
-        setProjects((list) => [p, ...list]);
-        setCurrentId(p.id);
-        setToast('Opened the shared project. It is saved in your projects.');
+        withRoom(p, latest.current, (gone) => {
+          put(p, gone);
+          setToast(isGuest() ? 'Opened the shared project. Log in if you want to keep it.' : 'Opened the shared project. It is saved in your projects.');
+        });
       } else setToast(problemText(problem, 'That link'));
       onConsumedShare();
     });
-  }, [shared, onConsumedShare]);
+  }, [shared, onConsumedShare, put]);
 
   // The engine runs the code and the circuit.
   const engine = useRef<StudioEngine | null>(null);
@@ -610,12 +623,8 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const reference = useMemo(() => (mission ? mission.build(board) : null), [mission, board]);
   const achieved = Boolean(mission && eng.sim && mission.done(observer.current.o, project));
   useEffect(() => {
-    if (mission && achieved && !doneMissions.includes(mission.id)) {
-      const next = [...doneMissions, mission.id];
-      setDoneMissions(next);
-      setItem(DONE_KEY, JSON.stringify(next));
-    }
-  }, [achieved, mission, doneMissions]);
+    if (mission && achieved) markDone('missions', mission.id);
+  }, [achieved, mission]);
 
   /** Opens the mission's project, creating it (empty bench, starter code) the first time. */
   const startMission = useCallback(
@@ -624,20 +633,21 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       const existing = latest.current.find((p) => p.mission === m.id);
       const usable = board.language !== 'python' && (!m.available || m.available(board));
       const b = existing ? boards.find((x) => x.id === existing.boardId)! : boards.find((x) => x.id === (usable ? board.id : 'arduino-uno-r3'))!;
+      const show = () => {
+        setCard('steps');
+        setTimeout(() => setView(fitView(m.build(b), b, canvasWrap.current?.querySelector('svg') ?? null)), 60);
+      };
       if (existing) {
         setCurrentId(existing.id);
-      } else {
-        const ref = m.build(b);
-        const p: StudioProject = { ...newProject(b.id, m.title), mission: m.id, description: m.summary, code: ref.code };
-        // record it at once, so a second call before the next render (double click, dev mode) reuses it
-        latest.current = [p, ...latest.current];
-        setProjects((list) => (list.some((x) => x.mission === m.id) ? list : [p, ...list]));
-        setCurrentId(p.id);
+        return show();
       }
-      setCard('steps');
-      setTimeout(() => setView(fitView(m.build(b), b, canvasWrap.current?.querySelector('svg') ?? null)), 60);
+      const p: StudioProject = { ...newProject(b.id, m.title), mission: m.id, description: m.summary, code: m.build(b).code };
+      withRoom(p, latest.current, (gone) => {
+        put(p, gone);
+        show();
+      });
     },
-    [board],
+    [board, put],
   );
   // "Build your own idea" (#/workbench/new): a fresh project with only the board, never the last one you had open.
   const startedNew = useRef(false);
@@ -653,9 +663,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     if (!emptyAlready) {
       const b = boards.find((x) => x.id === defaultBoardId && x.language !== 'python') ?? boards.find((x) => x.id === 'arduino-uno-r3')!;
       const p = newProject(b.id, 'My project');
-      latest.current = [p, ...latest.current];
-      setProjects((list) => [p, ...list]);
-      setCurrentId(p.id);
+      withRoom(p, latest.current, (gone) => put(p, gone));
     }
     onConsumedSub();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -670,12 +678,14 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   }, [sub, startMission, onConsumedSub]);
 
   // ---------- project actions ----------
-  const addProject = (p: StudioProject) => {
-    stop();
-    setProjects((list) => [p, ...list]);
-    setCurrentId(p.id);
+  const addProject = (p: StudioProject, done?: () => void) => {
     setMenu(null);
-    setTimeout(() => setView(fitView(p, boards.find((b) => b.id === p.boardId)!, canvasWrap.current?.querySelector('svg') ?? null)), 50);
+    withRoom(p, latest.current, (gone) => {
+      stop();
+      put(p, gone);
+      setTimeout(() => setView(fitView(p, boards.find((b) => b.id === p.boardId)!, canvasWrap.current?.querySelector('svg') ?? null)), 50);
+      done?.();
+    });
   };
   const changeBoard = (id: string) => {
     const nb = boards.find((b) => b.id === id)!;
@@ -691,17 +701,21 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     ];
     setToast(parts.filter(Boolean).join(' '));
   };
-  const exportFile = () => {
-    void saveProjectToComputer(project).then((r) => r !== 'cancelled' && setToast(r === 'saved' ? `Saved “${project.name}” on your computer.` : `Downloaded “${project.name}”. Find it in your Downloads folder.`));
-  };
+  const exportFile = () =>
+    forMembers('file', () => {
+      setMenu(null); // the open menu would cover the message
+      void saveProjectToComputer(project).then((r) => r !== 'cancelled' && setToast(r === 'saved' ? `Saved “${project.name}” on your computer.` : `Downloaded “${project.name}”. Find it in your Downloads folder.`));
+    });
+  const exportCode = () => forMembers('file', () => void saveCodeToComputer(project, board));
   const importFile = (file: File) => {
+    setMenu(null);
     void readProjectFile(file).then(({ project: p, problem }) => {
       if (!p) return setToast(problemText(problem, 'That file'));
-      addProject(p);
-      setToast(`Opened "${p.name}" from your computer.`);
+      addProject(p, () => setToast(`Opened “${p.name}” from your computer.`));
     });
   };
   const share = async () => {
+    setMenu(null);
     const code = await encodeProject(project);
     const url = `${location.origin}${location.pathname}#/studio/${code}`;
     try {
@@ -900,10 +914,12 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                 <strong>＋ New project</strong>
                 <span className="muted small">Start blank, from a template or from an example</span>
               </button>
-              <button className="tmpl" onClick={() => setMenu('projects')}>
-                <strong>📁 Your projects ({projects.length})</strong>
-                <span className="muted small">Open or delete a project</span>
-              </button>
+              {(!guest || projects.length > 1) && (
+                <button className="tmpl" onClick={() => setMenu('projects')}>
+                  <strong>📁 Your projects ({projects.length})</strong>
+                  <span className="muted small">Open or delete a project</span>
+                </button>
+              )}
               <button className="tmpl" onClick={() => setMenu('missions')}>
                 <strong>🎯 Missions</strong>
                 <span className="muted small">Short lessons that guide you step by step</span>
@@ -913,9 +929,15 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                 <textarea rows={3} value={project.description} onChange={(e) => update((p) => ({ ...p, description: e.target.value }))} />
               </label>
               <div className="row-gap">
-                <button className="small-btn" onClick={() => void share()}>🔗 Copy share link</button>
-                <button className="small-btn" onClick={exportFile} title="Save this project as a .diodebench file">💾 Save to computer</button>
-                <button className="small-btn" onClick={() => void saveCodeToComputer(project, board)} title="Save the code as a file for the Arduino IDE">⬇ Code file</button>
+                <button className="small-btn" onClick={() => forMembers('share', () => void share())} title={guest ? 'Log in to share your project' : 'Copy a link that opens a copy of this project'}>
+                  {guest ? '🔒' : '🔗'} Copy share link
+                </button>
+                <button className="small-btn" onClick={exportFile} title={guest ? 'Log in to save it on your computer' : 'Save this project as a .diodebench file'}>
+                  {guest ? '🔒' : '💾'} Save to computer
+                </button>
+                <button className="small-btn" onClick={exportCode} title={guest ? 'Log in to save the code as a file' : 'Save the code as a file for the Arduino IDE'}>
+                  {guest ? '🔒' : '⬇'} Code file
+                </button>
                 <label className="small-btn file-btn">
                   📂 Open from computer
                   <input type="file" accept={PROJECT_FILE_TYPES} onChange={(e) => {
@@ -924,7 +946,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                       if (f) importFile(f);
                     }} hidden />
                 </label>
-                <button className="small-btn" onClick={() => addProject({ ...project, id: `p${Date.now().toString(36)}`, name: `${project.name} (copy)`, created: Date.now() })}>Duplicate</button>
+                {!guest && <button className="small-btn" onClick={() => addProject({ ...project, id: `p${Date.now().toString(36)}`, name: `${project.name} (copy)`, created: Date.now() })}>Duplicate</button>}
               </div>
               <p className="muted small">
                 {project.parts.length} parts · {project.wires.length} wires ·{' '}
@@ -934,7 +956,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                   'saved in this browser'
                 ) : (
                   <>
-                    saved in this browser.{' '}
+                    only in this browser.{' '}
                     <button className="link" onClick={openAccount}>
                       Log in
                     </button>{' '}
@@ -1263,6 +1285,11 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
               </>
             ) : (
               'Board off'
+            )}
+            {guest && !running && !eng.burnt.size && (
+              <button className="link st-login" onClick={openAccount} title="Without an account, this project is only in this browser, and there is room for one.">
+                Log in to save
+              </button>
             )}
             {eng.burnt.size > 0 && (
               <button className="small-btn" onClick={() => { eng.resetDamage(); setTick((t) => t + 1); }}>

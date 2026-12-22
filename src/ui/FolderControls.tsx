@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { allowFolder, checkFolder, connectFolder, disconnectFolder, useFolder } from '../account/folder';
+import { forMembers, useGuest } from '../account/guest';
 import { ago } from './agoText';
 
 /** The project folder on this PC: choose it, allow it again, check it, change it. "bar" is the short form for Your projects. */
 export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' }) {
   const f = useFolder();
+  const guest = useGuest();
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 20000);
@@ -16,6 +18,17 @@ export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' 
       <p className="muted small">
         This browser cannot connect to a folder. Use Chrome or Edge on a computer, or save single projects with <strong>💾 Save to computer</strong> and open them with{' '}
         <strong>📂 Open from computer</strong> in Your projects.
+      </p>
+    );
+
+  if (guest)
+    return variant === 'bar' ? null : (
+      <p className="muted small">
+        Every project as files in a folder on this PC, ready for the Arduino IDE.{' '}
+        <button className="link" onClick={() => forMembers('folder', () => undefined)}>
+          Log in
+        </button>{' '}
+        to use it.
       </p>
     );
 

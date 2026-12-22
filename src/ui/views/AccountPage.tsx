@@ -3,11 +3,21 @@ import { deleteAccount, logOut, openAccount, syncNow, useAccount } from '../../a
 import { useFolder } from '../../account/folder';
 import { saveJsonToComputer } from '../../circuit/files';
 import { PROJECTS_CHANGED, isUntouchedStarter, loadProjects, unreadableProjects } from '../../circuit/project';
+import { getProgress } from '../../progress';
 import { SITE } from '../../site';
 import { initials } from '../Account';
 import { ago } from '../agoText';
 import { ConfirmButton } from '../ConfirmButton';
 import { FolderControls } from '../FolderControls';
+
+const CAN_DO: [string, string, string][] = [
+  ['Boards, parts, lessons, example projects', '✓', '✓'],
+  ['Build and run projects', 'one at a time', 'many'],
+  ['Keep them and open them on any computer', '–', '✓'],
+  ['Your own copies of example projects', '–', '✓'],
+  ['Share links, files and a folder on your PC', '–', '✓'],
+  ['Lesson progress', 'in this browser', 'on any computer'],
+];
 
 /** #/account: who is logged in, where the projects are saved (browser, account, folder on this PC), and the learner's data. */
 export function AccountPage() {
@@ -50,6 +60,7 @@ export function AccountPage() {
       exported: new Date().toISOString(),
       account: loggedIn ? { email: a.email ?? null, name: a.name ?? null, username: a.username ?? null, loginWith: a.provider ?? null } : null,
       projects: [...loadProjects(), ...unreadableProjects().map((u) => u.raw)],
+      finished: getProgress(),
     });
   };
 
@@ -92,7 +103,7 @@ export function AccountPage() {
             </span>
             <div className="ap-who">
               <h2>You are not logged in</h2>
-              <p className="muted">Log in to keep your projects in your account and open them on any computer. Everything works without it too.</p>
+              <p className="muted">You can look around and try one project. Log in to keep what you build and open it on any computer.</p>
             </div>
             <button className="primary" onClick={openAccount}>
               Log in
@@ -100,6 +111,30 @@ export function AccountPage() {
           </>
         )}
       </section>
+
+      {a.status === 'guest' && (
+        <section className="panel">
+          <h2>What you can do</h2>
+          <table className="can-do">
+            <thead>
+              <tr>
+                <th />
+                <th scope="col">Without an account</th>
+                <th scope="col">Logged in (free)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CAN_DO.map(([what, guest, member]) => (
+                <tr key={what}>
+                  <th scope="row">{what}</th>
+                  <td className={guest === '–' ? 'no' : ''}>{guest}</td>
+                  <td>{member}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <section className="panel">
         <h2>Where your projects are saved</h2>
@@ -111,7 +146,7 @@ export function AccountPage() {
             <div>
               <strong>This browser</strong>
               <p className="muted small">
-                {count === 1 ? '1 project' : `${count} projects`}. Always here, also without internet.
+                {count === 1 ? '1 project' : `${count} projects`}. {a.status === 'guest' ? 'It stays until you clear your browser data.' : 'Always here, also without internet.'}
               </p>
             </div>
           </div>
@@ -153,7 +188,7 @@ export function AccountPage() {
         <div className="save-row plain">
           <div>
             <strong>Download all my data</strong>
-            <p className="muted small">All your projects{loggedIn ? ' and your account details' : ''} in one file, as a backup or to take elsewhere.</p>
+            <p className="muted small">All your projects and finished lessons{loggedIn ? ', and your account details,' : ''} in one file, as a backup or to take elsewhere.</p>
           </div>
           <button className="small-btn" onClick={download}>
             ⬇ Download
@@ -163,7 +198,7 @@ export function AccountPage() {
           <div className="save-row plain danger-row">
             <div>
               <strong>Delete my account</strong>
-              <p className="muted small">Deletes your account and every project saved in it, right away. This cannot be undone. The copies in this browser and in your folder stay.</p>
+              <p className="muted small">Deletes your account with every project and your lesson progress in it, right away. This cannot be undone. The copies in this browser and in your folder stay.</p>
             </div>
             <ConfirmButton
               label="Delete my account"

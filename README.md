@@ -6,7 +6,7 @@ A free web app for learning electronics: explore real boards in 3D, build circui
 
 The site has a start page and six sections, plus a search box in the top bar (Ctrl+K) that finds parts, boards, projects, missions and lessons from everyday words ("light", "distance", "screen") and forgives typos:
 
-- **Home**: one clear path for beginners (meet a board → learn the basics → missions → test yourself), with progress saved in the browser.
+- **Home**: one clear path for beginners (meet a board → learn the basics → missions → test yourself), with progress saved in the browser and the account.
 - **Boards**: a realistic 3D board on a desk. Turn it, zoom, or flip it over; tap any part or pin for a plain-language description. Below: strengths, trade-offs, safety notes, project ideas ("Start this project" opens it ready-wired on the Workbench) and official links.
 - **Parts**: all 43 components with a picture, what each does, how to wire it, example code and the projects that use it. **Try it in the Workbench** opens a new project with the part already wired and the example code loaded, moved to your board's pins.
 - **Projects**: 17 example projects (lights, buttons, sound, motion, sensors, screens, electronics) with filters, a 3D preview, a parts list, what you learn, how it works, the wiring and the code. **Make my copy** puts an editable copy in **My projects**, where everything you made is listed and marked (your own idea, copy of an example, mission build), with open, rename, duplicate, share link, export and delete. Every example is tested to build, run and pass the safety checks on all seven Arduino-style boards.
@@ -24,7 +24,7 @@ What the engine does:
 
 Boards (14): Arduino Uno R3, Uno R4 WiFi, Nano, Mega 2560 R3, Leonardo, ESP32 DevKit V1, ESP32-S3 DevKitC-1, Seeed XIAO ESP32-C3, NodeMCU (ESP8266), Wemos D1 mini, Raspberry Pi Pico, Pico W, STM32 Blue Pill and Raspberry Pi 4 Model B.
 
-There is no account and no backend: everything runs in the browser.
+Everything runs in the browser. Without an account people can look at everything and build one project at a time; an account (Supabase, see `supabase/SETUP.md`) keeps all projects and lesson progress, and opens sharing, files and a folder on the PC. The rules for visitors are in `src/account/guest.ts`.
 
 > **Data status:** the pin data has not yet had the two-person datasheet review the project requires. The app shows a banner until a board's `verified` flag is set. How to check a board: [docs/ADDING_A_BOARD.md](docs/ADDING_A_BOARD.md).
 

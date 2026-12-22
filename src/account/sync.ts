@@ -1,4 +1,4 @@
-import { isUntouchedStarter, readProject, type StudioProject, type UnreadableProject } from '../circuit/project';
+import { isUntouched, isUntouchedStarter, readProject, type StudioProject, type UnreadableProject } from '../circuit/project';
 // Merging the projects in this browser with the ones saved in the account.
 // "base" remembers each project as it was at the last successful sync (by a fingerprint), so a project missing on one side
 // can be told apart: deleted there (remove it here too) or new here (save it there).
@@ -42,6 +42,8 @@ export interface MergeResult {
   remove: string[];
   /** The new base: fingerprint of every project both sides will have. */
   base: Record<string, string>;
+  /** Projects of this browser that the account already has: their id, and the id of the one to use instead. */
+  twins: Record<string, string>;
   /** True when the browser's list changed. */
   changed: boolean;
 }
@@ -54,8 +56,13 @@ export function merge(local: StudioProject[], remote: StudioProject[], base: Rec
   const remove: string[] = [];
   const next: Record<string, string> = {};
   let changed = false;
-  // projects made in this browser that the account already has under another id (the starter projects on a new computer)
-  const remoteContent = new Set(remote.filter((r) => !L.has(r.id)).map(contentKey));
+  // projects made in this browser that the account already has under another id (the starter projects on a new computer),
+  // or a lesson that was only opened here, and is started in the account
+  const others = remote.filter((r) => !L.has(r.id));
+  const sameContent = new Map(others.map((r) => [contentKey(r), r.id]));
+  const sameLesson = new Map(others.filter((r) => r.mission).map((r) => [r.mission!, r.id]));
+  const twins: Record<string, string> = {};
+  const twin = (l: StudioProject) => sameContent.get(contentKey(l)) ?? (l.mission && isUntouched(l) ? sameLesson.get(l.mission) : undefined);
 
   for (const l of local) {
     const r = R.get(l.id);
@@ -86,8 +93,9 @@ export function merge(local: StudioProject[], remote: StudioProject[], base: Rec
       // the account has the learner's own projects: the starters are not needed; otherwise they stay here only
       if (remote.length) changed = true;
       else out.set(l.id, l);
-    } else if (remoteContent.has(contentKey(l))) {
-      changed = true; // the same project is already in the account
+    } else if (twin(l)) {
+      twins[l.id] = twin(l)!; // the same project is already in the account
+      changed = true;
     } else {
       out.set(l.id, l);
       upsert.push(l);
@@ -108,8 +116,9 @@ export function merge(local: StudioProject[], remote: StudioProject[], base: Rec
     next[r.id] = hr;
     changed = true;
   }
+  added.sort((a, b) => b.updated - a.updated); // on a new computer the Workbench opens the first: what they changed last
 
-  return { local: [...added, ...local.flatMap((l) => (out.has(l.id) ? [out.get(l.id)!] : []))], upsert, remove, base: next, changed };
+  return { local: [...added, ...local.flatMap((l) => (out.has(l.id) ? [out.get(l.id)!] : []))], upsert, remove, base: next, twins, changed };
 }
 
 export interface SyncPlan {

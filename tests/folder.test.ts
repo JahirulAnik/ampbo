@@ -1,64 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { scanFolder, sketchName, writeFolder, type DirHandleLike, type FileHandleLike, type FolderIndex } from '../src/account/folder';
+import { scanFolder, sketchName, writeFolder, type FolderIndex } from '../src/account/folder';
 import type { StudioProject } from '../src/circuit/project';
-
-// ---------- a folder in memory, with the parts of the File System Access API the app uses ----------
-
-let clock = 1_000;
-class FakeFile implements FileHandleLike {
-  kind = 'file' as const;
-  constructor(
-    public name: string,
-    public data = '',
-    public time = 0,
-  ) {}
-  async getFile() {
-    return { lastModified: this.time, text: async () => this.data };
-  }
-  async createWritable() {
-    let buf = '';
-    return {
-      write: async (d: string) => void (buf += d),
-      close: async () => {
-        this.data = buf;
-        this.time = ++clock;
-      },
-    };
-  }
-}
-class FakeDir implements DirHandleLike {
-  kind = 'directory' as const;
-  entries = new Map<string, FakeDir | FakeFile>();
-  constructor(public name: string) {}
-  async getDirectoryHandle(name: string, o?: { create?: boolean }) {
-    let e = this.entries.get(name);
-    if (!e && o?.create) this.entries.set(name, (e = new FakeDir(name)));
-    if (!(e instanceof FakeDir)) throw Object.assign(new Error('not found'), { name: 'NotFoundError' });
-    return e;
-  }
-  async getFileHandle(name: string, o?: { create?: boolean }) {
-    let e = this.entries.get(name);
-    if (!e && o?.create) this.entries.set(name, (e = new FakeFile(name)));
-    if (!(e instanceof FakeFile)) throw Object.assign(new Error('not found'), { name: 'NotFoundError' });
-    return e;
-  }
-  async removeEntry(name: string) {
-    this.entries.delete(name);
-  }
-  async *values() {
-    yield* this.entries.values();
-  }
-  /** Test helper: the file at a path like "Blink/Blink.ino". */
-  at(path: string): FakeFile | undefined {
-    const [head, ...rest] = path.split('/');
-    const e = this.entries.get(head);
-    if (!rest.length) return e instanceof FakeFile ? e : undefined;
-    return e instanceof FakeDir ? e.at(rest.join('/')) : undefined;
-  }
-  tree(): string[] {
-    return [...this.entries.values()].flatMap((e) => (e instanceof FakeDir ? e.tree().map((t) => `${e.name}/${t}`) : [e.name])).sort();
-  }
-}
+import { FakeDir, FakeFile, tick } from './pretend';
 
 const proj = (id: string, name: string, extra: Partial<StudioProject> = {}): StudioProject => ({
   id,
@@ -141,10 +84,10 @@ describe('A project folder on the PC', () => {
     const other = new FakeDir('From USB');
     await writeFolder(other, [proj('x', 'Traffic light')], {});
     root.entries.set('Traffic_light', other.entries.get('Traffic_light')!);
-    root.entries.set('robot.diodebench', new FakeFile('robot.diodebench', JSON.stringify(proj('y', 'Robot')), ++clock));
-    root.entries.set('junk.diodebench', new FakeFile('junk.diodebench', 'not json', ++clock));
+    root.entries.set('robot.diodebench', new FakeFile('robot.diodebench', JSON.stringify(proj('y', 'Robot')), tick()));
+    root.entries.set('junk.diodebench', new FakeFile('junk.diodebench', 'not json', tick()));
     // saved before the app was renamed
-    root.entries.set('old.circuitnest', new FakeFile('old.circuitnest', JSON.stringify(proj('z', 'Old project')), ++clock));
+    root.entries.set('old.circuitnest', new FakeFile('old.circuitnest', JSON.stringify(proj('z', 'Old project')), tick()));
     const s = await scanFolder(root, [proj('a', 'Blink')], {});
     expect(s.added.sort()).toEqual(['Old project', 'Robot', 'Traffic light']);
     expect(s.projects.map((p) => p.id).sort()).toEqual(['a', 'x', 'y', 'z']);
@@ -159,7 +102,7 @@ describe('A project folder on the PC', () => {
     expect(s.changed).toBe(false);
     const ino = root.at('Blink/Blink.ino')!;
     ino.data = 'void setup() { pinMode(13, OUTPUT); }\nvoid loop() {}\n';
-    ino.time = ++clock;
+    ino.time = tick();
     s = await scanFolder(root, [a], r.index);
     expect(s.codeChanged).toEqual(['Blink']);
     expect(s.projects[0].code).toContain('pinMode(13, OUTPUT)');
@@ -172,7 +115,7 @@ describe('A project folder on the PC', () => {
     const root = new FakeDir('Diodebench');
     const a = proj('a', 'Blink', { updated: 10 });
     await writeFolder(root, [a], {});
-    const newer = { ...a, code: 'newer in the app', updated: clock + 100 };
+    const newer = { ...a, code: 'newer in the app', updated: tick() + 100 };
     const s = await scanFolder(root, [newer], {}); // the index was cleared
     expect(s.projects[0].code).toBe('newer in the app');
     const w = await writeFolder(root, s.projects, s.index);

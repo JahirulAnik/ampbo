@@ -20,7 +20,7 @@ export function About({ section }: { section?: string }) {
         <h2>About {SITE.name}</h2>
         <p>
           {SITE.name} is a free place to learn electronics: explore real boards in 3D, build circuits, write Arduino code and run it on a virtual board, before you touch
-          real hardware. No account, no ads, no tracking.
+          real hardware. No ads, no tracking.
         </p>
         <h3>Terms of use</h3>
         <ul>
@@ -90,7 +90,7 @@ export function About({ section }: { section?: string }) {
         <ul>
           <li>Look up the boards (Arduino, ESP32, Raspberry Pi Pico, STM32…), their pins, and every part.</li>
           <li>Build a project from parts, wires and code, test it in the simulator, and give you a link to open it.</li>
-          <li>Check a project you share with it: in the Workbench, open the project menu (☰) and choose <strong>Copy share link</strong>, then paste the link in Claude.</li>
+          <li>Check a project you share with it: in the Workbench, log in, open the project menu (☰) and choose <strong>Copy share link</strong>, then paste the link in Claude.</li>
           <li>Open any of the example projects.</li>
         </ul>
         <p className="muted small">
@@ -102,14 +102,14 @@ export function About({ section }: { section?: string }) {
       <section className="panel" id="privacy">
         <h2>Privacy</h2>
         <ul>
-          <li>{SITE.name} sets no cookies and uses no analytics or advertising. You can use all of it without an account.</li>
+          <li>{SITE.name} sets no cookies and uses no analytics or advertising. You can look at everything and try one project without an account.</li>
           <li>
-            Without an account, your projects, mission progress and settings are stored only in your own browser (local storage). They are never sent to us. Clearing your
-            browser data deletes them; use <strong>💾 Save to computer</strong> in My projects to keep a copy as a file.
+            Without an account, your project, lesson progress and settings are stored only in your own browser (local storage). They are never sent to us. Clearing your
+            browser data deletes them.
           </li>
           <li>
-            <strong>If you log in</strong> (with an email link or with GitHub), we store your email address, the name GitHub shares (when you use GitHub) and the projects you
-            save: board, parts, wires, notes and code. We use them only to log you in and to give you your projects on any computer. Nobody else can see your projects.
+            <strong>If you log in</strong> (with an email link or with GitHub), we store your email address, the name GitHub shares (when you use GitHub), the projects you
+            build (board, parts, wires, notes and code) and which lessons you have finished. We use them only to log you in and to give you your projects on any computer. Nobody else can see your projects.
             The login is kept in your browser's local storage, not in a cookie. The data is stored by Supabase, our hosting provider for accounts, on servers in the EU
             (Frankfurt, Germany); see the <a href="https://supabase.com/privacy">Supabase privacy policy</a>.
           </li>
@@ -122,8 +122,8 @@ export function About({ section }: { section?: string }) {
             to the sketch. Only to the address you enter, usually your own PC; nothing goes to us.
           </li>
           <li>
-            <strong>Delete my account</strong> (on the Account page: click your initials at the top right) deletes your account and every project saved in it right away. Logging out removes your
-            projects from that browser; they stay in your account.
+            <strong>Delete my account</strong> (on the Account page: click your initials at the top right) deletes your account, every project saved in it and your lesson progress right away. Logging out
+            removes them from that browser; they stay in your account.
           </li>
           <li>
             A share link contains the project itself, encoded in the address. Anyone you give the link to can open a copy; nothing is stored on a server.

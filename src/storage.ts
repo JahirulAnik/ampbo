@@ -58,6 +58,7 @@ export function setStorageProblem(on: boolean) {
   problem = on;
   for (const fn of listeners) fn();
 }
+export const hasStorageProblem = () => problem;
 export function useStorageProblem(): boolean {
   return useSyncExternalStore(
     (fn) => {

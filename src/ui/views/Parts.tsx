@@ -6,7 +6,8 @@ import { MISSIONS } from '../../circuit/missions';
 import { PART_CODE, PART_WIRING, wireHint } from '../../circuit/partDocs';
 import { switchBoard } from '../../circuit/switchBoard';
 import { autoColor } from '../studio/Canvas';
-import { newProject, openProject, type StudioProject } from '../../circuit/project';
+import { openInWorkbench } from '../../account/guest';
+import { newProject, type StudioProject } from '../../circuit/project';
 import { frame } from '../../circuit/templates';
 import { search } from '../../search';
 import { PartGraphic } from '../studio/PartGraphics';
@@ -98,8 +99,7 @@ function PartDetail({ type, boardId, onBack, openWorkbench }: { type: string; bo
       : Object.keys(wiring).length
         ? `${d.name}, wired and ready: press ▶ Run.`
         : `Connect ${d.name} as its Parts page shows, then press ▶ Run.`;
-    openProject(p);
-    openWorkbench();
+    openInWorkbench(p, openWorkbench);
   };
 
   return (

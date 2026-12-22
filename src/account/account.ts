@@ -1,12 +1,27 @@
 import { useSyncExternalStore } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import { SITE } from '../site';
-import { loadProjects, onProjectsSaved, replaceProjects, unreadableProjects, type StudioProject, type UnreadableProject } from '../circuit/project';
+import {
+  forgetMade,
+  isUntouched,
+  isUntouchedStarter,
+  loadProjects,
+  onProjectsSaved,
+  readProject,
+  rememberMade,
+  replaceProjects,
+  selectedProject,
+  unreadableProjects,
+  type StudioProject,
+  type UnreadableProject,
+} from '../circuit/project';
+import { NO_PROGRESS, getProgress, joinProgress, onProgress, readProgress, replaceProgress, sameProgress, type Progress } from '../progress';
 import { getItem, getJson, removeItem, setItem } from '../storage';
 import { fingerprint, localChanges, planSync } from './sync';
 import type { Client } from './client';
-// The account: logging in (email link or GitHub) and keeping the projects of this browser and the account in step.
-// The browser stays the working copy, so everything works offline and without an account; the account gets each change a moment later.
+// The account: logging in (email link or GitHub) and keeping the projects and lesson progress of this browser and the account in step.
+// The browser stays the working copy, so everything works offline too; the account gets each change a moment later.
+// What people can do without an account is in guest.ts.
 
 const AUTH_KEY = 'diodebench-auth';
 // The app was called CircuitNest before: people logged in then stay logged in.
@@ -20,14 +35,25 @@ const BASE_KEY = 'board-explorer:sync-base';
 const RETURN_KEY = 'board-explorer:login-return';
 /** A project bigger than this is not saved online (the database allows 500 kB). */
 const MAX_BYTES = 450_000;
+/** The row next to the projects that holds the finished lessons and missions. */
+const PROGRESS_ID = '_progress';
 
 export type SyncState = 'idle' | 'saving' | 'saved' | 'offline' | 'error';
 export interface Note {
   kind: 'ok' | 'error' | 'info';
   text: string;
 }
+/** Why the login window opened, when it was not the "Log in" button. */
+export interface LoginReason {
+  title: string;
+  text: string;
+  /** What they were about to open: it is waiting for them when they come back logged in. */
+  project?: StudioProject;
+  /** What they can do instead, without an account. */
+  instead?: { text: string; label: string; run: () => void };
+}
 export interface AccountState {
-  /** off: accounts are not set up for this copy of the site. */
+  /** off: accounts are not set up for this copy of the site. starting: a login is stored, and is being checked. */
   status: 'off' | 'guest' | 'starting' | 'in';
   userId?: string;
   email?: string;
@@ -43,29 +69,43 @@ export interface AccountState {
   note?: Note;
   /** The login window is open. */
   open: boolean;
+  why?: LoginReason;
   /** A short message at the bottom of the page (after logging out, for example). */
   toast?: string;
 }
 
 const configured = () => Boolean(SITE.supabase.url && SITE.supabase.key);
 const LOGGED_OUT = { status: 'guest', userId: undefined, email: undefined, name: undefined, username: undefined, provider: undefined, sync: 'idle', syncError: undefined } as const;
-let state: AccountState = { status: configured() ? 'guest' : 'off', sync: 'idle', open: false };
+/** The login kept in this browser. Without internet nobody can confirm it, but it still counts. */
+const storedUser = (): User | null => getJson<{ user?: User } | null>(AUTH_KEY, null)?.user ?? null;
+const loginComing = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('code');
+// known from the first moment, so no page takes someone who is logged in for a guest
+let state: AccountState = { status: !configured() ? 'off' : storedUser() || loginComing() ? 'starting' : 'guest', sync: 'idle', open: false };
 const listeners = new Set<() => void>();
 function set(patch: Partial<AccountState>) {
   state = { ...state, ...patch };
   for (const fn of listeners) fn();
 }
-const subscribe = (fn: () => void) => {
+/** Calls fn after every change of the account state. Returns a function that stops it. */
+export const onAccountChange = (fn: () => void) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
 };
 export const getAccount = () => state;
 export function useAccount(): AccountState {
-  return useSyncExternalStore(subscribe, getAccount);
+  return useSyncExternalStore(onAccountChange, getAccount);
 }
 
-export const openAccount = () => set({ open: true });
-export const closeAccount = () => set({ open: false, note: undefined });
+export const openAccount = () => set({ open: true, why: undefined });
+/** Opens the login window and says what logging in is needed for. */
+export function askLogin(why: LoginReason) {
+  set({ open: true, why, note: undefined });
+  if (getItem(RETURN_KEY)) rememberPage(); // a login email is already on its way: it leads to what they want now
+}
+export function closeAccount() {
+  waiting = undefined;
+  set({ open: false, note: undefined, why: undefined });
+}
 let toastTimer = 0;
 export function showToast(text: string) {
   clearTimeout(toastTimer);
@@ -101,8 +141,9 @@ function urlInfo() {
   const search = new URLSearchParams(location.search);
   // pages use #/…; anything else in the hash came from the login server
   const hash = location.hash && !location.hash.startsWith('#/') ? new URLSearchParams(location.hash.slice(1)) : new URLSearchParams();
-  const error = search.get('error_description') ?? hash.get('error_description') ?? search.get('error') ?? hash.get('error');
-  return { code: search.get('code'), error, errorCode: search.get('error_code') ?? hash.get('error_code') };
+  const get = (k: string) => search.get(k) ?? hash.get(k);
+  const kind = get('error');
+  return { code: search.get('code'), error: get('error_description') ?? kind, errorCode: `${get('error_code') ?? ''} ${kind ?? ''}` };
 }
 
 function cleanUrl() {
@@ -112,14 +153,42 @@ function cleanUrl() {
   history.replaceState(history.state, '', url.toString());
 }
 
-/** Goes back to the page they were on when they started logging in. */
-function restorePage() {
-  const saved = getJson<{ hash?: string; at?: number } | null>(RETURN_KEY, null);
-  removeItem(RETURN_KEY);
-  if (!saved?.hash?.startsWith('#/') || Date.now() - (saved.at ?? 0) > 3_600_000) return;
-  if (!location.hash || location.hash === '#/' || location.hash === '#/home') location.hash = saved.hash;
+/** Where they started logging in, and what they were about to open there. */
+interface Return {
+  hash?: string;
+  at?: number;
+  project?: unknown;
 }
-const rememberPage = () => setItem(RETURN_KEY, JSON.stringify({ hash: location.hash, at: Date.now() }));
+/** What they were about to open when a login did not work: still there for the next try. */
+let waiting: unknown;
+const rememberPage = () => setItem(RETURN_KEY, JSON.stringify({ hash: location.hash, at: Date.now(), project: state.why?.project ?? waiting } satisfies Return));
+/** The page and project from up to an hour ago (as long as a login link works), once. */
+function takeReturn(): Return | null {
+  const r = getJson<Return | null>(RETURN_KEY, null);
+  removeItem(RETURN_KEY);
+  return r && Date.now() - (r.at ?? 0) <= 3_600_000 ? r : null;
+}
+/** Back to the page they were on when they started logging in. */
+function restorePage(r: Return | null) {
+  if (r?.hash?.startsWith('#/') && (!location.hash || location.hash === '#/' || location.hash === '#/home')) location.hash = r.hash;
+}
+/** Logged in: opens the project they wanted, or goes back to their page. */
+function goOn(r: Return) {
+  const wanted = r.project ? readProject(r.project).project : undefined;
+  if (!wanted) return restorePage(r);
+  // an example or lesson they only looked at makes room for it; what they built stays
+  const others = loadProjects().filter((p) => p.id !== wanted.id && !isUntouched(p));
+  rememberMade(wanted);
+  replaceProjects([wanted, ...others], undefined, wanted.id);
+  location.hash = '#/workbench';
+}
+/** The login did not work: they are back on their page, and what they wanted waits for the next try. */
+function loginFailed(text: string) {
+  const r = takeReturn();
+  waiting = r?.project;
+  restorePage(r);
+  set({ note: { kind: 'error', text }, open: true });
+}
 const redirectTo = () => `${location.origin}${location.pathname}`;
 
 export function friendlyError(message: string, code?: string | null): string {
@@ -127,6 +196,7 @@ export function friendlyError(message: string, code?: string | null): string {
   if (/otp_expired|expired|invalid.*link|link.*invalid/i.test(m)) return 'That login link has expired or was already used. Ask for a new one.';
   if (/rate limit|too many|429/i.test(m)) return 'Too many login emails were sent just now. Wait a few minutes, then try again.';
   if (/provider is not enabled|unsupported provider/i.test(m)) return 'Logging in with GitHub is not switched on yet. Use the email link for now.';
+  if (/not.?authorized/i.test(m)) return 'Login by email is not open to everyone yet. Use GitHub for now.';
   if (/signups? not allowed/i.test(m)) return 'New accounts cannot be made right now.';
   if (/valid email|invalid email|email address.*invalid|unable to validate email/i.test(m)) return 'Please check the email address.';
   if (/access_denied/i.test(m)) return 'The login was cancelled.';
@@ -137,15 +207,19 @@ export function friendlyError(message: string, code?: string | null): string {
 // ---------- start ----------
 
 let started = false;
+/** This tab finished the login itself (other open tabs only hear about it). */
+let loginHere = false;
 let lastFull = 0;
 let pushTimer = 0;
+let pushKind: 'full' | 'push' = 'push';
 let retryTimer = 0;
 
 /** Called once when the app starts. Loads the login code only when needed. */
 export function startAccount() {
   if (started || state.status === 'off') return;
   started = true;
-  onProjectsSaved(schedulePush);
+  onProjectsSaved(() => schedule('push'));
+  onProgress(() => schedule('full')); // joined with what was finished on other computers
   window.addEventListener('online', () => state.status === 'in' && void run('full'));
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state.status === 'in' && Date.now() - lastFull > 60_000) void run('full');
@@ -153,10 +227,11 @@ export function startAccount() {
   const { code, error, errorCode } = urlInfo();
   if (error) {
     cleanUrl();
-    set({ note: { kind: 'error', text: friendlyError(error, errorCode) }, open: true });
+    loginFailed(friendlyError(error, errorCode));
   }
   if (code || getItem(AUTH_KEY)) {
     set({ status: 'starting' });
+    if (!code && storedUser()) applySession(null); // logged in before: no need to wait for the server
     void boot(Boolean(code));
   }
 }
@@ -164,23 +239,28 @@ export function startAccount() {
 async function boot(fromLink: boolean) {
   try {
     const c = await getClient();
+    loginHere = fromLink;
     const { data } = await c.auth.getSession(); // also finishes a login that just came back
-    if (fromLink) {
-      cleanUrl();
-      if (!data.session) set({ note: { kind: 'error', text: 'That login link could not be used here. Open it in the same browser where you asked for it, or ask for a new one.' }, open: true });
-    }
+    if (fromLink) cleanUrl();
     applySession(data.session);
+    if (fromLink && !data.session) {
+      loginHere = false;
+      loginFailed('That login link could not be used here. Open it in the same browser where you asked for it, or ask for a new one.');
+    }
   } catch {
-    set({ ...LOGGED_OUT, note: { kind: 'error', text: friendlyError('Failed to fetch') } });
+    if (storedUser()) applySession(null);
+    else set({ ...LOGGED_OUT, note: { kind: 'error', text: friendlyError('Failed to fetch') }, open: fromLink });
   }
 }
 
 function applySession(session: Session | null) {
-  if (!session) {
+  // Without internet an old login cannot be renewed, and the session comes back empty. The login itself is still stored:
+  // they stay logged in, and changes wait until the internet is back. A login that really ended is no longer stored.
+  const u = session?.user ?? storedUser();
+  if (!u) {
     if (state.status !== 'guest') set({ ...LOGGED_OUT });
     return;
   }
-  const u = session.user;
   const m = (u.user_metadata ?? {}) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
   const fresh = state.userId !== u.id;
@@ -193,10 +273,30 @@ function applySession(session: Session | null) {
     provider: str(u.app_metadata?.provider),
     open: false,
     note: undefined,
+    why: undefined,
   });
-  if (!fresh) return;
-  void run('full');
-  restorePage();
+  if (!fresh) {
+    if (session && (state.sync === 'offline' || state.sync === 'error')) void run('full'); // the login is renewed: save what waited
+    return;
+  }
+  const here = loginHere;
+  loginHere = false;
+  const back = here ? takeReturn() : null;
+  if (back) goOn(back);
+  const theirs = otherAccountBase(u.id); // someone else's projects, if they are still in this browser
+  const moved = loadProjects().filter((p) => !isUntouchedStarter(p) && !(theirs && p.id in theirs));
+  void run('full').then(() => {
+    if (state.sync !== 'saved') return;
+    forgetMade();
+    if (!here) return;
+    showToast(
+      moved.length > 1
+        ? `Logged in. Your ${moved.length} projects are saved in your account.`
+        : moved.length
+          ? `Logged in. “${moved[0].name}” is saved in your account.`
+          : 'Logged in. What you build is saved in your account.',
+    );
+  });
 }
 
 // ---------- login and logout ----------
@@ -217,8 +317,11 @@ export async function sendEmailLink(email: string): Promise<string | null> {
 export async function verifyCode(email: string, code: string): Promise<string | null> {
   try {
     const c = await getClient();
+    if (state.why?.project) rememberPage();
+    loginHere = true;
     const { error } = await c.auth.verifyOtp({ email: email.trim(), token: code.replace(/\s/g, ''), type: 'email' });
     if (!error) return null;
+    loginHere = false;
     return /expired|invalid/i.test(error.message) ? 'That code is wrong or too old. Check it, or ask for a new email.' : friendlyError(error.message, error.code);
   } catch (e) {
     return friendlyError(String(e));
@@ -245,20 +348,22 @@ export async function loginWithGitHub(): Promise<string | null> {
 
 /** Saves what is left, then logs out and removes the account's projects from this browser (they stay in the account). */
 export async function logOut() {
-  const c = client;
   const uid = state.userId;
-  if (!c || !uid) return;
+  if (!uid) return;
   clearTimeout(pushTimer);
   clearTimeout(retryTimer);
   await settle();
-  await run('push');
+  await run(progressSaved(uid) ? 'push' : 'full');
   const base = readBase(uid);
-  const keep = loadProjects().filter((p) => base[p.id] !== fingerprint(p));
+  // an example nobody touched is nothing to keep: the Workbench makes a new one
+  const keep = loadProjects().filter((p) => !isUntouchedStarter(p) && base[p.id] !== fingerprint(p));
+  if (progressSaved(uid)) replaceProgress(NO_PROGRESS);
   set({ ...LOGGED_OUT });
   // projects this version cannot open leave too, when they are safe in the account
   replaceProjects(keep, (u) => u.id !== null && u.id in base);
   removeItem(BASE_KEY);
-  await c.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  await client?.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  removeItem(AUTH_KEY); // also when the login code could not be loaded
   showToast(
     keep.length
       ? `Logged out. ${keep.length === 1 ? 'One project' : `${keep.length} projects`} could not be saved online yet, so ${keep.length === 1 ? 'it stays' : 'they stay'} in this browser.`
@@ -268,8 +373,9 @@ export async function logOut() {
 
 /** Deletes the account and every project saved in it. The copies in this browser stay. */
 export async function deleteAccount(): Promise<string | null> {
-  const c = client;
-  if (!c || !state.userId) return 'You are not logged in.';
+  if (!state.userId) return 'You are not logged in.';
+  const c = await confirmedClient(state.userId).catch(() => null);
+  if (!c) return friendlyError('Failed to fetch');
   clearTimeout(pushTimer);
   clearTimeout(retryTimer);
   await settle();
@@ -278,23 +384,43 @@ export async function deleteAccount(): Promise<string | null> {
   set({ ...LOGGED_OUT });
   removeItem(BASE_KEY);
   await c.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  removeItem(AUTH_KEY);
   showToast('Your account and the projects saved in it are deleted. The copies in this browser stay here until you delete them.');
   return null;
 }
 
 // ---------- keeping projects in step ----------
 
-type Base = { user: string; items: Record<string, string> };
+type Base = { user: string; items: Record<string, string>; progress?: Progress };
 const storedBase = () => getJson<Base | null>(BASE_KEY, null, (v) => typeof (v as Base).user === 'string' && typeof (v as Base).items === 'object' && (v as Base).items !== null);
 function readBase(uid: string): Record<string, string> {
   const b = storedBase();
   return b && b.user === uid ? b.items : {};
 }
-const writeBase = (uid: string, items: Record<string, string>) => setItem(BASE_KEY, JSON.stringify({ user: uid, items }));
+function writeBase(uid: string, items: Record<string, string>, progress?: Progress) {
+  const b = storedBase();
+  setItem(BASE_KEY, JSON.stringify({ user: uid, items, progress: progress ?? (b?.user === uid ? b.progress : undefined) } satisfies Base));
+}
+/** Every finished lesson of this browser is in the account. */
+function progressSaved(uid: string): boolean {
+  const b = storedBase();
+  return sameProgress(getProgress(), readProgress(b?.user === uid ? b.progress : undefined));
+}
+/** The projects of this browser and the account came together at least once since logging in. */
+export const accountArrived = () => storedBase()?.user === state.userId;
 /** The account that synced in this browser before, if it was someone else. */
 function otherAccountBase(uid: string): Record<string, string> | null {
   const b = storedBase();
   return b && b.user !== uid ? b.items : null;
+}
+
+/** The client with a confirmed login. Without one the server's answer could look like an empty account. */
+async function confirmedClient(uid: string): Promise<Client> {
+  if (navigator.onLine === false) throw new Error('Failed to fetch'); // renewing a login would try for half a minute
+  const c = await getClient();
+  const { data } = await c.auth.getSession();
+  if (data.session?.user.id !== uid) throw new Error('Failed to fetch'); // no internet, so the login could not be renewed
+  return c;
 }
 
 let running: Promise<void> | null = null;
@@ -316,17 +442,22 @@ async function settle() {
   while (running) await running;
 }
 
-function schedulePush() {
+function schedule(kind: 'full' | 'push') {
   if (state.status !== 'in') return;
+  if (kind === 'full') pushKind = 'full';
   clearTimeout(pushTimer);
-  pushTimer = window.setTimeout(() => void run('push'), 1500);
+  pushTimer = window.setTimeout(() => {
+    const k = pushKind;
+    pushKind = 'push';
+    void run(k);
+  }, 1500);
 }
 
 /** Saves projects in the account. Returns the names of projects too big to save. */
 async function save(c: Client, uid: string, list: StudioProject[]): Promise<string[]> {
   const tooBig: string[] = [];
   const rows = list.flatMap((p) => {
-    if (p.id.length > 64) return [];
+    if (p.id.length > 64 || p.id === PROGRESS_ID) return [];
     if (JSON.stringify(p).length > MAX_BYTES) {
       tooBig.push(p.name);
       return [];
@@ -338,6 +469,10 @@ async function save(c: Client, uid: string, list: StudioProject[]): Promise<stri
     if (error) throw error;
   }
   return tooBig;
+}
+async function saveProgress(c: Client, uid: string, p: Progress) {
+  const { error } = await c.from('projects').upsert([{ owner: uid, id: PROGRESS_ID, name: 'Finished lessons', data: p, updated_at: new Date().toISOString() }], { onConflict: 'owner,id' });
+  if (error) throw error;
 }
 async function del(c: Client, uid: string, ids: string[]) {
   for (let i = 0; i < ids.length; i += 50) {
@@ -358,24 +493,28 @@ function done(tooBig: string[]) {
   else set({ sync: 'saved', syncedAt: Date.now(), syncError: undefined });
 }
 
-/** Downloads the account's projects and merges them with this browser's. */
+/** Downloads the account's projects and finished lessons and merges them with this browser's. */
 async function syncAll() {
-  const c = client;
   const uid = state.userId;
-  if (!c || !uid) return;
+  if (!uid) return;
   set({ sync: 'saving' });
   try {
+    const c = await confirmedClient(uid);
     const { data, error } = await c.from('projects').select('id, data').limit(1000);
     if (error) throw error;
     if (state.userId !== uid) return;
+    const rows = (data ?? []).filter((r) => r.id !== PROGRESS_ID);
+    const online = readProgress((data ?? []).find((r) => r.id === PROGRESS_ID)?.data);
     let local = loadProjects();
     // someone else synced in this browser before: their projects are in their account, so they leave this browser
     const other = otherAccountBase(uid);
     if (other) local = local.filter((p) => !(p.id in other));
-    const plan = planSync(local, unreadableProjects(), data ?? [], readBase(uid));
+    const progress = other ? online : joinProgress(online, getProgress());
+    replaceProgress(progress);
+    const plan = planSync(local, unreadableProjects(), rows, readBase(uid));
     const { base, merged: m, repaired } = plan;
     const forget = (u: UnreadableProject) => u.id !== null && (repaired.has(u.id) || Boolean(other && u.id in other));
-    if (m.changed || other || repaired.size) replaceProjects(m.local, forget);
+    if (m.changed || other || repaired.size) replaceProjects(m.local, forget, m.twins[selectedProject()]);
     const next = { ...plan.untouched, ...m.base };
     const undo = (id: string) => (base[id] === undefined ? delete next[id] : (next[id] = base[id]));
     let problem: unknown = null;
@@ -393,7 +532,14 @@ async function syncAll() {
       m.remove.forEach(undo);
     }
     tooBig.forEach((name) => m.upsert.filter((p) => p.name === name).forEach((p) => undo(p.id)));
-    writeBase(uid, next);
+    let progressOnline = online;
+    try {
+      if (!sameProgress(progress, online)) await saveProgress(c, uid, progress);
+      progressOnline = progress;
+    } catch (e) {
+      problem = e;
+    }
+    writeBase(uid, next, progressOnline);
     lastFull = Date.now();
     if (problem) throw problem;
     done(tooBig);
@@ -404,11 +550,10 @@ async function syncAll() {
 
 const unreadableIds = () => new Set(unreadableProjects().flatMap((u) => (u.id === null ? [] : [u.id])));
 
-/** Sends only what changed in this browser since the last sync. */
+/** Sends only the projects that changed in this browser since the last sync. */
 async function pushChanges() {
-  const c = client;
   const uid = state.userId;
-  if (!c || !uid) return;
+  if (!uid) return;
   const base = readBase(uid);
   const ch = localChanges(loadProjects(), base, unreadableIds());
   if (!ch.upsert.length && !ch.remove.length) {
@@ -419,6 +564,12 @@ async function pushChanges() {
   const next = { ...base };
   let problem: unknown = null;
   let tooBig: string[] = [];
+  let c: Client;
+  try {
+    c = await confirmedClient(uid);
+  } catch (e) {
+    return failed(e);
+  }
   try {
     tooBig = await save(c, uid, ch.upsert);
     for (const p of ch.upsert) if (!tooBig.includes(p.name)) next[p.id] = ch.fingerprints[p.id];

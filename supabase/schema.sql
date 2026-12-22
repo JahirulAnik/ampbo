@@ -2,6 +2,7 @@
 -- Paste all of this into Supabase → SQL Editor → New query, then press Run. Running it again is safe.
 
 -- One row per project. The whole project (board, parts, wires, code) is in "data".
+-- One more row, with the id "_progress", holds the finished lessons and missions.
 create table if not exists public.projects (
   owner uuid not null default auth.uid() references auth.users (id) on delete cascade,
   id text not null check (char_length(id) between 1 and 64),

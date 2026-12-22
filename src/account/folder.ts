@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import { boards } from '../data';
 import { isUntouchedStarter, loadProjects, onProjectsSaved, readProject, replaceProjects, type StudioProject } from '../circuit/project';
-import { getJson, setItem } from '../storage';
+import { getItem, getJson, removeItem, setItem } from '../storage';
+import { accountArrived, getAccount, onAccountChange } from './account';
 import { fingerprint } from './sync';
 // A project folder on the learner's PC, like "Open folder" in VS Code (Chrome and Edge only).
 // Each project gets its own folder: Name/Name.diodebench (circuit and code) and Name/Name.ino (opens in the Arduino IDE).
 // Diodebench saves into the folder after every change and, when the tab comes back into view, opens projects put there
 // and code edited in another program. It never deletes a file the learner may need.
+// It works for the login it was chosen with: logged out it rests, and someone else on this PC does not get these projects.
 
 // ---------- the parts of the File System Access API used here (a fake folder implements them in the tests) ----------
 
@@ -236,7 +238,11 @@ export function useFolder(): FolderState {
   );
 }
 
+/** The folder in use, and the one this browser remembers (the same, unless its owner is not logged in). */
 let root: DirHandleLike | null = null;
+let remembered: DirHandleLike | null = null;
+/** Files are read and written: the owner is logged in and the account's projects have arrived. */
+let active = false;
 
 // the chosen folder is kept in IndexedDB (the browser remembers it; localStorage cannot hold it)
 function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -271,13 +277,18 @@ function problem(e: unknown) {
 }
 
 async function save() {
-  if (!root || state.status !== 'on') return;
+  if (!root || !active || state.status !== 'on') return;
   const r = await writeFolder(root, loadProjects(), readIndex());
   writeIndex(r.index);
   set({ savedAt: Date.now(), error: undefined });
 }
+/** Projects deleted while the folder was resting (on another computer): their files stay, and are not opened again. */
+function markGone() {
+  const here = new Set(loadProjects().map((p) => p.id));
+  writeIndex(Object.fromEntries(Object.entries(readIndex()).map(([id, e]) => [id, here.has(id) ? e : { ...e, gone: true }])));
+}
 async function scan(): Promise<string | undefined> {
-  if (!root || state.status !== 'on') return;
+  if (!root || !active || state.status !== 'on') return;
   const r = await scanFolder(root, loadProjects(), readIndex());
   writeIndex(r.index);
   if (r.changed) replaceProjects(r.projects);
@@ -292,25 +303,70 @@ let saveTimer = 0;
 let lastScan = 0;
 let started = false;
 
+const OWNER_KEY = 'board-explorer:folder-owner';
+/**
+ * Who may use the remembered folder: the login it was chosen with (a folder from before that was stored: the next one).
+ * It waits for the account's projects: otherwise one deleted on another computer would come back from its file.
+ */
+export function folderAccess(a: { status: string; userId?: string; sync: string }, owner: string | null, arrived: boolean): 'none' | 'wait' | 'use' {
+  if (a.status === 'off') return 'use';
+  if (a.status !== 'in' || (owner !== null && owner !== a.userId)) return 'none';
+  return !arrived || a.sync === 'idle' || a.sync === 'saving' ? 'wait' : 'use';
+}
+
+/** Takes the folder into use when its owner is logged in, and lets go of it when they are not. */
+async function follow() {
+  const a = getAccount();
+  const access = folderAccess(a, getItem(OWNER_KEY), accountArrived());
+  if (access === 'none') {
+    if (!root) return;
+    const last = active && saveTimer ? loadProjects() : null;
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    active = false;
+    const folder = root;
+    // the last changes still go into the files, although the projects leave this browser now
+    if (last) void queue(async () => void writeIndex((await writeFolder(folder, last, readIndex())).index));
+    root = null;
+    set({ status: 'none', name: undefined, note: undefined, error: undefined, savedAt: undefined });
+    return;
+  }
+  if (!root) {
+    if (!remembered) return;
+    const h = remembered;
+    root = h;
+    const perm = (await h.queryPermission?.({ mode: 'readwrite' }).catch(() => 'prompt' as PermissionState)) ?? 'granted';
+    if (root !== h) return; // logged out meanwhile
+    set({ name: h.name, status: perm === 'granted' ? 'on' : 'ask' });
+    return follow(); // the account may be ready by now
+  }
+  if (access !== 'use' || active || state.status !== 'on') return;
+  active = true;
+  if (a.userId) setItem(OWNER_KEY, a.userId);
+  markGone();
+  await checkFolder();
+}
+
 /** Called once when the app starts: finds the folder chosen before. */
 export function startFolder() {
   if (started || state.status === 'unsupported') return;
   started = true;
   onProjectsSaved(() => {
-    if (state.status !== 'on') return;
+    if (!active) return;
     clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => void queue(save), 800);
+    saveTimer = window.setTimeout(() => {
+      saveTimer = 0;
+      void queue(save);
+    }, 800);
   });
+  onAccountChange(() => void follow());
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && state.status === 'on' && Date.now() - lastScan > 4000) void checkFolder();
+    if (document.visibilityState === 'visible' && active && state.status === 'on' && Date.now() - lastScan > 4000) void checkFolder();
   });
   void idb<DirHandleLike | undefined>('readonly', (s) => s.get('projects') as IDBRequest<DirHandleLike | undefined>)
-    .then(async (h) => {
-      if (!h) return;
-      root = h;
-      const perm = (await h.queryPermission?.({ mode: 'readwrite' })) ?? 'granted';
-      set({ name: h.name, status: perm === 'granted' ? 'on' : 'ask' });
-      if (perm === 'granted') await checkFolder();
+    .then((h) => {
+      remembered = h ?? null;
+      return follow();
     })
     .catch(() => undefined);
 }
@@ -326,7 +382,11 @@ export async function connectFolder(): Promise<void> {
     return;
   }
   const same = root && root.name === h.name;
-  root = h;
+  const a = getAccount();
+  if (a.status !== 'in' && a.status !== 'off') return; // logged out while choosing
+  root = remembered = h;
+  active = true;
+  if (a.userId) setItem(OWNER_KEY, a.userId);
   if (!same) writeIndex({});
   await idb('readwrite', (s) => s.put(h, 'projects')).catch(() => undefined);
   set({ status: 'on', name: h.name, error: undefined, note: undefined });
@@ -339,7 +399,7 @@ export async function allowFolder(): Promise<void> {
   const perm = (await root.requestPermission?.({ mode: 'readwrite' }).catch(() => 'denied' as PermissionState)) ?? 'granted';
   if (perm !== 'granted') return;
   set({ status: 'on', error: undefined });
-  await checkFolder();
+  await (active ? checkFolder() : follow());
 }
 
 /** Opens what is new in the folder, then saves everything there. */
@@ -356,8 +416,11 @@ export function checkFolder(first = false): Promise<void> {
 
 /** Stops using the folder. The files stay on the PC. */
 export async function disconnectFolder() {
-  root = null;
+  root = remembered = null;
+  active = false;
   clearTimeout(saveTimer);
+  saveTimer = 0;
+  removeItem(OWNER_KEY);
   writeIndex({});
   await idb('readwrite', (s) => s.delete('projects')).catch(() => undefined);
   set({ status: 'none', name: undefined, note: undefined, error: undefined, savedAt: undefined });

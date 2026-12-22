@@ -2,7 +2,7 @@ import { boards } from '../data';
 import { bodyBox } from './layout';
 import { seatOnBreadboards } from './breadboard';
 import { LIBRARY } from './library';
-import { getItem, setItem, setStorageProblem } from '../storage';
+import { getItem, getJson, removeItem, setItem, setStorageProblem } from '../storage';
 // A Studio project: the board, the parts placed around it, the wires between any two terminals, and the code.
 
 /** One end of a wire: a terminal of a part, or a pin of the board. */
@@ -70,16 +70,21 @@ export function newProject(boardId: string, name = 'My project'): StudioProject 
 
 const KEY = 'board-explorer:projects';
 
-/** Adds a project to the saved list and makes it the open one (used before opening the Workbench). */
-export function openProject(p: StudioProject) {
-  saveProjects([p, ...loadProjects()]);
-  setItem('board-explorer:project-current', p.id);
-}
-
+const CURRENT_KEY = 'board-explorer:project-current';
 /** Makes an already saved project the one the Workbench opens. */
-export function selectProject(id: string) {
-  setItem('board-explorer:project-current', id);
+export const selectProject = (id: string) => void setItem(CURRENT_KEY, id);
+export const selectedProject = () => getItem(CURRENT_KEY) ?? '';
+
+const MADE_KEY = 'board-explorer:project-made';
+/** Remembers a project the way the app made it (from an example, a lesson, a link), to see later whether anyone worked on it. */
+export const rememberMade = (p: StudioProject) => void setItem(MADE_KEY, JSON.stringify({ id: p.id, updated: p.updated }));
+/** Nobody worked on this project since the app made it: it can be made again the same way, so nothing is lost without it. */
+export function isUntouched(p: StudioProject): boolean {
+  const made = getJson<{ id?: string; updated?: number } | null>(MADE_KEY, null);
+  return isUntouchedStarter(p) || (made?.id === p.id && made.updated === p.updated);
 }
+/** From now on that project counts as theirs (it is in their account). */
+export const forgetMade = () => removeItem(MADE_KEY);
 
 /** Projects saved before boards were drawn at real-world scale: move the parts next to the (smaller) board. */
 function upgradeLayout(p: StudioProject): StudioProject {
@@ -270,10 +275,14 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushProjects());
 }
 
-/** Stores projects that came from elsewhere (the account, the folder on the PC) and tells open pages to load them again. */
-export function replaceProjects(list: StudioProject[], forget?: (u: UnreadableProject) => boolean) {
+/**
+ * Stores projects that came from elsewhere (the account, the folder on the PC) and tells open pages to load them again.
+ * With `open`, the Workbench also switches to that project.
+ */
+export function replaceProjects(list: StudioProject[], forget?: (u: UnreadableProject) => boolean, open?: string) {
   saveProjects(list, forget);
-  window.dispatchEvent(new Event(PROJECTS_CHANGED));
+  if (open) selectProject(open);
+  window.dispatchEvent(new CustomEvent(PROJECTS_CHANGED, { detail: { open } }));
 }
 
 // ---------- sharing ----------

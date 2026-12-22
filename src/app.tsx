@@ -3,7 +3,6 @@ import { check, type Connection, type PartProps, type PlacedPart } from './engin
 import { Home } from './ui/views/Home';
 import { SearchBox } from './ui/SearchBox';
 import { projectFromParts } from './circuit/fromParts';
-import { openProject } from './circuit/project';
 import { boards, partDefs } from './data';
 import { Stage } from './ui/Stage';
 import { InfoCard } from './ui/InfoCard';
@@ -14,6 +13,7 @@ import { BoardGuide } from './ui/BoardGuide';
 import { useRoute, type View } from './ui/router';
 import { AccountButton, AccountDialog } from './ui/Account';
 import { startAccount } from './account/account';
+import { openInWorkbench } from './account/guest';
 import { getItem, setItem, useStorageProblem } from './storage';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { startFolder } from './account/folder';
@@ -163,12 +163,13 @@ export function App() {
   const buildWith = (ids: string[], name = 'My idea') => {
     let next: PlacedPart[] = [];
     for (const id of ids) next = [...next, newPart(id, next)];
-    openProject(projectFromParts(board, next, name));
-    go({ view: 'workbench' });
+    openInWorkbench(projectFromParts(board, next, name), () => go({ view: 'workbench' }));
   };
 
   const consumeSub = useCallback(() => {
-    if (window.location.hash !== '#/workbench') history.replaceState(null, '', '#/workbench');
+    if (window.location.hash === '#/workbench') return;
+    history.replaceState(null, '', '#/workbench');
+    window.dispatchEvent(new HashChangeEvent('hashchange')); // the page knows it too, so the same link can be opened again
   }, []);
 
   const hideStrip = () => {

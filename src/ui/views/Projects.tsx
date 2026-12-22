@@ -6,9 +6,10 @@ import { compDef } from '../../circuit/library';
 import { MISSIONS } from '../../circuit/missions';
 import { StudioEngine } from '../../circuit/engine';
 import { ConfirmButton } from '../ConfirmButton';
-import { EMPTY_SKETCH, PROJECTS_CHANGED, encodeProject, loadProjects, newProject, openProject, problemText, saveProjects, selectProject, unreadableProjects, type StudioProject, type UnreadableProject } from '../../circuit/project';
+import { EMPTY_SKETCH, PROJECTS_CHANGED, encodeProject, isUntouchedStarter, loadProjects, newProject, problemText, saveProjects, selectProject, unreadableProjects, type StudioProject, type UnreadableProject } from '../../circuit/project';
 import { PROJECT_FILE_TYPES, readProjectFile, saveJsonToComputer, saveProjectToComputer } from '../../circuit/files';
 import { openAccount, useAccount } from '../../account/account';
+import { forMembers, openInWorkbench, useGuest, withRoom } from '../../account/guest';
 import { FolderControls } from '../FolderControls';
 import { Stage } from '../Stage';
 
@@ -34,6 +35,7 @@ export function Projects({ sub, boardId, go, openWorkbench }: Props) {
   const tab = sub === 'mine' ? 'mine' : 'examples';
   const startBoard = arduinoBoards.find((b) => b.id === boardId) ?? arduinoBoards.find((b) => b.id === 'arduino-uno-r3')!;
   const mineCount = loadProjects().length;
+  const guest = useGuest();
 
   return (
     <div className="projects-page">
@@ -42,7 +44,7 @@ export function Projects({ sub, boardId, go, openWorkbench }: Props) {
           📚 Example projects ({EXAMPLES.length})
         </button>
         <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''} onClick={() => go('mine')}>
-          ⭐ My projects ({mineCount})
+          ⭐ My projects{guest ? '' : ` (${mineCount})`}
         </button>
       </div>
       {example ? (
@@ -72,7 +74,7 @@ function Gallery({ onOpen }: { onOpen: (id: string) => void }) {
   );
   return (
     <>
-      <p className="lead">Finished projects to look at, learn from and run. Like one? Press <strong>Make my copy</strong> to change it any way you like: the original always stays here.</p>
+      <p className="lead">Finished projects to look at, learn from and run. Like one? Open it and change it any way you like: the original always stays here.</p>
       <div className="filters">
         <input className="pal-search" placeholder="Search projects or parts…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search projects" />
         <div className="chips" role="group" aria-label="Category">
@@ -128,12 +130,11 @@ function ExampleDetail({ ex, startBoard, onBack, openWorkbench }: { ex: Example;
   const project = useMemo(() => ex.build(board), [ex, board]);
   const result = useMemo(() => new StudioEngine(project, board).result, [project, board]);
   const [copied, setCopied] = useState(false);
+  const guest = useGuest();
   const parts = partSummary(project);
 
-  const makeCopy = () => {
-    openProject({ ...project, ...newProject(board.id, ex.title), parts: project.parts, wires: project.wires, code: project.code, description: project.description, from: ex.id });
-    openWorkbench();
-  };
+  const copy = (): StudioProject => ({ ...project, ...newProject(board.id, ex.title), parts: project.parts, wires: project.wires, code: project.code, description: project.description, from: ex.id });
+  const openCopy = () => openInWorkbench(copy(), openWorkbench);
 
   return (
     <div className="ex-detail">
@@ -159,9 +160,14 @@ function ExampleDetail({ ex, startBoard, onBack, openWorkbench }: { ex: Example;
         <div className="ex-preview">
           <Stage board={board} selection={null} pinStatus={{}} highlightPins={new Set()} onSelect={() => undefined} compact bench={{ project, result, pressed: new Set(), angles: {}, oleds: {}, onPress: () => undefined }} />
           <div className="ex-actions">
-            <button className="primary big-btn" onClick={makeCopy}>
-              ✏️ Make my copy and open it
+            <button className="primary big-btn" onClick={openCopy}>
+              {guest ? '▶ Try it in the Workbench' : '✏️ Make my copy and open it'}
             </button>
+            {guest && (
+              <button className="big-btn" onClick={() => forMembers('copy', openCopy, copy())}>
+                🔒 Make my own copy
+              </button>
+            )}
             <label className="small">
               for the{' '}
               <select value={boardId} onChange={(e) => setBoardId(e.target.value)} aria-label="Board">
@@ -173,7 +179,11 @@ function ExampleDetail({ ex, startBoard, onBack, openWorkbench }: { ex: Example;
               </select>
             </label>
           </div>
-          <p className="muted small">Your copy goes to ⭐ My projects. Change anything; this example stays as it is.</p>
+          <p className="muted small">
+            {guest
+              ? 'Try it and change anything: this example stays as it is. Log in to keep your own copy in ⭐ My projects.'
+              : 'Your copy goes to ⭐ My projects. Change anything; this example stays as it is.'}
+          </p>
         </div>
         <div className="ex-info">
           <section>
@@ -310,6 +320,31 @@ function Unreadable({ items, onDelete }: { items: UnreadableProject[]; onDelete:
   );
 }
 
+/** My projects for someone who is not logged in: what the account is for, and what works without it. */
+function GuestPanel({ openWorkbench, onBrowse }: { openWorkbench: () => void; onBrowse: () => void }) {
+  return (
+    <section className="panel guest-panel">
+      <span className="gp-icon" aria-hidden>
+        ☁️
+      </span>
+      <div className="gp-text">
+        <h2>Log in to see your projects</h2>
+        <p>
+          Everything you make is saved in your account and opens on any computer. Without an account you can look at all boards, parts, lessons and examples, and build and
+          run one project at a time in the Workbench.
+        </p>
+        <div className="row-gap">
+          <button className="primary" onClick={openAccount}>
+            Log in
+          </button>
+          <button onClick={openWorkbench}>🔧 Open the Workbench</button>
+          <button onClick={onBrowse}>📚 Look at the examples</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: () => void; onBrowse: () => void; startBoard: Board }) {
   const [list, setList] = useState<StudioProject[]>(() => loadProjects());
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -335,6 +370,7 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
     };
   }, []);
   const account = useAccount();
+  const guest = account.status === 'guest';
   const remove = (gone: StudioProject[], text: string) => {
     const ids = new Set(gone.map((x) => x.id));
     setList((l) => l.filter((x) => !ids.has(x.id)));
@@ -344,7 +380,9 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
   const isEmpty = (p: StudioProject) => !p.parts.length && !p.wires.length && p.code.trim() === EMPTY_SKETCH.trim();
   const empties = list.filter(isEmpty);
 
-  const sorted = [...list].sort((a, b) => b.updated - a.updated).filter((p) => filter === 'all' || origin(p).kind === filter);
+  // a guest sees what they built; the starter example nobody touched is not theirs
+  const shown = guest ? list.filter((p) => !isUntouchedStarter(p)) : list;
+  const sorted = [...shown].sort((a, b) => b.updated - a.updated).filter((p) => guest || filter === 'all' || origin(p).kind === filter);
   const rename = (id: string, value: string) => {
     const name = value.trim();
     if (name) setList((l) => l.map((x) => (x.id === id ? { ...x, name, updated: Date.now() } : x)));
@@ -354,14 +392,17 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
     selectProject(id);
     openWorkbench();
   };
-  const exportOne = (p: StudioProject) => {
-    void saveProjectToComputer(p).then((r) => r !== 'cancelled' && setToast(r === 'saved' ? `Saved “${p.name}” on your computer.` : `Downloaded “${p.name}”. Find it in your Downloads folder.`));
-  };
+  const exportOne = (p: StudioProject) =>
+    forMembers('file', () => {
+      void saveProjectToComputer(p).then((r) => r !== 'cancelled' && setToast(r === 'saved' ? `Saved “${p.name}” on your computer.` : `Downloaded “${p.name}”. Find it in your Downloads folder.`));
+    });
   const openFile = (file: File) => {
     void readProjectFile(file).then(({ project: p, problem }) => {
       if (!p) return setToast(problemText(problem, 'That file'));
-      setList((l) => [p, ...l]);
-      setToast(`Opened “${p.name}” from your computer. It is in your projects now.`);
+      withRoom(p, list, (gone) => {
+        setList((l) => [p, ...l.filter((x) => !gone.has(x.id))]);
+        setToast(`Opened “${p.name}” from your computer. It is in your projects now.`);
+      });
     });
   };
   const share = async (p: StudioProject) => {
@@ -376,59 +417,54 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
 
   return (
     <>
-      <div className="row-between mine-head">
-        <p className="lead">
-          Everything you made: your own ideas, copies of examples and your mission builds.{' '}
-          {account.status === 'in' ? (
-            <span className="saved-where">☁️ Saved in your account, so they open on any computer where you log in.</span>
-          ) : account.status === 'off' ? (
-            'Saved in this browser.'
-          ) : (
-            <>
-              Saved in this browser.{' '}
-              <button className="link" onClick={openAccount}>
-                Log in
-              </button>{' '}
-              to keep them safe in your account and open them on any computer.
-            </>
-          )}
-        </p>
-        <div className="row-gap">
-          <button
-            className="primary"
-            onClick={() => {
-              openProject(newProject(startBoard.id, 'My new idea'));
-              openWorkbench();
-            }}
-          >
-            ＋ New blank project
-          </button>
-          <button onClick={onBrowse}>📚 Start from an example</button>
-          <label className="file-btn btn-like" title="Open a .diodebench file saved on your computer">
-            📂 Open from computer
-            <input type="file" accept={PROJECT_FILE_TYPES} onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = '';
-                if (f) openFile(f);
-              }} hidden />
-          </label>
+      {guest && <GuestPanel openWorkbench={openWorkbench} onBrowse={onBrowse} />}
+      {guest && shown.length > 0 && (
+        <div className="mine-guest-head">
+          <h2 className="sec-title">{shown.length === 1 ? 'Your project in this browser' : `Your ${shown.length} projects in this browser`}</h2>
+          <p className="muted small">
+            {shown.length === 1 ? 'It stays here until you delete it or clear your browser data. When you log in, it moves into your account.' : 'They stay here until you delete them or clear your browser data. When you log in, they move into your account.'}
+          </p>
         </div>
-      </div>
+      )}
+      {!guest && (
+        <div className="row-between mine-head">
+          <p className="lead">
+            Everything you made: your own ideas, copies of examples and your mission builds.{' '}
+            {account.status === 'in' ? <span className="saved-where">☁️ Saved in your account, so they open on any computer where you log in.</span> : 'Saved in this browser.'}
+          </p>
+          <div className="row-gap">
+            <button className="primary" onClick={() => openInWorkbench(newProject(startBoard.id, 'My new idea'), openWorkbench)}>
+              ＋ New blank project
+            </button>
+            <button onClick={onBrowse}>📚 Start from an example</button>
+            <label className="file-btn btn-like" title="Open a .diodebench file saved on your computer">
+              📂 Open from computer
+              <input type="file" accept={PROJECT_FILE_TYPES} onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) openFile(f);
+                }} hidden />
+            </label>
+          </div>
+        </div>
+      )}
       <FolderControls variant="bar" />
-      <div className="chips" role="group" aria-label="Show">
-        {(
-          [
-            ['all', 'All'],
-            ['own', 'My own ideas'],
-            ['copy', 'Copies of examples'],
-            ['mission', 'Mission builds'],
-          ] as const
-        ).map(([k, l]) => (
-          <button key={k} className={`chip${filter === k ? ' on' : ''}`} onClick={() => setFilter(k)}>
-            {l}
-          </button>
-        ))}
-      </div>
+      {!guest && (
+        <div className="chips" role="group" aria-label="Show">
+          {(
+            [
+              ['all', 'All'],
+              ['own', 'My own ideas'],
+              ['copy', 'Copies of examples'],
+              ['mission', 'Mission builds'],
+            ] as const
+          ).map(([k, l]) => (
+            <button key={k} className={`chip${filter === k ? ' on' : ''}`} onClick={() => setFilter(k)}>
+              {l}
+            </button>
+          ))}
+        </div>
+      )}
       {toast && (
         <div className="toast" role="status">
           {toast}
@@ -475,7 +511,7 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
           }}
         />
       )}
-      {!sorted.length && (
+      {!guest && !sorted.length && (
         <div className="empty">
           <p>Nothing here yet.</p>
           <button onClick={onBrowse}>Browse example projects</button>
@@ -514,14 +550,16 @@ function MyProjects({ openWorkbench, onBrowse, startBoard }: { openWorkbench: ()
                 <button className="small-btn" onClick={() => setRenaming(p.id)}>
                   Rename
                 </button>
-                <button className="small-btn" onClick={() => setList((l) => [{ ...p, id: newProject(p.boardId).id, name: `${p.name} (copy)`, created: Date.now(), updated: Date.now() }, ...l])}>
-                  Duplicate
+                {!guest && (
+                  <button className="small-btn" onClick={() => setList((l) => [{ ...p, id: newProject(p.boardId).id, name: `${p.name} (copy)`, created: Date.now(), updated: Date.now() }, ...l])}>
+                    Duplicate
+                  </button>
+                )}
+                <button className="small-btn" onClick={() => forMembers('share', () => void share(p))}>
+                  {guest ? '🔒 ' : ''}Share link
                 </button>
-                <button className="small-btn" onClick={() => void share(p)}>
-                  Share link
-                </button>
-                <button className="small-btn" onClick={() => exportOne(p)} title="Save as a .diodebench file">
-                  💾 Save to computer
+                <button className="small-btn" onClick={() => exportOne(p)} title={guest ? 'Log in to save it on your computer' : 'Save as a .diodebench file'}>
+                  {guest ? '🔒' : '💾'} Save to computer
                 </button>
                 <ConfirmButton label={`Delete ${p.name}`} confirmText={`Delete “${p.name}”?`} onConfirm={() => remove([p], `Deleted “${p.name}”.`)}>
                   🗑 Delete
