@@ -1,20 +1,19 @@
 # Going public: Diodebench site + Claude connector
 
 **Where it stands:** the website is online since 2026-12-23 at https://diodebench.vercel.app, and the connector at
-`https://diodebench.vercel.app/mcp` (step 2 is done). Still open: the legal notice (step 1) and the listing in
-Claude’s directory (step 4).
+`https://diodebench.vercel.app/mcp` (step 2 is done). Next: the listing in Claude’s directory (step 4).
 
 The steps marked **you** need your own accounts, so only you can do them.
 
 ## 1. Fill in the legal notice (you, required for a public website)
 
-A public website run from Germany needs a legal notice (Impressum). Open `src/site.ts` and fill in
-`url`, and your `name`, `address` and `email`, or send them to Claude to fill in.
+A public website run from Germany needs a legal notice (Impressum). The About page makes it from `src/site.ts`:
+`name`, `address`, `email` and `website`.
 
 ## 2. Publish the site and the connector on Vercel (done on 2026-12-23)
 
 Vercel’s free **Hobby** plan is meant for personal, non-commercial projects, which Diodebench is. It hosts the
-website **and** the connector together, works with your private GitHub repository, and updates the site by
+website **and** the connector together, works with your GitHub repository, and updates the site by
 itself every time you push.
 
 1. Go to https://vercel.com and choose **Sign Up → Continue with GitHub** (Hobby plan).
@@ -36,7 +35,7 @@ The connector sends its logo with every connection (the `icons` field of the MCP
 don’t say whether Claude shows that logo for custom connectors; a listed connector (step 4) always shows the logo
 you upload.
 
-## 4. List it in Claude’s Connectors Directory (you, optional, needs a paid Claude plan: you have Pro)
+## 4. List it in Claude’s Connectors Directory (you, optional, needs a paid Claude plan)
 
 Then everyone can find Diodebench inside Claude, with its logo, without typing an address.
 

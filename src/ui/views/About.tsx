@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SITE, legalComplete } from '../../site';
+import { SITE, hasLegalNotice } from '../../site';
 import { boards } from '../../data';
 import thirdParty from '../../thirdParty.json';
 
@@ -149,7 +149,7 @@ export function About({ section }: { section?: string }) {
 
       <section className="panel" id="imprint">
         <h2>Legal notice (Impressum)</h2>
-        {legalComplete() ? (
+        {hasLegalNotice() ? (
           <address>
             {SITE.owner.name}
             {SITE.owner.address.map((l) => (
@@ -160,6 +160,12 @@ export function About({ section }: { section?: string }) {
             ))}
             <br />
             Email: <a href={`mailto:${SITE.owner.email}`}>{SITE.owner.email}</a>
+            {SITE.owner.website && (
+              <>
+                <br />
+                Portfolio: <a href={SITE.owner.website}>{SITE.owner.website.replace('https://', '')}</a>
+              </>
+            )}
           </address>
         ) : (
           <p className="note warning">The site owner has not filled in the legal notice yet (src/site.ts).</p>

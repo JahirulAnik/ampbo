@@ -62,11 +62,11 @@ Without an account, people can look at everything and build one project at a tim
 
 ## Publishing
 
-The website and the Claude connector are online at https://diodebench.vercel.app. **Vercel** hosts both together (free Hobby plan, works with this private repository) and updates them on every push to `main`. Steps: [connector/DIRECTORY.md](../connector/DIRECTORY.md). Still to fill in, in `src/site.ts`: your name, postal address and email for the legal notice ("Impressum", required for a public website in Germany); the About page shows a warning until it is filled in.
+The website and the Claude connector are online at https://diodebench.vercel.app. **Vercel** hosts both together (free Hobby plan) and updates them on every push to `main`. Steps: [connector/DIRECTORY.md](../connector/DIRECTORY.md). The legal notice on the About page ("Impressum", required for a public website in Germany) is made from `src/site.ts`.
 
 `npm run build:vercel` builds exactly what Vercel deploys (`.vercel/output`: the site, plus the connector at `/mcp`).
 
-The GitHub Pages workflow (`.github/workflows/ci.yml`) still checks every push; its publish step runs only when the repository variable `PAGES_ENABLED` is `true`, and GitHub Pages needs a public repository on GitHub's free plan.
+The GitHub Pages workflow (`.github/workflows/ci.yml`) still checks every push; its publish step runs only when the repository variable `PAGES_ENABLED` is `true`.
 
 All paths are relative and pages use `#/` addresses, so the site works at any address, including a custom domain.
 
