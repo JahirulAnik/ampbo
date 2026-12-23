@@ -26,6 +26,11 @@ export const SITE = {
     url: 'https://cfudtlfxsfrfxhhsfebx.supabase.co',
     key: 'sb_publishable_CS9z50voXFZTTPy4_3ccMw_YgTfWXtY',
   },
+  /**
+   * Shows "or with your email" in the login window. Off until an email service sends the login emails (supabase/SETUP.md, section 4):
+   * before that, Supabase writes only to the members of the project. Login with GitHub always works.
+   */
+  emailLogin: false,
 };
 
 export const hasLegalNotice = () => Boolean(SITE.owner.name && SITE.owner.email);

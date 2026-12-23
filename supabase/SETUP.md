@@ -57,8 +57,6 @@ two emails per hour. For everyone else an email service sends the login emails. 
 
 **c) The text of the email**
 
-The website must already be online with the version that knows this link (`token_hash`).
-
 In Supabase: **Authentication → Emails → Templates**. Do the same in both **Confirm sign up** (for people who are new) and
 **Magic link or OTP** (for everyone who was here before), then **Save**:
 
@@ -68,9 +66,11 @@ In Supabase: **Authentication → Emails → Templates**. Do the same in both **
 The link in this email works in every browser, also on another device. The normal link of Supabase works only in the browser that asked
 for it, and mail programs that check links can use it up before the person clicks.
 
-**d) Try it**
+**d) Switch it on and try it**
 
-Log in with an address that has no account yet, once with the link and once with the code. Look in the spam folder too.
+The login window shows the email field only when `emailLogin` in `src/site.ts` is `true`. Switch it on and try it on your computer
+first (`npm run dev`): log in with an address that has no account yet, once with the link and once with the code. Look in the spam
+folder too. When both work, put it on the website.
 
 ## Good to know
 

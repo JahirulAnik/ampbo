@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { SITE } from '../site';
 
 const STEPS = [
   { title: 'Pick your board', text: 'Choose the board you own from the cards at the top. Everything on the site follows that choice.' },
@@ -75,7 +76,7 @@ export function GuideDialog({ open, onClose }: { open: boolean; onClose: () => v
         </dl>
         <h3>Your account</h3>
         <p>
-          You can look at everything and build one project without an account. Log in (free, with GitHub or your email) to keep all your projects, open them on any computer,
+          You can look at everything and build one project without an account. Log in (free, with GitHub{SITE.emailLogin && ' or your email'}) to keep all your projects, open them on any computer,
           share them, and save them as files on your PC.
         </p>
         <h3>Mouse and touch</h3>

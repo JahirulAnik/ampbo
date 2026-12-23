@@ -108,16 +108,18 @@ export function About({ section }: { section?: string }) {
             browser data deletes them.
           </li>
           <li>
-            <strong>If you log in</strong> (with an email link or with GitHub), we store your email address, the name GitHub shares (when you use GitHub), the projects you
+            <strong>If you log in</strong> (with {SITE.emailLogin && 'an email link or with '}GitHub), we store your email address, the name GitHub shares (when you use GitHub), the projects you
             build (board, parts, wires, notes and code) and which lessons you have finished. We use them only to log you in and to give you your projects on any computer. Nobody else can see your projects.
             The login is kept in your browser's local storage, not in a cookie. The data is stored by Supabase, our hosting provider for accounts, on servers in the EU
             (Ireland); see the <a href="https://supabase.com/privacy">Supabase privacy policy</a>.
           </li>
-          <li>
-            <strong>Login emails</strong> are sent for us by Resend, an email service in the USA. It gets your email address and the email with your login link and
-            code, and keeps them for about 30 days; see the <a href="https://resend.com/legal/privacy-policy">Resend privacy policy</a>. The emails contain no
-            tracking. With GitHub no email is sent.
-          </li>
+          {SITE.emailLogin && (
+            <li>
+              <strong>Login emails</strong> are sent for us by Resend, an email service in the USA. It gets your email address and the email with your login link and
+              code, and keeps them for about 30 days; see the <a href="https://resend.com/legal/privacy-policy">Resend privacy policy</a>. The emails contain no
+              tracking. With GitHub no email is sent.
+            </li>
+          )}
           <li>
             <strong>A folder on your PC</strong> (Chrome and Edge): if you choose one, {SITE.name} saves your projects there as files and reads the project and code
             files in it. Only that folder, only in your browser; nothing from it is sent anywhere, except the projects themselves when you are logged in.

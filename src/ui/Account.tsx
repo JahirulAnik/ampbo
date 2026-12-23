@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { closeAccount, hideToast, loginWithGitHub, loginWithLink, logOut, openAccount, sendEmailLink, syncNow, useAccount, verifyCode, type AccountState, type LoginReason } from '../account/account';
 import { allowFolder, connectFolder, useFolder } from '../account/folder';
 import { isUntouchedStarter, loadProjects } from '../circuit/project';
+import { SITE } from '../site';
 import { ago } from './agoText';
 
 /** Initials for the round avatar: from the name, else the email. */
@@ -318,21 +319,33 @@ function SignIn({ why }: { why?: LoginReason }) {
         </svg>
         Continue with GitHub
       </button>
-      <div className="acc-or">
-        <span>or with your email</span>
-      </div>
-      <form
-        className="acc-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email address" required />
-        <button className="primary" type="submit" disabled={busy}>
-          {busy ? 'Sending…' : 'Email me a login link'}
-        </button>
-      </form>
+      {SITE.emailLogin ? (
+        <>
+          <div className="acc-or">
+            <span>or with your email</span>
+          </div>
+          <form
+            className="acc-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
+            }}
+          >
+            <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email address" required />
+            <button className="primary" type="submit" disabled={busy}>
+              {busy ? 'Sending…' : 'Email me a login link'}
+            </button>
+          </form>
+        </>
+      ) : (
+        <p className="small">
+          No GitHub account yet?{' '}
+          <a href="https://github.com/signup" target="_blank" rel="noreferrer">
+            Make one for free ↗
+          </a>
+          , then come back here.
+        </p>
+      )}
       {problem && (
         <p className="acc-note error" role="alert">
           {problem}
