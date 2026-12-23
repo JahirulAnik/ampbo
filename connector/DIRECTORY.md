@@ -1,14 +1,17 @@
 # Going public: Diodebench site + Claude connector
 
-Everything below is already prepared in the code. The steps marked **you** need your own accounts, so only
-you can do them. Replace `diodebench.vercel.app` with your real address once you have it.
+**Where it stands:** the website is online since 2026-12-23 at https://diodebench.vercel.app, and the connector at
+`https://diodebench.vercel.app/mcp` (step 2 is done). Still open: the legal notice (step 1) and the listing in
+Claude’s directory (step 4).
 
-## 1. Fill in the legal notice (you, required before going public)
+The steps marked **you** need your own accounts, so only you can do them.
+
+## 1. Fill in the legal notice (you, required for a public website)
 
 A public website run from Germany needs a legal notice (Impressum). Open `src/site.ts` and fill in
 `url`, and your `name`, `address` and `email`, or send them to Claude to fill in.
 
-## 2. Publish the site and the connector on Vercel (you, free, about 5 minutes)
+## 2. Publish the site and the connector on Vercel (done on 2026-12-23)
 
 Vercel’s free **Hobby** plan is meant for personal, non-commercial projects, which Diodebench is. It hosts the
 website **and** the connector together, works with your private GitHub repository, and updates the site by

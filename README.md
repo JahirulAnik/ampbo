@@ -8,6 +8,8 @@
 Put real boards on a 3D desk, wire the parts, write Arduino code and press Run.<br>
 It runs in your browser, and mistakes cost nothing.
 
+**[▶ Open Diodebench: diodebench.vercel.app](https://diodebench.vercel.app)**
+
 [![CI](https://github.com/JahirulAnik/diodebench/actions/workflows/ci.yml/badge.svg)](https://github.com/JahirulAnik/diodebench/actions/workflows/ci.yml)
 
 [What you can do](#what-you-can-do) · [Build with AI](#build-with-claude-or-chatgpt) · [Start it](#start-it-on-your-computer) · [How it works](#how-it-works) · [License](#license)
@@ -121,6 +123,8 @@ code --install-extension release/diodebench.vsix
 
 ## Start it on your computer
 
+This part is only for working on the code. To use Diodebench, just open [diodebench.vercel.app](https://diodebench.vercel.app).
+
 You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```sh
@@ -128,7 +132,7 @@ npm install
 npm run dev
 ```
 
-Then open <http://localhost:5173>.
+Then open <http://localhost:5173>. This address works only on your own computer, while the app is running.
 
 <details>
 <summary><b>All commands</b></summary>
@@ -146,7 +150,7 @@ Then open <http://localhost:5173>.
 
 </details>
 
-To put it online, follow [connector/DIRECTORY.md](connector/DIRECTORY.md). For accounts, follow [supabase/SETUP.md](supabase/SETUP.md).
+Every push to `main` updates the website by itself. How it was set up: [connector/DIRECTORY.md](connector/DIRECTORY.md) for the website and the Claude connector, [supabase/SETUP.md](supabase/SETUP.md) for the accounts.
 
 ## How it works
 

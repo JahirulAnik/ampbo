@@ -31,7 +31,8 @@ This makes two stand-alone files in `connector/dist/` (everything is inside them
 * `stdio.js`: the local version, for **Claude Desktop** on your own computer.
 
 Setting for both: `DIODEBENCH_URL`, the address where Diodebench is published (the links point there).
-Default: `http://localhost:5173/`, which works only on your computer while `npm run dev` is running.
+Default: `http://localhost:5173/`, which works only on your computer while `npm run dev` is running. To open the
+projects on the website, use `https://diodebench.vercel.app/`.
 
 ## Claude Desktop extension (one-click install)
 
@@ -65,9 +66,9 @@ longer accepts `.mcpb` files, so the way to a listing with your name is the host
 
 ## Offer it to everyone
 
-**The easy way:** publish Diodebench on Vercel. The site and the connector go up together, and the connector
-address is `https://<your site>/mcp`. Step-by-step, plus ready-to-paste text for Claude’s Connectors Directory:
-[DIRECTORY.md](DIRECTORY.md). (`npm run build:vercel` builds exactly what Vercel deploys.)
+**It is online:** the connector runs at `https://diodebench.vercel.app/mcp`, next to the website, and anyone can add it
+in Claude. The steps, plus ready-to-paste text for Claude’s Connectors Directory: [DIRECTORY.md](DIRECTORY.md).
+(`npm run build:vercel` builds exactly what Vercel deploys.)
 
 ### Or host the connector on its own
 

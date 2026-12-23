@@ -62,7 +62,7 @@ Without an account, people can look at everything and build one project at a tim
 
 ## Publishing
 
-**Recommended: Vercel** (free Hobby plan, works with this private repository, publishes the site and the Claude connector together, and updates on every push). Steps: [connector/DIRECTORY.md](../connector/DIRECTORY.md). Before publishing, fill in `src/site.ts`: the site address and your name, postal address and email for the legal notice ("Impressum", required for a public website in Germany); the About page shows a warning until it is filled in.
+The website and the Claude connector are online at https://diodebench.vercel.app. **Vercel** hosts both together (free Hobby plan, works with this private repository) and updates them on every push to `main`. Steps: [connector/DIRECTORY.md](../connector/DIRECTORY.md). Still to fill in, in `src/site.ts`: your name, postal address and email for the legal notice ("Impressum", required for a public website in Germany); the About page shows a warning until it is filled in.
 
 `npm run build:vercel` builds exactly what Vercel deploys (`.vercel/output`: the site, plus the connector at `/mcp`).
 

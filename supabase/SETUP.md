@@ -17,14 +17,15 @@ and the function behind "Delete my account".
 
 **Authentication → URL Configuration**
 
-- **Site URL:** `http://localhost:5173` for now. When the site is public, change it to the public address, e.g. `https://diodebench.vercel.app`.
-- **Redirect URLs:** add `http://localhost:5173/**`, and later the public address with `/**` at the end.
+- **Site URL:** `https://diodebench.vercel.app`
+- **Redirect URLs:** `https://diodebench.vercel.app/**` (the website) and `http://localhost:5173/**` (your computer, for working on the code).
+  Login works only from the addresses in this list. With a new domain, add it here too.
 
 ## 3. Continue with GitHub (5 minutes)
 
 1. On GitHub: **Settings → Developer settings → OAuth Apps → New OAuth App** (github.com/settings/developers).
    - **Application name:** Diodebench
-   - **Homepage URL:** `http://localhost:5173` (change it to the public address later)
+   - **Homepage URL:** `https://diodebench.vercel.app`
    - **Authorization callback URL:** `https://cfudtlfxsfrfxhhsfebx.supabase.co/auth/v1/callback`
    - Leave "Enable Device Flow" off. Press **Register application**.
 2. Copy the **Client ID**. Press **Generate a new client secret** and copy the secret.
