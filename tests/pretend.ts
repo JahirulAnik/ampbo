@@ -58,6 +58,8 @@ export const server = {
   expired: false,
   /** Who logs in next. */
   next: 'me',
+  /** One-time keys of the login links that were sent and not used yet. */
+  links: new Set<string>(),
   say: (() => undefined) as (event: string, session: unknown) => void,
   put(p: { id: string; name: string }, owner = 'me') {
     this.rows.set(`${owner}/${p.id}`, { owner, id: p.id, name: p.name, data: asStored(JSON.parse(JSON.stringify(p))) });
@@ -86,6 +88,7 @@ export const server = {
   },
   reset() {
     this.rows.clear();
+    this.links.clear();
     Object.assign(this, { deletes: [], offline: false, expired: false, next: 'me' });
     store.clear();
     Object.assign(page, { search: '', hash: '' });
@@ -98,10 +101,19 @@ const answer = <T>(data: T) => Promise.resolve(server.offline ? { data: null, er
 
 export const makeClient = () => ({
   auth: {
-    onAuthStateChange: (cb: typeof server.say) => void (server.say = cb),
+    onAuthStateChange: (cb: typeof server.say) => {
+      server.say = cb;
+      setTimeout(() => cb('INITIAL_SESSION', who()), 0);
+    },
     signInWithOtp: async () => ({ error: null }),
     signInWithOAuth: async () => ({ error: null }),
-    verifyOtp: async () => (server.loggedInElsewhere(), { error: null }),
+    verifyOtp: async (p: { token_hash?: string }) => {
+      if (p.token_hash) await new Promise((done) => setTimeout(done, 300)); // the server is not next door
+      if (server.offline) return { error: { message: 'Failed to fetch' } };
+      if (p.token_hash && !server.links.delete(p.token_hash)) return { error: { message: 'Email link is invalid or has expired', code: 'otp_expired' } };
+      server.loggedInElsewhere();
+      return { error: null };
+    },
     signOut: async () => (server.endLogin(), { error: null }),
     getSession: async () => ({ data: { session: who() } }),
   },

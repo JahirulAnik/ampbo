@@ -253,6 +253,117 @@ describe('going on after logging in', () => {
   });
 });
 
+describe('the link in the login email', () => {
+  const ask = (project: StudioProject) => A.askLogin({ title: 'Log in to keep both projects', text: '', project });
+  /** The page the way the browser opens it after a click on the link. Returns every status it goes through. */
+  const openLink = async (key = 'key') => {
+    Object.assign(page, { search: `?token_hash=${key}&type=email`, hash: '' });
+    await load();
+    const seen = [A.getAccount().status];
+    A.onAccountChange(() => seen.push(A.getAccount().status));
+    A.startAccount();
+    expect(page.search).toBe(''); // it works once: loading the page again does not try it again
+    return seen;
+  };
+  beforeEach(() => void server.links.add('key'));
+
+  it('logs in at once in the browser that asked for it, and goes on where they were', async () => {
+    page.hash = '#/parts/lcd';
+    ask(proj('LCD test'));
+    await A.sendEmailLink('me@example.test');
+    const seen = await openLink();
+    await wait();
+    expect(A.getAccount()).toMatchObject({ status: 'in', open: false, sync: 'saved', toast: 'Logged in. “LCD test” is saved in your account.' });
+    expect(seen).not.toContain('guest'); // no login window in between
+    expect(here()).toEqual(['LCD test']);
+    expect(page.hash).toBe('#/workbench');
+  });
+
+  it('asks first in any other browser: only the click uses the link', async () => {
+    P.saveProjects([proj('My robot')]);
+    await openLink();
+    await wait();
+    expect(A.getAccount()).toMatchObject({ status: 'guest', open: true, link: true });
+    expect(server.links.has('key')).toBe(true);
+    // closed: they type the code on their computer instead
+    A.closeAccount();
+    await A.loginWithLink();
+    expect(A.getAccount()).toMatchObject({ status: 'guest', open: false, link: undefined });
+    expect(server.links.has('key')).toBe(true);
+    const seen = await openLink();
+    seen.length = 0;
+    void A.loginWithLink();
+    await wait();
+    expect(A.getAccount()).toMatchObject({ status: 'in', open: false, link: undefined, sync: 'saved' });
+    expect(seen).not.toContain('guest');
+    expect(server.names()).toEqual(['My robot']);
+  });
+
+  it('asks first too when they asked for it long ago, or went to GitHub instead', async () => {
+    await A.sendEmailLink('me@example.test');
+    vi.setSystemTime(Date.now() + 61 * 60_000);
+    await openLink();
+    expect(A.getAccount()).toMatchObject({ status: 'guest', link: true });
+    A.closeAccount();
+    await A.sendEmailLink('me@example.test');
+    await A.loginWithGitHub();
+    await openLink();
+    expect(A.getAccount()).toMatchObject({ status: 'guest', link: true });
+  });
+
+  it('used or too old: says so, and what they wanted waits for the next try', async () => {
+    page.hash = '#/parts/lcd';
+    ask(proj('LCD test'));
+    await A.sendEmailLink('me@example.test');
+    await openLink('old');
+    await wait();
+    expect(A.getAccount()).toMatchObject({ status: 'guest', open: true, link: undefined, note: { kind: 'error', text: 'That login link has expired or was already used. Ask for a new one.' } });
+    expect(page.hash).toBe('#/parts/lcd');
+    await A.sendEmailLink('me@example.test');
+    await logIn();
+    expect(here()).toEqual(['LCD test']);
+  });
+
+  it('without internet it can be tried again', async () => {
+    ask(proj('LCD test'));
+    await A.sendEmailLink('me@example.test');
+    server.offline = true;
+    await openLink();
+    await wait();
+    expect(A.getAccount()).toMatchObject({ status: 'guest', open: true, link: true, note: { kind: 'error', text: expect.stringMatching(/internet/) } });
+    server.offline = false;
+    void A.loginWithLink();
+    await wait();
+    expect(A.getAccount()).toMatchObject({ status: 'in', open: false, note: undefined });
+    expect(here()).toEqual(['LCD test']);
+  });
+
+  it('changes nothing for someone who is logged in', async () => {
+    P.saveProjects([proj('My robot')]);
+    await logIn();
+    server.next = 'other';
+    await openLink();
+    expect(A.getAccount().toast).toBe('You are already logged in here.');
+    await wait();
+    expect(A.getAccount()).toMatchObject({ status: 'in', userId: 'me', open: false, sync: 'saved' });
+    expect(server.links.has('key')).toBe(true);
+    expect(here()).toEqual(['My robot']);
+  });
+});
+
+describe('messages of the login server in plain words', () => {
+  it.each([
+    ['For security purposes, you can only request this after 45 seconds.', 'over_email_send_rate_limit', 'We sent you an email just now. Wait 45 seconds, then you can ask for a new one.'],
+    ['email rate limit exceeded', 'over_email_send_rate_limit', 'Too many login emails were sent just now. Try again later, or use GitHub.'],
+    ['Request rate limit reached', 'over_request_rate_limit', 'That was too often. Wait a few minutes, then try again.'],
+    ['Error sending magic link email', 'unexpected_failure', 'The login email could not be sent. Try again later, or use GitHub.'],
+    ['Email address "a@example.com" cannot be used as it is not authorized', 'email_address_not_authorized', 'Login by email is not open to everyone yet. Use GitHub for now.'],
+    ['Unable to validate email address: invalid format', 'validation_failed', 'Please check the email address.'],
+    ['OAuth state has expired', 'bad_oauth_state', 'The login could not be finished. Please try again.'],
+    ['Failed to fetch dynamically imported module: https://example.test/a.js', undefined, 'Cannot reach the server. Check your internet connection and try again.'],
+  ])('%s', (message, code, text) => expect(A.friendlyError(message, code)).toBe(text));
+});
+
 describe('finished lessons', () => {
   const saved = (owner = 'me') => server.row('_progress', owner)?.data;
 

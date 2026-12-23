@@ -901,7 +901,7 @@ body.studio-is-full { overflow: hidden; }
 .acc-why li::before { content: '✓'; color: var(--ok); font-weight: 700; margin-right: 0.5rem; }
 .acc-instead { border-top: 1px solid var(--line); padding-top: 0.9rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; font-size: 0.92rem; }
 .acc-instead button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.acc-sent { display: flex; flex-direction: column; gap: 0.7rem; }
+.acc-sent { display: flex; flex-direction: column; gap: 0.7rem; overflow-wrap: anywhere; }
 .acc-big { font-size: 1.15rem; font-weight: 650; }
 .saved-where { color: var(--ok); }
 /* My projects and the Workbench without an account */

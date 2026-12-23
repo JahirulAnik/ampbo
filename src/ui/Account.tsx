@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { closeAccount, hideToast, loginWithGitHub, logOut, openAccount, sendEmailLink, syncNow, useAccount, verifyCode, type AccountState, type LoginReason } from '../account/account';
+import { closeAccount, hideToast, loginWithGitHub, loginWithLink, logOut, openAccount, sendEmailLink, syncNow, useAccount, verifyCode, type AccountState, type LoginReason } from '../account/account';
 import { allowFolder, connectFolder, useFolder } from '../account/folder';
 import { isUntouchedStarter, loadProjects } from '../circuit/project';
 import { ago } from './agoText';
@@ -178,7 +178,7 @@ export function AccountDialog() {
       <dialog ref={ref} className="guide account" onClose={closeAccount} onClick={(e) => e.target === ref.current && closeAccount()} aria-labelledby="account-title">
         <div className="guide-body">
           <div className="row-between">
-            <h2 id="account-title">{a.why?.title ?? 'Log in to Diodebench'}</h2>
+            <h2 id="account-title">{a.link ? 'Log in on this device?' : (a.why?.title ?? 'Log in to Diodebench')}</h2>
             <button className="icon" onClick={closeAccount} aria-label="Close">
               ✕
             </button>
@@ -188,7 +188,7 @@ export function AccountDialog() {
               {a.note.text}
             </p>
           )}
-          {a.status === 'starting' ? <p className="muted">Logging in…</p> : <SignIn why={a.why} />}
+          {a.status === 'starting' ? <p className="muted">Logging in…</p> : a.link ? <LinkHere /> : <SignIn why={a.why} />}
           {a.why?.instead && a.status === 'guest' && (
             <div className="acc-instead">
               <p>{a.why.instead.text}</p>
@@ -219,6 +219,19 @@ export function AccountDialog() {
 
 const GITHUB_PATH =
   'M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z';
+
+/** They opened the link from the login email in another browser than the one where they asked for it. */
+function LinkHere() {
+  return (
+    <>
+      <p>The link from your email logs you in here. It works only once.</p>
+      <button className="primary" onClick={() => void loginWithLink()}>
+        Log in here
+      </button>
+      <p className="muted small">Do you want to log in on another computer? Close this window and type the code from the email there.</p>
+    </>
+  );
+}
 
 function SignIn({ why }: { why?: LoginReason }) {
   const [email, setEmail] = useState('');
@@ -252,7 +265,7 @@ function SignIn({ why }: { why?: LoginReason }) {
       <div className="acc-sent">
         <p className="acc-big">📬 Check your email</p>
         <p>
-          We sent a login link to <strong>{email.trim()}</strong>. Open it <strong>in this browser</strong> and you are logged in. It can take a minute; look in the spam folder too.
+          We sent an email to <strong>{email.trim()}</strong>. Open the link in it, or type the code from it here:
         </p>
         <form
           className="acc-form"
@@ -265,11 +278,8 @@ function SignIn({ why }: { why?: LoginReason }) {
             if (err) setProblem(err);
           }}
         >
-          <label className="small" htmlFor="acc-code">
-            Reading your email on another device? Type the code from the email instead:
-          </label>
           <span className="row-gap">
-            <input id="acc-code" className="acc-code" inputMode="numeric" autoComplete="one-time-code" placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, '').slice(0, 10))} />
+            <input className="acc-code" aria-label="Code from the email" autoFocus inputMode="numeric" autoComplete="one-time-code" placeholder="123456" value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, '').slice(0, 10))} />
             <button type="submit" disabled={busy || code.length < 6}>
               Log in
             </button>
@@ -280,7 +290,7 @@ function SignIn({ why }: { why?: LoginReason }) {
             {problem}
           </p>
         )}
-        <p className="muted small">The link and the code work once and for one hour.</p>
+        <p className="muted small">It can take a minute. Look in the spam folder too. The link and the code work once, for one hour.</p>
         <button className="link" onClick={() => setSent(false)}>
           Use another email or send it again
         </button>

@@ -33,6 +33,8 @@ if (oldLogin && !getItem(AUTH_KEY)) {
 }
 const BASE_KEY = 'board-explorer:sync-base';
 const RETURN_KEY = 'board-explorer:login-return';
+/** As long as a login link works. */
+const HOUR = 3_600_000;
 /** A project bigger than this is not saved online (the database allows 500 kB). */
 const MAX_BYTES = 450_000;
 /** The row next to the projects that holds the finished lessons and missions. */
@@ -69,6 +71,8 @@ export interface AccountState {
   note?: Note;
   /** The login window is open. */
   open: boolean;
+  /** A login link was opened in a browser that did not ask for it: the window asks before it logs in here. */
+  link?: boolean;
   why?: LoginReason;
   /** A short message at the bottom of the page (after logging out, for example). */
   toast?: string;
@@ -78,7 +82,10 @@ const configured = () => Boolean(SITE.supabase.url && SITE.supabase.key);
 const LOGGED_OUT = { status: 'guest', userId: undefined, email: undefined, name: undefined, username: undefined, provider: undefined, sync: 'idle', syncError: undefined } as const;
 /** The login kept in this browser. Without internet nobody can confirm it, but it still counts. */
 const storedUser = (): User | null => getJson<{ user?: User } | null>(AUTH_KEY, null)?.user ?? null;
-const loginComing = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('code');
+const loginComing = () => {
+  const q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+  return q.has('code') || (q.has('token_hash') && askedHere());
+};
 // known from the first moment, so no page takes someone who is logged in for a guest
 let state: AccountState = { status: !configured() ? 'off' : storedUser() || loginComing() ? 'starting' : 'guest', sync: 'idle', open: false };
 const listeners = new Set<() => void>();
@@ -104,7 +111,8 @@ export function askLogin(why: LoginReason) {
 }
 export function closeAccount() {
   waiting = undefined;
-  set({ open: false, note: undefined, why: undefined });
+  linkKey = null;
+  set({ open: false, note: undefined, why: undefined, link: undefined });
 }
 let toastTimer = 0;
 export function showToast(text: string) {
@@ -143,12 +151,13 @@ function urlInfo() {
   const hash = location.hash && !location.hash.startsWith('#/') ? new URLSearchParams(location.hash.slice(1)) : new URLSearchParams();
   const get = (k: string) => search.get(k) ?? hash.get(k);
   const kind = get('error');
-  return { code: search.get('code'), error: get('error_description') ?? kind, errorCode: `${get('error_code') ?? ''} ${kind ?? ''}` };
+  // GitHub comes back with ?code=…, the link in the login email with ?token_hash=… (see supabase/login-email.html)
+  return { code: search.get('code'), key: get('token_hash'), error: get('error_description') ?? kind, errorCode: `${get('error_code') ?? ''} ${kind ?? ''}` };
 }
 
 function cleanUrl() {
   const url = new URL(location.href);
-  for (const k of ['code', 'error', 'error_code', 'error_description', 'sb']) url.searchParams.delete(k);
+  for (const k of ['code', 'token_hash', 'type', 'error', 'error_code', 'error_description', 'sb']) url.searchParams.delete(k);
   if (url.hash && !url.hash.startsWith('#/')) url.hash = '';
   history.replaceState(history.state, '', url.toString());
 }
@@ -158,15 +167,23 @@ interface Return {
   hash?: string;
   at?: number;
   project?: unknown;
+  /** They asked for a login email here. */
+  mail?: boolean;
+}
+function askedHere(): boolean {
+  const r = getJson<Return | null>(RETURN_KEY, null);
+  return Boolean(r?.mail) && Date.now() - (r?.at ?? 0) <= HOUR;
 }
 /** What they were about to open when a login did not work: still there for the next try. */
 let waiting: unknown;
-const rememberPage = () => setItem(RETURN_KEY, JSON.stringify({ hash: location.hash, at: Date.now(), project: state.why?.project ?? waiting } satisfies Return));
-/** The page and project from up to an hour ago (as long as a login link works), once. */
+/** The one-time key of a login link that was opened here and not used yet. */
+let linkKey: string | null = null;
+const rememberPage = (mail = askedHere()) => setItem(RETURN_KEY, JSON.stringify({ hash: location.hash, at: Date.now(), project: state.why?.project ?? waiting, mail } satisfies Return));
+/** The page and project from up to an hour ago, once. */
 function takeReturn(): Return | null {
   const r = getJson<Return | null>(RETURN_KEY, null);
   removeItem(RETURN_KEY);
-  return r && Date.now() - (r.at ?? 0) <= 3_600_000 ? r : null;
+  return r && Date.now() - (r.at ?? 0) <= HOUR ? r : null;
 }
 /** Back to the page they were on when they started logging in. */
 function restorePage(r: Return | null) {
@@ -191,16 +208,23 @@ function loginFailed(text: string) {
 }
 const redirectTo = () => `${location.origin}${location.pathname}`;
 
+const NO_INTERNET = 'Cannot reach the server. Check your internet connection and try again.';
+const NOT_FINISHED = 'The login could not be finished. Please try again.';
 export function friendlyError(message: string, code?: string | null): string {
   const m = `${message} ${code ?? ''}`;
+  if (/oauth.?state|flow.?state|code.?verifier/i.test(m)) return NOT_FINISHED; // GitHub: took too long, or began in another browser
   if (/otp_expired|expired|invalid.*link|link.*invalid/i.test(m)) return 'That login link has expired or was already used. Ask for a new one.';
-  if (/rate limit|too many|429/i.test(m)) return 'Too many login emails were sent just now. Wait a few minutes, then try again.';
+  const wait = /after (\d+) seconds?/i.exec(m);
+  if (wait) return `We sent you an email just now. Wait ${wait[1]} seconds, then you can ask for a new one.`;
+  if (/email.?rate.?limit|email_send_rate_limit/i.test(m)) return 'Too many login emails were sent just now. Try again later, or use GitHub.';
+  if (/rate.?limit|too many|429/i.test(m)) return 'That was too often. Wait a few minutes, then try again.';
+  if (/error sending/i.test(m)) return 'The login email could not be sent. Try again later, or use GitHub.';
   if (/provider is not enabled|unsupported provider/i.test(m)) return 'Logging in with GitHub is not switched on yet. Use the email link for now.';
   if (/not.?authorized/i.test(m)) return 'Login by email is not open to everyone yet. Use GitHub for now.';
   if (/signups? not allowed/i.test(m)) return 'New accounts cannot be made right now.';
   if (/valid email|invalid email|email address.*invalid|unable to validate email/i.test(m)) return 'Please check the email address.';
   if (/access_denied/i.test(m)) return 'The login was cancelled.';
-  if (/failed to fetch|networkerror|network request failed|load failed/i.test(m)) return 'Cannot reach the server. Check your internet connection and try again.';
+  if (/failed to fetch|networkerror|network request failed|load failed|imported module|importing a module/i.test(m)) return NO_INTERNET;
   return message;
 }
 
@@ -209,6 +233,8 @@ export function friendlyError(message: string, code?: string | null): string {
 let started = false;
 /** This tab finished the login itself (other open tabs only hear about it). */
 let loginHere = false;
+/** The link from the email is being checked: until then the library reports that nobody is logged in, which is no answer yet. */
+let checkingLink = false;
 let lastFull = 0;
 let pushTimer = 0;
 let pushKind: 'full' | 'push' = 'push';
@@ -224,10 +250,22 @@ export function startAccount() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state.status === 'in' && Date.now() - lastFull > 60_000) void run('full');
   });
-  const { code, error, errorCode } = urlInfo();
+  const { code, key, error, errorCode } = urlInfo();
   if (error) {
     cleanUrl();
     loginFailed(friendlyError(error, errorCode));
+  }
+  if (key) {
+    cleanUrl(); // it works once: loading the page again must not try it again
+    if (storedUser()) showToast('You are already logged in here.');
+    else {
+      linkKey = key;
+      // Asked for in this browser: log in. Anywhere else a click comes first, so a mail program that looks at every link does not
+      // use it up, and nobody lands in someone else's account by opening a link.
+      if (askedHere()) void loginWithLink();
+      else set({ link: true, open: true });
+      return;
+    }
   }
   if (code || getItem(AUTH_KEY)) {
     set({ status: 'starting' });
@@ -245,7 +283,7 @@ async function boot(fromLink: boolean) {
     applySession(data.session);
     if (fromLink && !data.session) {
       loginHere = false;
-      loginFailed('That login link could not be used here. Open it in the same browser where you asked for it, or ask for a new one.');
+      loginFailed(NOT_FINISHED);
     }
   } catch {
     if (storedUser()) applySession(null);
@@ -258,7 +296,7 @@ function applySession(session: Session | null) {
   // they stay logged in, and changes wait until the internet is back. A login that really ended is no longer stored.
   const u = session?.user ?? storedUser();
   if (!u) {
-    if (state.status !== 'guest') set({ ...LOGGED_OUT });
+    if (state.status !== 'guest' && !checkingLink) set({ ...LOGGED_OUT });
     return;
   }
   const m = (u.user_metadata ?? {}) as Record<string, unknown>;
@@ -274,6 +312,7 @@ function applySession(session: Session | null) {
     open: false,
     note: undefined,
     why: undefined,
+    link: undefined,
   });
   if (!fresh) {
     if (session && (state.sync === 'offline' || state.sync === 'error')) void run('full'); // the login is renewed: save what waited
@@ -305,7 +344,7 @@ function applySession(session: Session | null) {
 export async function sendEmailLink(email: string): Promise<string | null> {
   try {
     const c = await getClient();
-    rememberPage();
+    rememberPage(true);
     const { error } = await c.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectTo() } });
     return error ? friendlyError(error.message, error.code) : null;
   } catch (e) {
@@ -313,7 +352,33 @@ export async function sendEmailLink(email: string): Promise<string | null> {
   }
 }
 
-/** Logs in with the code from the email (for when the link opens in another browser, such as on a phone). */
+/** Logs in with the link from the email. It works in every browser, also in one that did not ask for it. */
+export async function loginWithLink(): Promise<void> {
+  const key = linkKey;
+  if (!key) return;
+  linkKey = null;
+  checkingLink = true;
+  set({ status: 'starting', link: undefined, note: undefined });
+  let problem: string | null;
+  try {
+    const c = await getClient();
+    loginHere = true;
+    const { error } = await c.auth.verifyOtp({ token_hash: key, type: 'email' });
+    problem = error && friendlyError(error.message, error.code);
+  } catch (e) {
+    problem = friendlyError(String(e));
+  }
+  checkingLink = false;
+  if (!problem) return;
+  loginHere = false;
+  set({ ...LOGGED_OUT });
+  if (problem !== NO_INTERNET) return loginFailed(problem);
+  // no internet: the link is still good
+  linkKey = key;
+  set({ link: true, open: true, note: { kind: 'error', text: problem } });
+}
+
+/** Logs in with the code from the email (for people who read it on another device). */
 export async function verifyCode(email: string, code: string): Promise<string | null> {
   try {
     const c = await getClient();
@@ -338,7 +403,7 @@ export async function loginWithGitHub(): Promise<string | null> {
       .then((s) => s.external?.github !== false)
       .catch(() => true);
     if (!on) return friendlyError('provider is not enabled');
-    rememberPage();
+    rememberPage(false);
     const { error } = await c.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: redirectTo() } });
     return error ? friendlyError(error.message, error.code) : null;
   } catch (e) {

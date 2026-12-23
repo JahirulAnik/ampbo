@@ -114,6 +114,11 @@ export function About({ section }: { section?: string }) {
             (Ireland); see the <a href="https://supabase.com/privacy">Supabase privacy policy</a>.
           </li>
           <li>
+            <strong>Login emails</strong> are sent for us by Resend, an email service in the USA. It gets your email address and the email with your login link and
+            code, and keeps them for about 30 days; see the <a href="https://resend.com/legal/privacy-policy">Resend privacy policy</a>. The emails contain no
+            tracking. With GitHub no email is sent.
+          </li>
+          <li>
             <strong>A folder on your PC</strong> (Chrome and Edge): if you choose one, {SITE.name} saves your projects there as files and reads the project and code
             files in it. Only that folder, only in your browser; nothing from it is sent anywhere, except the projects themselves when you are logged in.
           </li>

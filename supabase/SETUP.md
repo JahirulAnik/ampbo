@@ -33,19 +33,46 @@ and the function behind "Delete my account".
 
 The client secret stays in Supabase only. Do not paste it anywhere else.
 
-## 4. The login email shows a code too (recommended, 2 minutes)
+## 4. Login by email (once, about 15 minutes)
 
-People often read their email on a phone. The link logs in only the browser where they asked for it, so the email should also show a code
-they can type on the computer.
+Supabase's own email sender is only for trying things out: it writes to nobody except the members of the Supabase project, and sends
+two emails per hour. For everyone else an email service sends the login emails. Diodebench uses **Resend** (the free plan has room for
+3,000 emails a month and 100 a day).
 
-**Authentication → Emails → Templates.** In both **Magic Link** and **Confirm signup**, add this line under the link, then **Save**:
+**a) Your sender address at Resend**
 
-```html
-<p>Or type this code in Diodebench: <strong>{{ .Token }}</strong></p>
-```
+1. Make an account on [resend.com](https://resend.com).
+2. **Domains → Add domain:** a name under your own domain, for example `diodebench.example.com`. Region: Ireland.
+3. Resend shows a few DNS records. If your domain is managed by Cloudflare, **Sign in to Cloudflare** adds them for you; otherwise
+   copy them to the DNS settings of your domain. After a few minutes the domain says **Verified**.
+4. Leave **Click tracking** and **Open tracking** off. They change the login link, and the privacy page promises emails without tracking.
 
-## Before the public launch
+**b) Connect Resend with Supabase**
 
-- Supabase's own email sender only sends a few emails per hour. Connect an email service under **Authentication → Emails → SMTP Settings**
-  (for example Resend or Brevo, both have a free plan) and send from your own address.
+1. In Resend: **Settings → Integrations → Connect to Supabase**. Choose the Diodebench project and your domain, press **Add API Key**,
+   sender name `Diodebench`, sender address for example `login@diodebench.example.com`, then **Configure SMTP Integration**.
+   - By hand instead: Supabase → **Authentication → Emails → SMTP Settings**. Host `smtp.resend.com`, port `465`, username `resend`,
+     password: a Resend API key with "Sending access" only. The key stays in Supabase; do not paste it anywhere else.
+2. In Supabase: **Authentication → Rate Limits** → emails per hour: `100`. It starts at 30, too few for a school class.
+
+**c) The text of the email**
+
+The website must already be online with the version that knows this link (`token_hash`).
+
+In Supabase: **Authentication → Emails → Templates**. Do the same in both **Confirm sign up** (for people who are new) and
+**Magic link or OTP** (for everyone who was here before), then **Save**:
+
+- **Subject:** `{{ .Token }} is your Diodebench login code`
+- **Body:** everything from [`login-email.html`](login-email.html)
+
+The link in this email works in every browser, also on another device. The normal link of Supabase works only in the browser that asked
+for it, and mail programs that check links can use it up before the person clicks.
+
+**d) Try it**
+
+Log in with an address that has no account yet, once with the link and once with the code. Look in the spam folder too.
+
+## Good to know
+
+- **Supabase → Logs → Auth** and **Resend → Emails** show what happened to a login email.
 - On the free plan a project sleeps after a week without visitors; open the dashboard and press **Restore** to wake it.
