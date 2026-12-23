@@ -111,7 +111,7 @@ export function About({ section }: { section?: string }) {
             <strong>If you log in</strong> (with an email link or with GitHub), we store your email address, the name GitHub shares (when you use GitHub), the projects you
             build (board, parts, wires, notes and code) and which lessons you have finished. We use them only to log you in and to give you your projects on any computer. Nobody else can see your projects.
             The login is kept in your browser's local storage, not in a cookie. The data is stored by Supabase, our hosting provider for accounts, on servers in the EU
-            (Frankfurt, Germany); see the <a href="https://supabase.com/privacy">Supabase privacy policy</a>.
+            (Ireland); see the <a href="https://supabase.com/privacy">Supabase privacy policy</a>.
           </li>
           <li>
             <strong>A folder on your PC</strong> (Chrome and Edge): if you choose one, {SITE.name} saves your projects there as files and reads the project and code
