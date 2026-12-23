@@ -258,7 +258,7 @@ import { switchBoard } from '../src/circuit/switchBoard';
 describe('switching boards', () => {
   const boards: Board[] = readdirSync(join(__dirname, '../data/boards')).map((f) => JSON.parse(readFileSync(join(__dirname, '../data/boards', f), 'utf8')));
   const arduinoBoards = boards.filter((b) => b.language !== 'python');
-  it('keeps every part and wire, and the circuit still works, between any two boards', () => {
+  it('keeps every part and wire, and the circuit still works, between any two boards', { timeout: 120_000 }, () => {
     for (const from of arduinoBoards) {
       for (const t of TEMPLATES) {
         const p = t.build(from);

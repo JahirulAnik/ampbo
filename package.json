@@ -36,15 +36,15 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/three": "^0.170.0",
-    "@vitejs/plugin-react": "^4.3.4",
+    "@vitejs/plugin-react": "^5.2.0",
     "ajv": "^8.17.1",
     "occt-import-js": "^0.0.23",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11",
-    "vitest": "^2.1.8",
-    "zod": "^3.25.76"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   }
 }

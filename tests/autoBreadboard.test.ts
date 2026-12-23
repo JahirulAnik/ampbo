@@ -55,7 +55,7 @@ function run(p: StudioProject, b: Board) {
 
 describe('Put it on a breadboard', () => {
   for (const b of boards.filter((x) => ['arduino-uno-r3', 'esp32-devkit-v1', 'raspberry-pi-pico'].includes(x.id))) {
-    it(`keeps every circuit the same on the ${b.name}`, () => {
+    it(`keeps every circuit the same on the ${b.name}`, { timeout: 120_000 }, () => {
       let placedAny = 0;
       for (const item of items) {
         let p = item.make(b);

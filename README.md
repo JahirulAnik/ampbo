@@ -125,7 +125,7 @@ code --install-extension release/diodebench.vsix
 
 This part is only for working on the code. To use Diodebench, just open [diodebench.vercel.app](https://diodebench.vercel.app).
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```sh
 npm install
