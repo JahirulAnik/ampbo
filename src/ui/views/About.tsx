@@ -6,7 +6,7 @@ import thirdParty from '../../thirdParty.json';
 /** Address of the Claude connector on this site (the site and the connector are hosted together). */
 const connectorUrl = () => `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}mcp`;
 
-/** About, using Diodebench in Claude, credits, licences, privacy notice and legal notice (Impressum). */
+/** About, using Diodebench in Claude, credits, licences, privacy notice and (when src/site.ts has it) the legal notice. */
 export function About({ section }: { section?: string }) {
   const glbCredits = boards.filter((b) => b.model3d.glb);
   const [copied, setCopied] = useState(false);
@@ -147,9 +147,9 @@ export function About({ section }: { section?: string }) {
         </ul>
       </section>
 
-      <section className="panel" id="imprint">
-        <h2>Legal notice (Impressum)</h2>
-        {hasLegalNotice() ? (
+      {hasLegalNotice() && (
+        <section className="panel" id="imprint">
+          <h2>Legal notice (Impressum)</h2>
           <address>
             {SITE.owner.name}
             {SITE.owner.address.map((l) => (
@@ -167,11 +167,9 @@ export function About({ section }: { section?: string }) {
               </>
             )}
           </address>
-        ) : (
-          <p className="note warning">The site owner has not filled in the legal notice yet (src/site.ts).</p>
-        )}
-        <p className="muted small">Responsible for the content: the person named above.</p>
-      </section>
+          <p className="muted small">Responsible for the content: the person named above.</p>
+        </section>
+      )}
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { useRoute, type View } from './ui/router';
 import { AccountButton, AccountDialog } from './ui/Account';
 import { startAccount } from './account/account';
 import { openInWorkbench } from './account/guest';
+import { hasLegalNotice } from './site';
 import { getItem, setItem, useStorageProblem } from './storage';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { startFolder } from './account/folder';
@@ -85,7 +86,7 @@ const HEADS: Record<View, { title: (name: string) => string; text: string } | nu
   projects: { title: () => 'Projects', text: 'Example projects to study, run and copy, and every project you made yourself.' },
   workbench: null,
   learn: { title: () => 'Learn the basics', text: 'Short lessons that use your board. Tap any pin in a lesson to see it on the 3D board.' },
-  about: { title: () => 'About & legal', text: 'Who makes Diodebench, licences, privacy and the legal notice.' },
+  about: { title: () => 'About & legal', text: 'What Diodebench is, its licences and your privacy.' },
   compare: { title: () => 'Compare boards', text: 'Every board side by side, to help you choose the right one for your project.' },
   account: { title: () => 'Account, folder and data', text: 'Where your projects are saved: this browser, your account and a folder on this PC. Download or delete your data.' },
 };
@@ -308,7 +309,7 @@ export function App() {
           <a href="#/about">About</a>
           <a href="#/about/claude">Use in Claude</a>
           <a href="#/about/privacy">Privacy</a>
-          <a href="#/about/imprint">Legal notice</a>
+          {hasLegalNotice() && <a href="#/about/imprint">Legal notice</a>}
         </nav>
       </footer>
 

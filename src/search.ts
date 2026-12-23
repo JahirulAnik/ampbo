@@ -93,7 +93,7 @@ export function index(): Item[] {
     ['My projects', '#/projects/mine', 'my projects saved own'],
     ['All parts', '#/parts', 'parts components library'],
     ['Compare boards', '#/compare', 'compare boards choose which'],
-    ['About, privacy and legal notice', '#/about', 'about privacy legal imprint impressum terms'],
+    ['About, licences and privacy', '#/about', 'about privacy legal terms licence license'],
   ];
   for (const [title, href, words] of pages) items.push({ kind: 'page', id: href, title, subtitle: 'Page', href, icon: '📄', words: `${title} ${words}`.toLowerCase() });
   INDEX = items;

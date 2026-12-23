@@ -8,7 +8,7 @@ The steps marked **you** need your own accounts, so only you can do them.
 ## 1. Fill in the legal notice (you, required for a public website)
 
 A public website run from Germany needs a legal notice (Impressum). The About page makes it from `src/site.ts`:
-`name`, `address`, `email` and `website`.
+`name`, `address`, `email` and `website`. As long as `name` or `email` is empty, the website shows no legal notice.
 
 ## 2. Publish the site and the connector on Vercel (done on 2026-12-23)
 

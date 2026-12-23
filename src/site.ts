@@ -1,7 +1,7 @@
-// Who runs this copy of Diodebench. The legal notice on the About page is made from it.
+// Who runs this copy of Diodebench. The legal notice on the About page and its link at the bottom of every page
+// are made from it. As long as the name or the email address is empty, the website shows neither.
 // In Germany (and some other countries) a public website needs a legal notice ("Impressum")
 // with the name and postal address of the person responsible, and a way to contact them.
-// Without a name and an email address, the About page shows that it still needs to be filled in.
 
 export const SITE = {
   name: 'Diodebench',
@@ -9,13 +9,13 @@ export const SITE = {
   url: 'https://diodebench.vercel.app/',
   owner: {
     /** Full name of the person responsible for the site. */
-    name: 'Md Jahirul Islam Anik',
+    name: '',
     /** Postal address: street and number, postcode and city, country. One line per entry. */
     address: [] as string[],
     /** Contact email address. */
-    email: 'contact.jahirulanik@gmail.com',
+    email: '',
     /** The person's own website, or empty. */
-    website: 'https://www.jahirulanik.com',
+    website: '',
   },
   /**
    * Accounts and online saving (Supabase). The publishable key is meant to be public: it is built into the app,
