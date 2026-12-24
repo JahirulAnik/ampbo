@@ -32,7 +32,7 @@ const logIn = async (who = 'me') => {
 const proj = (name: string): StudioProject => P.newProject('arduino-uno-r3', name);
 const change = (code: string) => P.saveProjects(P.loadProjects().map((p) => ({ ...p, code, updated: p.updated + 1 })));
 const here = () => P.loadProjects().map((p) => p.name).sort();
-const ROBOT = ['My_robot/My_robot.diodebench', 'My_robot/My_robot.ino'];
+const ROBOT = ['My_robot/My_robot.ampbo', 'My_robot/My_robot.ino'];
 const ino = () => disk.at('My_robot/My_robot.ino')!;
 
 beforeEach(async () => {

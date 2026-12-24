@@ -62,7 +62,7 @@ export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' 
     ) : (
       <div className="folder-ctl">
         <p>
-          Choose a folder, for example <strong>Documents\Diodebench</strong>. Every project is saved there by itself, in its own folder with a <code>.diodebench</code>{' '}
+          Choose a folder, for example <strong>Documents\Ampbo</strong>. Every project is saved there by itself, in its own folder with a <code>.ampbo</code>{' '}
           file and a <code>.ino</code> file that opens in the Arduino IDE. Projects you put into the folder, and code you change in another program, show up here.
         </p>
         <div className="row-gap">
@@ -83,7 +83,7 @@ export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' 
           </span>
         )}
         <span className="fb-text">
-          Allow Diodebench to use your folder <strong>“{f.name}”</strong> again. The browser asks once after it was closed.
+          Allow Ampbo to use your folder <strong>“{f.name}”</strong> again. The browser asks once after it was closed.
         </span>
         <span className="row-gap">
           <button className={variant === 'bar' ? 'small-btn primary' : 'primary'} onClick={() => void allowFolder()}>
@@ -115,7 +115,7 @@ export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' 
     <div className="folder-ctl">
       <p>
         Saving in <strong>“{f.name}”</strong>
-        {f.savedAt ? ` · last saved ${ago(f.savedAt)}` : ''}. Each project has its own folder there; open its <code>.ino</code> file in the Arduino IDE. Diodebench never
+        {f.savedAt ? ` · last saved ${ago(f.savedAt)}` : ''}. Each project has its own folder there; open its <code>.ino</code> file in the Arduino IDE. Ampbo never
         deletes your files.
       </p>
       <div className="row-gap">

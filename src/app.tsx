@@ -86,7 +86,7 @@ const HEADS: Record<View, { title: (name: string) => string; text: string } | nu
   projects: { title: () => 'Projects', text: 'Example projects to study, run and copy, and every project you made yourself.' },
   workbench: null,
   learn: { title: () => 'Learn the basics', text: 'Short lessons that use your board. Tap any pin in a lesson to see it on the 3D board.' },
-  about: { title: () => 'About & legal', text: 'What Diodebench is, its licences and your privacy.' },
+  about: { title: () => 'About & legal', text: 'What Ampbo is, its licences and your privacy.' },
   compare: { title: () => 'Compare boards', text: 'Every board side by side, to help you choose the right one for your project.' },
   account: { title: () => 'Account, folder and data', text: 'Where your projects are saved: this browser, your account and a folder on this PC. Download or delete your data.' },
 };
@@ -190,11 +190,11 @@ export function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <a className="brand" href="#/home" aria-label="Diodebench, start page">
+        <a className="brand" href="#/home" aria-label="Ampbo, start page">
           <span className="logo" aria-hidden>
             <svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" /><rect x="9" y="9" width="6" height="6" rx="1" fill="#f6f1e7" />{[7, 12, 17].map((p) => (<g key={p} fill="currentColor"><rect x={p - 0.75} y="1" width="1.5" height="3" /><rect x={p - 0.75} y="20" width="1.5" height="3" /><rect x="1" y={p - 0.75} width="3" height="1.5" /><rect x="20" y={p - 0.75} width="3" height="1.5" /></g>))}</svg>
           </span>
-          <span className="brand-name">Diodebench</span>
+          <span className="brand-name">Ampbo</span>
         </a>
         <nav className="tabs" aria-label="Pages">
           {NAV.map((n) => (
@@ -302,7 +302,7 @@ export function App() {
 
       <footer className="footer">
         <p>
-          © 2026 Diodebench. Free to use; all rights reserved. Arduino® is a trademark of Arduino S.r.l. Diodebench is not affiliated with Arduino, Espressif or
+          © 2026 Ampbo. Free to use; all rights reserved. Arduino® is a trademark of Arduino S.r.l. Ampbo is not affiliated with Arduino, Espressif or
           Raspberry Pi.
         </p>
         <nav className="footer-links" aria-label="About">

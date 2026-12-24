@@ -124,7 +124,7 @@ describe('what needs an account', () => {
 describe('with an account', () => {
   it('nothing is limited, also while the login is still being checked', async () => {
     P.saveProjects([work(proj('My robot'))]);
-    localStorage.setItem('diodebench-auth', JSON.stringify({ user: { id: 'me' } }));
+    localStorage.setItem('ampbo-auth', JSON.stringify({ user: { id: 'me' } }));
     vi.resetModules();
     P = await import('../src/circuit/project');
     A = await import('../src/account/account');

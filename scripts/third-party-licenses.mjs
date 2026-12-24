@@ -33,7 +33,7 @@ const found = new Map();
 
 const libs = [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
 const out = [
-  'Diodebench uses the following third-party material. Each part remains under its own licence.',
+  'Ampbo uses the following third-party material. Each part remains under its own licence.',
   '',
   '=== Raspberry Pi Pico 3D model ===',
   'Raspberry Pi Pico 3D model by Raspberry Pi Ltd, from the official design files',

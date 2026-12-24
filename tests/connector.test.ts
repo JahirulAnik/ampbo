@@ -15,12 +15,12 @@ async function connect() {
 }
 const textOf = (r: unknown) => ((r as { content: { text: string }[] }).content[0].text);
 
-describe('Diodebench connector', () => {
+describe('Ampbo connector', () => {
   it('offers its tools and tells Claude how to use them', async () => {
     const c = await connect();
     expect((await c.listTools()).tools.map((t) => t.name).sort()).toEqual(['build_project', 'check_project', 'get_board', 'list_boards', 'list_examples', 'list_parts']);
     expect(c.getInstructions()).toContain('build_project');
-    // the Diodebench logo and website travel with every connection
+    // the Ampbo logo and website travel with every connection
     const info = c.getServerVersion()!;
     expect(info.icons?.[0]).toMatchObject({ mimeType: 'image/png', sizes: ['128x128'] });
     expect(info.icons?.[0].src.startsWith('data:image/png;base64,')).toBe(true);
@@ -45,7 +45,7 @@ describe('Diodebench connector', () => {
     expect(r.isError).toBeFalsy();
     expect(t).toContain('no problems found');
     expect(t).toMatch(/LED1 brightness changed between 0% and \d+%/);
-    const link = t.match(/Open in Diodebench: (\S+)/)![1];
+    const link = t.match(/Open in Ampbo: (\S+)/)![1];
     expect(link.startsWith('https://example.test/#/workbench/')).toBe(true);
     const p = (await decodeProject(link.split('#/workbench/')[1]))!;
     expect(p.parts.map((x) => x.type).sort()).toEqual(['breadboard', 'led', 'resistor']);

@@ -1,4 +1,4 @@
-// Builds Diodebench for Vercel (Build Output API v3): the website as static files, and the Claude connector
+// Builds Ampbo for Vercel (Build Output API v3): the website as static files, and the Claude connector
 // as a function at /mcp. Vercel runs this (see vercel.json); you can also run it yourself: npm run build:vercel
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';

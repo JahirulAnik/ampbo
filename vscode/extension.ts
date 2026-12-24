@@ -1,4 +1,4 @@
-// The Diodebench extension for VS Code. A .diodebench file opens as the Workbench (the page in vscode/page), beside the
+// The Ampbo extension for VS Code. A .ampbo file opens as the Workbench (the page in vscode/page), beside the
 // chat of Claude or ChatGPT. The file is the one place where the project lives: what the learner builds is written into
 // it, and what an assistant writes into it shows in the Workbench at once. Undo is VS Code's own, so it takes back both.
 import { execFile, type ChildProcess } from 'node:child_process';
@@ -12,7 +12,7 @@ import { projectFileText, readProjectText, type FileNote } from '../src/circuit/
 import { addGuide, guideIsOld, removeGuide, type GuideOptions } from './guide';
 import type { Chat, FromPage, ToPage } from './messages';
 
-const VIEW = 'diodebench.workbench';
+const VIEW = 'ampbo.workbench';
 const UNO = 'arduino-uno-r3';
 /** After the last change: the file is saved, and then checked. */
 const SAVE_MS = 400;
@@ -97,7 +97,7 @@ class Workbench {
     this.rev++;
     if (project) return this.say({ type: 'project', rev: this.rev, project, by });
     const first = notes.find((n) => n.severity === 'error');
-    this.say({ type: 'broken', rev: this.rev, line: first ? this.doc.positionAt(first.from).line + 1 : 1, message: first?.message ?? 'This is not a whole Diodebench project.' });
+    this.say({ type: 'broken', rev: this.rev, line: first ? this.doc.positionAt(first.from).line + 1 : 1, message: first?.message ?? 'This is not a whole Ampbo project.' });
   }
 
   private hear(m: FromPage) {
@@ -106,7 +106,7 @@ class Workbench {
         this.ready = true;
         return void this.start();
       case 'change':
-        this.writing = this.writing.then(() => this.write(m)).catch((e) => void vscode.window.showErrorMessage(`Diodebench could not change the file: ${(e as Error).message}`));
+        this.writing = this.writing.then(() => this.write(m)).catch((e) => void vscode.window.showErrorMessage(`Ampbo could not change the file: ${(e as Error).message}`));
         return;
       case 'undo':
       case 'redo':
@@ -150,7 +150,7 @@ class Workbench {
 
   private saveSoon() {
     clearTimeout(this.saveTimer);
-    if (!vscode.workspace.getConfiguration('diodebench').get<boolean>('saveByItself', true)) return;
+    if (!vscode.workspace.getConfiguration('ampbo').get<boolean>('saveByItself', true)) return;
     this.saveTimer = setTimeout(() => void this.save(), SAVE_MS);
   }
   async save() {
@@ -178,7 +178,7 @@ class Workbench {
           const to = this.doc.positionAt(n.to);
           const end = to.line === from.line ? to : this.doc.lineAt(from.line).range.end;
           const d = new vscode.Diagnostic(new vscode.Range(from, end), n.message, n.severity === 'error' ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning);
-          d.source = 'Diodebench';
+          d.source = 'Ampbo';
           return d;
         }),
       );
@@ -210,7 +210,7 @@ class Workbench {
 
 const open = new Set<Workbench>();
 let output: vscode.OutputChannel | undefined;
-const log = (line: string) => (output ??= vscode.window.createOutputChannel('Diodebench')).appendLine(line);
+const log = (line: string) => (output ??= vscode.window.createOutputChannel('Ampbo')).appendLine(line);
 
 function pageHtml(web: vscode.Webview, dir: vscode.Uri): string {
   const at = (file: string) => web.asWebviewUri(vscode.Uri.joinPath(dir, file)).toString();
@@ -224,7 +224,7 @@ function pageHtml(web: vscode.Webview, dir: vscode.Uri): string {
     <meta http-equiv="Content-Security-Policy" content="${rules}" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="${at('main.css')}" />
-    <title>Diodebench</title>
+    <title>Ampbo</title>
   </head>
   <body>
     <div id="root"><p class="page-loading">Loading…</p></div>
@@ -254,7 +254,7 @@ async function openChat(ext: vscode.ExtensionContext, ai: Chat, file?: Workbench
   const run = (command: string, ...args: unknown[]) => vscode.commands.executeCommand(command, ...args);
   try {
     if (ai === 'chatgpt') await run('chatgpt.openSidebar');
-    else if (fix && file) await run('claude-vscode.sidebar.open', { prompt: `The Diodebench project ${vscode.workspace.asRelativePath(file.uri)} cannot be opened. Please repair the file.` });
+    else if (fix && file) await run('claude-vscode.sidebar.open', { prompt: `The Ampbo project ${vscode.workspace.asRelativePath(file.uri)} cannot be opened. Please repair the file.` });
     else {
       // a chat in a tab comes to the front; else Claude's own panel at the side, so the Workbench keeps its room
       const tab = vscode.window.tabGroups.all.some((g) => g.tabs.some((t) => t.input instanceof vscode.TabInputWebview && t.input.viewType.endsWith('claudeVSCodePanel')));
@@ -267,7 +267,7 @@ async function openChat(ext: vscode.ExtensionContext, ai: Chat, file?: Workbench
   }
 }
 
-const GUIDE_KEY = 'diodebench.guide';
+const GUIDE_KEY = 'ampbo.guide';
 function guide(ext: vscode.ExtensionContext): GuideOptions {
   return {
     homes: [join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'skills'), join(homedir(), '.agents', 'skills')],
@@ -284,10 +284,10 @@ async function offerGuide(ext: vscode.ExtensionContext) {
   const yes = 'Add the guide';
   const no = 'No, thanks';
   const answer = await vscode.window.showInformationMessage(
-    'Teach Claude and ChatGPT about Diodebench?',
+    'Teach Claude and ChatGPT about Ampbo?',
     {
       modal: true,
-      detail: 'Diodebench adds a small guide to your Claude and ChatGPT settings (.claude/skills and .agents/skills in your user folder). It tells them the parts, the pins and how to test a project, so they build it right. You can remove it at any time with the command “Diodebench: Remove the Guide”.',
+      detail: 'Ampbo adds a small guide to your Claude and ChatGPT settings (.claude/skills and .agents/skills in your user folder). It tells them the parts, the pins and how to test a project, so they build it right. You can remove it at any time with the command “Ampbo: Remove the Guide”.',
     },
     yes,
     no,
@@ -301,8 +301,8 @@ async function writeGuide(ext: vscode.ExtensionContext, tell: boolean) {
     const o = guide(ext);
     const dirs = addGuide(o);
     await ext.globalState.update(GUIDE_KEY, 'yes');
-    if (dirs.length < o.homes.length) void vscode.window.showWarningMessage('There is already another skill called “diodebench”. It stays as it is.');
-    else if (tell) void vscode.window.showInformationMessage('Claude and ChatGPT have the Diodebench guide now. Start a new chat to use it.');
+    if (dirs.length < o.homes.length) void vscode.window.showWarningMessage('There is already another skill called “ampbo”. It stays as it is.');
+    else if (tell) void vscode.window.showInformationMessage('Claude and ChatGPT have the Ampbo guide now. Start a new chat to use it.');
   } catch (e) {
     void vscode.window.showErrorMessage(`The guide could not be written: ${(e as Error).message}`);
   }
@@ -328,22 +328,22 @@ async function newFile() {
       { label: '$(circuit-board) Blank project', description: 'only the board', id: '' },
       ...EXAMPLES.map((e) => ({ label: e.title, description: `${e.difficulty} · ${e.minutes} min`, detail: e.summary, id: e.id })),
     ],
-    { title: 'New Diodebench project', placeHolder: 'Start blank or from an example' },
+    { title: 'New Ampbo project', placeHolder: 'Start blank or from an example' },
   );
   if (!pick) return;
   const uno = boards.find((b) => b.id === UNO)!;
   const project = EXAMPLES.find((e) => e.id === pick.id)?.build(uno) ?? newProject(UNO);
   const folder = vscode.workspace.workspaceFolders?.[0]?.uri ?? vscode.Uri.file(join(homedir(), 'Documents'));
-  const file = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.diodebench`;
-  const uri = await vscode.window.showSaveDialog({ title: 'Where should the project be saved?', defaultUri: vscode.Uri.joinPath(folder, file), filters: { 'Diodebench project': ['diodebench'] } });
+  const file = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.ampbo`;
+  const uri = await vscode.window.showSaveDialog({ title: 'Where should the project be saved?', defaultUri: vscode.Uri.joinPath(folder, file), filters: { 'Ampbo project': ['ampbo'] } });
   if (!uri) return;
   await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(projectFileText(project)));
   await vscode.commands.executeCommand('vscode.openWith', uri, VIEW);
 }
 
 export function activate(ext: vscode.ExtensionContext) {
-  const problems = vscode.languages.createDiagnosticCollection('diodebench');
-  const command = (name: string, run: (uri?: vscode.Uri) => unknown) => vscode.commands.registerCommand(`diodebench.${name}`, run);
+  const problems = vscode.languages.createDiagnosticCollection('ampbo');
+  const command = (name: string, run: (uri?: vscode.Uri) => unknown) => vscode.commands.registerCommand(`ampbo.${name}`, run);
   ext.subscriptions.push(
     problems,
     vscode.window.registerCustomEditorProvider(
@@ -365,9 +365,9 @@ export function activate(ext: vscode.ExtensionContext) {
     command('removeGuide', async () => {
       const gone = removeGuide(guide(ext).homes);
       await ext.globalState.update(GUIDE_KEY, 'no');
-      void vscode.window.showInformationMessage(gone.length ? 'The Diodebench guide is removed from Claude and ChatGPT.' : 'There was no Diodebench guide to remove.');
+      void vscode.window.showInformationMessage(gone.length ? 'The Ampbo guide is removed from Claude and ChatGPT.' : 'There was no Ampbo guide to remove.');
     }),
   );
-  // a new version of Diodebench brings a new guide, but only where the user wanted one
+  // a new version of Ampbo brings a new guide, but only where the user wanted one
   if (ext.globalState.get(GUIDE_KEY) === 'yes' && guideIsOld(guide(ext))) void writeGuide(ext, false);
 }

@@ -1,4 +1,4 @@
-# How Diodebench works
+# How Ampbo works
 
 The technical notes. For a short overview, see the [README](../README.md).
 
@@ -48,7 +48,7 @@ While a circuit runs, `src/circuit/checks.ts` looks at the solved voltages and c
 
 ## PC link
 
-The PC link (`src/sim/pcLink.ts`) connects a running board to the user's PC. **Link my PC** uses a small Windows helper (`src/pc-link/helper.ps1`, plain PowerShell 5.1, no installation of other software). The page makes one `.cmd` file of it with its own web address inside; opened once, it copies itself to `%LOCALAPPDATA%\Diodebench PC Link`, registers `diodebench-link:` links, and from then on starts with a click. It listens on `localhost:28765`, answers only that web address and only this computer, tells the song that plays and the PC load, and closes itself after 5 minutes without a link. The page turns this into lines for `Serial` (`src/sim/pcInfo.ts`). When the site gets a new address, users open a new file once. The other two ways are a program of the user's own (WebSocket) and a COM port.
+The PC link (`src/sim/pcLink.ts`) connects a running board to the user's PC. **Link my PC** uses a small Windows helper (`src/pc-link/helper.ps1`, plain PowerShell 5.1, no installation of other software). The page makes one `.cmd` file of it with its own web address inside; opened once, it copies itself to `%LOCALAPPDATA%\Ampbo PC Link`, registers `ampbo-link:` links, and from then on starts with a click. It listens on `localhost:28765`, answers only that web address and only this computer, tells the song that plays and the PC load, and closes itself after 5 minutes without a link. The page turns this into lines for `Serial` (`src/sim/pcInfo.ts`). When the site gets a new address, users open a new file once. The other two ways are a program of the user's own (WebSocket) and a COM port.
 
 ## Accounts
 
@@ -56,9 +56,13 @@ Without an account, people can look at everything and build one project at a tim
 
 ## AI help
 
-- **Ask AI** (Workbench toolbar): writes a full description of the project and the user's question, copies it, and opens Claude or ChatGPT. The user pastes it, so it runs on their own account; nothing is sent from Diodebench.
-- **Claude connector** (`connector/`): lets people build and test Diodebench projects from inside Claude with their own Claude account. Setup: [connector/README.md](../connector/README.md).
-- **VS Code extension** (`vscode/`): opens a `.diodebench` file as the Workbench, beside the official Claude Code or Codex (ChatGPT) extension, which each person uses with their own account. The file is the shared place: the Workbench writes what the learner builds (`src/circuit/projectFile.ts`, one line per part, wire and code line) and shows at once what the assistant writes. `src/host.ts` is how the Workbench knows it runs inside another program. `vscode/guide.ts` writes the skill for both assistants, `vscode/check.ts` is the test they and the Problems list run. `npm run build:vscode` makes `release/diodebench.vsix`; install it with `code --install-extension release/diodebench.vsix`.
+- **Ask AI** (Workbench toolbar): writes a full description of the project and the user's question, copies it, and opens Claude or ChatGPT. The user pastes it, so it runs on their own account; nothing is sent from Ampbo.
+- **Claude connector** (`connector/`): lets people build and test Ampbo projects from inside Claude with their own Claude account. Setup: [connector/README.md](../connector/README.md).
+- **VS Code extension** (`vscode/`): opens a `.ampbo` file as the Workbench, beside the official Claude Code or Codex (ChatGPT) extension, which each person uses with their own account. The file is the shared place: the Workbench writes what the learner builds (`src/circuit/projectFile.ts`, one line per part, wire and code line) and shows at once what the assistant writes. `src/host.ts` is how the Workbench knows it runs inside another program. `vscode/guide.ts` writes the skill for both assistants, `vscode/check.ts` is the test they and the Problems list run. `npm run build:vscode` makes `release/ampbo.vsix`; install it with `code --install-extension release/ampbo.vsix`.
+
+## Earlier names
+
+The app was called CircuitNest and then Diodebench until 24 December 2026. Nobody loses anything: project files that end in `.diodebench` or `.circuitnest` still open (the folder on the PC gets a file with the new ending when the project changes), people stay logged in, the chosen folder stays chosen, and a PC link helper with the old name keeps working until a new one takes its place. The storage keys in the browser start with `board-explorer:`, a working name from before all that.
 
 ## Publishing
 

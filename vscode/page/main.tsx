@@ -1,4 +1,4 @@
-// The Workbench as the editor of a .diodebench file in VS Code. It gets the project from the extension and sends
+// The Workbench as the editor of a .ampbo file in VS Code. It gets the project from the extension and sends
 // every change back; the extension writes it into the file.
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';

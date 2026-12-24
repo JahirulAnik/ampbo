@@ -1,5 +1,5 @@
 // Checks a project file: reads it, runs it for a few seconds in the simulator and lists every problem with its line.
-// Claude and ChatGPT run it from their guide:   check.cmd "path/to/project.diodebench"
+// Claude and ChatGPT run it from their guide:   check.cmd "path/to/project.ampbo"
 // The extension runs it for the Problems list:  check.cjs --json   (the text comes in, the notes go out)
 import { readFileSync } from 'node:fs';
 import { boards } from '../src/data';
@@ -47,7 +47,7 @@ function main(args: string[]) {
   }
   const file = args.find((a) => !a.startsWith('--'));
   if (!file) {
-    console.log('Usage: check "path/to/project.diodebench"');
+    console.log('Usage: check "path/to/project.ampbo"');
     process.exitCode = 2;
     return;
   }

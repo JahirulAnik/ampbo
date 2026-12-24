@@ -310,13 +310,13 @@ export function PcLinkDialog({ open, onClose, running, code }: { open: boolean; 
               Install Python 3, then in a terminal: <code>pip install websockets</code>
             </li>
             <li>
-              Download the example program and start it: <code>python diodebench_pc_link.py</code>
+              Download the example program and start it: <code>python ampbo_pc_link.py</code>
             </li>
             <li>Press Connect here, then ▶ Run. The example sends “Hello from my PC” every 2 seconds and prints every line the board sends.</li>
             <li>Change the example: it is your connector. End each message with \n, so the sketch can read it with Serial.readStringUntil('\n').</li>
           </ol>
           <div className="row-gap">
-            <a className="small-btn btn" href="diodebench_pc_link.py" download>
+            <a className="small-btn btn" href="ampbo_pc_link.py" download>
               ⬇ Example program (.py)
             </a>
             <button className="small-btn" onClick={() => copy('sketch', ECHO_SKETCH)}>
@@ -324,8 +324,8 @@ export function PcLinkDialog({ open, onClose, running, code }: { open: boolean; 
             </button>
           </div>
           <p className="muted small">
-            Your program runs a small WebSocket server; Diodebench connects to it (a web page cannot open a COM port by itself). Any language works. If the browser asks
-            whether Diodebench may connect to devices on your network, allow it.
+            Your program runs a small WebSocket server; Ampbo connects to it (a web page cannot open a COM port by itself). Any language works. If the browser asks
+            whether Ampbo may connect to devices on your network, allow it.
           </p>
         </details>}
       </div>

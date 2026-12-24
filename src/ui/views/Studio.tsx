@@ -1001,7 +1001,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                 <button className="small-btn" onClick={() => forMembers('share', () => void share())} title={guest ? 'Log in to share your project' : 'Copy a link that opens a copy of this project'}>
                   {guest ? '🔒' : '🔗'} Copy share link
                 </button>
-                <button className="small-btn" onClick={exportFile} title={guest ? 'Log in to save it on your computer' : 'Save this project as a .diodebench file'}>
+                <button className="small-btn" onClick={exportFile} title={guest ? 'Log in to save it on your computer' : 'Save this project as a .ampbo file'}>
                   {guest ? '🔒' : '💾'} Save to computer
                 </button>
                 <button className="small-btn" onClick={exportCode} title={guest ? 'Log in to save the code as a file' : 'Save the code as a file for the Arduino IDE'}>

@@ -212,8 +212,8 @@ export function readProject(raw: unknown): ReadResult {
 /** What to tell someone who opens such a project. */
 export const problemText = (problem: ProjectProblem, what: string) =>
   problem === 'newer'
-    ? `${what} uses a part or board this version of Diodebench does not know yet. Reload the page to get the newest version, then open it again.`
-    : `${what} does not contain a whole Diodebench project.`;
+    ? `${what} uses a part or board this version of Ampbo does not know yet. Reload the page to get the newest version, then open it again.`
+    : `${what} does not contain a whole Ampbo project.`;
 
 // ---------- all saved projects ----------
 
@@ -261,7 +261,7 @@ export function unreadableProjects(): UnreadableProject[] {
 }
 
 /** Sent on window when projects were replaced from elsewhere (the account), so open pages reload them. */
-export const PROJECTS_CHANGED = 'diodebench:projects-changed';
+export const PROJECTS_CHANGED = 'ampbo:projects-changed';
 const saveListeners = new Set<() => void>();
 
 /** Calls fn after every save of the project list (the account uses it to save online). Returns a function that stops it. */

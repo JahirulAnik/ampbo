@@ -1,5 +1,5 @@
-// The Diodebench connector for Claude: tools that let Claude look up boards and parts, design a circuit with
-// code, test it in the Diodebench simulator, and hand the user a link that opens the project in Diodebench.
+// The Ampbo connector for Claude: tools that let Claude look up boards and parts, design a circuit with
+// code, test it in the Ampbo simulator, and hand the user a link that opens the project in Ampbo.
 // Everything is worked out from the request alone: nothing is stored, and no user data is kept.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import * as z from 'zod/v4';
@@ -13,21 +13,21 @@ import { testProject, type TestRun } from '../src/circuit/testRun';
 import { autoBreadboard } from '../src/circuit/autoBreadboard';
 import { BLACK, RED, SIG, frame, make } from '../src/circuit/templates';
 import { EXAMPLES } from '../src/circuit/examples';
-// the Diodebench logo, built into the connector so every Claude app can show it
+// the Ampbo logo, built into the connector so every Claude app can show it
 import { LOGO_PNG } from './logo';
 import { CODE_RULES } from '../src/sim/rules';
 
 export const ICONS = [{ src: LOGO_PNG, mimeType: 'image/png', sizes: ['128x128'] }];
 
-export const INSTRUCTIONS = `Diodebench is a free learning app where people build Arduino-style circuits and run their code in a simulator.
-Use these tools to design a working project for the user and give them a link that opens it in Diodebench.
+export const INSTRUCTIONS = `Ampbo is a free learning app where people build Arduino-style circuits and run their code in a simulator.
+Use these tools to design a working project for the user and give them a link that opens it in Ampbo.
 How to work:
 1. Pick a board with list_boards (default: arduino-uno-r3) and read its pins with get_board. Use the pin ids for wires and the pin's "in code" name in the sketch.
 2. Pick parts with list_parts. For beginners prefer the "Easy modules" (they have their resistor built in). A bare LED always needs a resistor (220–470 Ω). On 3.3 V boards, power sensors from 3V3 unless they need 5 V.
 3. Call build_project with the parts, the wires and the full Arduino code. ${CODE_RULES} build_project tests the project in the simulator and reports problems: fix them and call it again until it reports none.
 4. Always give the user the link from build_project and tell them to open it, then press ▶ Run.
 PC link: the board can show what the user's real PC knows, for example the song that plays (YouTube in the browser, Spotify). Use Serial.begin(9600) and read whole lines with Serial.readStringUntil('\\n'). These lines arrive when something changes, and all of them when the board starts: SONG=title, ARTIST=name, PLAYING=1 or 0, TIME=17:05, LOAD=0 to 100 (how busy the PC is, percent). Only plain letters arrive. build_project tests without a PC, so nothing arrives there: show a waiting text first. Tell the user to press 🔌 PC link and then Link my PC in the Workbench (Windows; the first time it asks them to open a small helper file), then ▶ Run.
-If the user shares a Diodebench link, call check_project to see their project and what the simulator says about it.`;
+If the user shares an Ampbo link, call check_project to see their project and what the simulator says about it.`;
 
 const site = (base: string) => (base.endsWith('/') ? base : `${base}/`);
 const linkFor = async (base: string, p: StudioProject) => `${site(base)}#/workbench/${await encodeProject(p)}`;
@@ -44,7 +44,7 @@ const colorFor = (board: Board, a: TermRef, b: TermRef, n: number) => {
 function report(title: string, link: string, s: TestRun, seconds: number): string {
   return [
     title,
-    `Open in Diodebench: ${link}`,
+    `Open in Ampbo: ${link}`,
     '',
     s.error
       ? `The code does not compile${s.error.line ? ` (line ${s.error.line})` : ''}: ${s.error.message}`
@@ -60,14 +60,14 @@ function report(title: string, link: string, s: TestRun, seconds: number): strin
 }
 
 export function createServer(baseUrl: string): McpServer {
-  const server = new McpServer({ name: 'diodebench', title: 'Diodebench', version: '1.0.0', icons: ICONS, websiteUrl: site(baseUrl) }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'ampbo', title: 'Ampbo', version: '1.0.0', icons: ICONS, websiteUrl: site(baseUrl) }, { instructions: INSTRUCTIONS });
   const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
   server.registerTool(
     'list_boards',
     {
       title: 'List boards',
-      description: 'The boards Diodebench can simulate (Arduino, ESP32, Raspberry Pi Pico, STM32...), with their logic voltage and pins by kind.',
+      description: 'The boards Ampbo can simulate (Arduino, ESP32, Raspberry Pi Pico, STM32...), with their logic voltage and pins by kind.',
       inputSchema: {},
       annotations: readOnly,
     },
@@ -114,7 +114,7 @@ export function createServer(baseUrl: string): McpServer {
     {
       title: 'Build and test a project',
       description:
-        'Builds a Diodebench project from parts, wires and Arduino code, tests it in the simulator, and returns a link that opens it in Diodebench plus what the simulator saw. Fix any problems it reports and call it again.',
+        'Builds an Ampbo project from parts, wires and Arduino code, tests it in the simulator, and returns a link that opens it in Ampbo plus what the simulator saw. Fix any problems it reports and call it again.',
       inputSchema: {
         name: z.string().describe('Project name, for example "Night light"'),
         board_id: z.string().default('arduino-uno-r3').describe('Board id from list_boards'),
@@ -204,10 +204,10 @@ export function createServer(baseUrl: string): McpServer {
   server.registerTool(
     'check_project',
     {
-      title: 'Check a Diodebench project',
-      description: "Opens a Diodebench share link (the user gets it from the project menu: Copy share link), runs it in the simulator and describes it: parts, connections, code, readings and problems.",
+      title: 'Check an Ampbo project',
+      description: "Opens an Ampbo share link (the user gets it from the project menu: Copy share link), runs it in the simulator and describes it: parts, connections, code, readings and problems.",
       inputSchema: {
-        link: z.string().max(40000).describe('A Diodebench share link, or the code after #/workbench/'),
+        link: z.string().max(40000).describe('An Ampbo share link, or the code after #/workbench/'),
         seconds: z.number().min(1).max(10).default(3),
       },
       annotations: readOnly,
@@ -215,8 +215,8 @@ export function createServer(baseUrl: string): McpServer {
     async ({ link, seconds }) => {
       const code = link.includes('#/workbench/') ? link.slice(link.indexOf('#/workbench/') + '#/workbench/'.length) : link.trim();
       const { project, problem } = await readShared(code.split(/[?\s]/)[0]);
-      if (problem === 'newer') return fail('This project uses a part or board this connector does not know yet. Update the connector, or open the link in Diodebench.');
-      if (!project) return fail('That does not look like a Diodebench share link. In Diodebench, open the project menu (☰ next to the project name) and choose Copy share link.');
+      if (problem === 'newer') return fail('This project uses a part or board this connector does not know yet. Update the connector, or open the link in Ampbo.');
+      if (!project) return fail('That does not look like an Ampbo share link. In Ampbo, open the project menu (☰ next to the project name) and choose Copy share link.');
       const board = boards.find((b) => b.id === project.boardId);
       if (!board) return fail(`The project uses a board this connector does not know (${project.boardId}).`);
       const s = testProject(project, board, seconds);
@@ -228,7 +228,7 @@ export function createServer(baseUrl: string): McpServer {
     'list_examples',
     {
       title: 'List example projects',
-      description: 'Ready-made Diodebench example projects (blinking LED, traffic light, night light...) with a link to open each one.',
+      description: 'Ready-made Ampbo example projects (blinking LED, traffic light, night light...) with a link to open each one.',
       inputSchema: { board_id: z.string().default('arduino-uno-r3').describe('Board to build them on') },
       annotations: readOnly,
     },

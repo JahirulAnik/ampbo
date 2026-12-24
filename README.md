@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="public/logo-192.png" width="96" alt="Diodebench logo">
+<img src="public/logo-192.png" width="96" alt="Ampbo logo">
 
-# Diodebench
+# Ampbo
 
 **Learn electronics by building.**<br>
 Put real boards on a 3D desk, wire the parts, write Arduino code and press Run.<br>
 It runs in your browser, and mistakes cost nothing.
 
-**[▶ Open Diodebench: diodebench.vercel.app](https://diodebench.vercel.app)**
+**[▶ Open Ampbo: diodebench.vercel.app](https://diodebench.vercel.app)**
 
-[![CI](https://github.com/JahirulAnik/diodebench/actions/workflows/ci.yml/badge.svg)](https://github.com/JahirulAnik/diodebench/actions/workflows/ci.yml)
+[![CI](https://github.com/JahirulAnik/ampbo/actions/workflows/ci.yml/badge.svg)](https://github.com/JahirulAnik/ampbo/actions/workflows/ci.yml)
 
 [What you can do](#what-you-can-do) · [Build with AI](#build-with-claude-or-chatgpt) · [Start it](#start-it-on-your-computer) · [How it works](#how-it-works) · [License](#license)
 
@@ -20,9 +20,9 @@ It runs in your browser, and mistakes cost nothing.
 
 </div>
 
-## What is Diodebench?
+## What is Ampbo?
 
-Diodebench is a web app for everyone who wants to learn electronics and does not know where to start. You choose a board, connect parts to it and write the code. A simulator works out the real voltages and currents, so your circuit behaves like one on your desk. If you forget the resistor, the LED burns out, and Diodebench tells you why.
+Ampbo is a web app for everyone who wants to learn electronics and does not know where to start. You choose a board, connect parts to it and write the code. A simulator works out the real voltages and currents, so your circuit behaves like one on your desk. If you forget the resistor, the LED burns out, and Ampbo tells you why.
 
 | 16 boards | 61 parts | 17 example projects | 9 lessons | 9 missions |
 | :---: | :---: | :---: | :---: | :---: |
@@ -35,7 +35,7 @@ Diodebench is a web app for everyone who wants to learn electronics and does not
     <td width="50%" valign="top">
       <img src="docs/images/boards.webp" alt="The Arduino Uno in 3D with numbered markers">
       <h3>🔍 Meet a board</h3>
-      Turn it, zoom in or flip it over. Tap a chip or a pin, and Diodebench explains it in simple words.
+      Turn it, zoom in or flip it over. Tap a chip or a pin, and Ampbo explains it in simple words.
     </td>
     <td width="50%" valign="top">
       <img src="docs/images/workbench-2d.webp" alt="A distance sensor and a screen wired to an Arduino Uno in the flat view">
@@ -99,10 +99,10 @@ Servo · Wire (I2C) · EEPROM · DHT · Adafruit BME280 · Adafruit SSD1306 · L
 
 ## Build with Claude or ChatGPT
 
-Say what you want, and watch it appear on the desk. You always use **your own Claude or ChatGPT account**. Diodebench needs no API key.
+Say what you want, and watch it appear on the desk. You always use **your own Claude or ChatGPT account**. Ampbo needs no API key.
 
 <div align="center">
-<img src="docs/images/vscode.webp" width="900" alt="VS Code with the Diodebench Workbench on the left and the Claude panel on the right">
+<img src="docs/images/vscode.webp" width="900" alt="VS Code with the Ampbo Workbench on the left and the Claude panel on the right">
 <br>
 <sub>The VS Code extension: your circuit on the left, Claude on the right.</sub>
 </div>
@@ -118,12 +118,12 @@ The VS Code extension is not in the VS Code store yet. Make the install file and
 
 ```sh
 npm run build:vscode
-code --install-extension release/diodebench.vsix
+code --install-extension release/ampbo.vsix
 ```
 
 ## Start it on your computer
 
-This part is only for working on the code. To use Diodebench, just open [diodebench.vercel.app](https://diodebench.vercel.app).
+This part is only for working on the code. To use Ampbo, just open [diodebench.vercel.app](https://diodebench.vercel.app).
 
 You need [Node.js](https://nodejs.org) 22.12 or newer.
 
@@ -144,8 +144,8 @@ Then open <http://localhost:5173>. This address works only on your own computer,
 | `npm test` | Runs all tests |
 | `npm run validate` | Checks the data of the boards and parts |
 | `npm run build` | Checks everything and builds the website into `dist/` |
-| `npm run build:vscode` | Makes the VS Code extension: `release/diodebench.vsix` |
-| `npm run build:mcpb` | Makes the extension for Claude Desktop: `release/diodebench.mcpb` |
+| `npm run build:vscode` | Makes the VS Code extension: `release/ampbo.vsix` |
+| `npm run build:mcpb` | Makes the extension for Claude Desktop: `release/ampbo.mcpb` |
 | `npm run build:vercel` | Builds the website and the connector for Vercel |
 
 </details>
@@ -193,7 +193,7 @@ Built with React, TypeScript, three.js and Vite. Want to know more?
 
 **© 2026 Md Jahirul Islam Anik. All rights reserved.**
 
-Diodebench is free to use, but it is not open source. You may not copy, change or republish its code, data or content without permission. What you build with it belongs to you. The full text is in [LICENSE](LICENSE).
+Ampbo is free to use, but it is not open source. You may not copy, change or republish its code, data or content without permission. What you build with it belongs to you. The full text is in [LICENSE](LICENSE).
 
 <details>
 <summary><b>Third-party material and trademarks</b></summary>
@@ -201,7 +201,7 @@ Diodebench is free to use, but it is not open source. You may not copy, change o
 
 - The open-source libraries keep their own licences (MIT, Apache-2.0, BSD and ISC). They are listed in [third-party-licenses.txt](public/third-party-licenses.txt).
 - The 3D model of the Raspberry Pi Pico is made from the STEP file by Raspberry Pi Ltd ([Pico documentation](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html)). Raspberry Pi states that the Pico design files may be used, copied, modified and distributed for any purpose; they are provided as they are. All other board models are drawn by this project.
-- Arduino® is a trademark of Arduino S.r.l. Raspberry Pi is a trademark of Raspberry Pi Ltd. Claude is a product of Anthropic, and ChatGPT is a product of OpenAI. Diodebench is an independent project. It is not made or endorsed by any of these companies or by the makers of the boards.
+- Arduino® is a trademark of Arduino S.r.l. Raspberry Pi is a trademark of Raspberry Pi Ltd. Claude is a product of Anthropic, and ChatGPT is a product of OpenAI. Ampbo is an independent project. It is not made or endorsed by any of these companies or by the makers of the boards.
 
 </details>
 

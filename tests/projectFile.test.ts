@@ -1,4 +1,4 @@
-// The .diodebench file: people, Claude and ChatGPT change it by hand, so it must be easy to read, forgiving, and exact about mistakes.
+// The .ampbo file: people, Claude and ChatGPT change it by hand, so it must be easy to read, forgiving, and exact about mistakes.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { boards } from '../src/data';

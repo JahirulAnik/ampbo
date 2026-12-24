@@ -23,13 +23,13 @@ import type { Client } from './client';
 // The browser stays the working copy, so everything works offline too; the account gets each change a moment later.
 // What people can do without an account is in guest.ts.
 
-const AUTH_KEY = 'diodebench-auth';
-// The app was called CircuitNest before: people logged in then stay logged in.
-const OLD_AUTH_KEY = 'circuitnest-auth';
-const oldLogin = getItem(OLD_AUTH_KEY);
-if (oldLogin && !getItem(AUTH_KEY)) {
-  setItem(AUTH_KEY, oldLogin);
-  removeItem(OLD_AUTH_KEY);
+const AUTH_KEY = 'ampbo-auth';
+// The app had other names before: people who are logged in stay logged in.
+for (const old of ['diodebench-auth', 'circuitnest-auth']) {
+  const login = getItem(old);
+  if (!login) continue;
+  if (!getItem(AUTH_KEY)) setItem(AUTH_KEY, login);
+  removeItem(old);
 }
 const BASE_KEY = 'board-explorer:sync-base';
 const RETURN_KEY = 'board-explorer:login-return';

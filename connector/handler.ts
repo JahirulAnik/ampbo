@@ -39,10 +39,10 @@ export function originOf(req: IncomingMessage): string {
   return `${proto}://${req.headers['x-forwarded-host'] ?? req.headers.host ?? 'localhost'}/`;
 }
 
-/** Handles a request to the MCP endpoint. `site` is where Diodebench is published (the links point there). */
+/** Handles a request to the MCP endpoint. `site` is where Ampbo is published (the links point there). */
 export async function handleMcp(req: IncomingMessage, res: ServerResponse, site: string): Promise<void> {
   if (req.method !== 'POST') {
-    sendJson(res, 405, { jsonrpc: '2.0', error: { code: -32000, message: 'Use POST. This is the Diodebench connector for Claude: add this address as a custom connector in Claude.' }, id: null });
+    sendJson(res, 405, { jsonrpc: '2.0', error: { code: -32000, message: 'Use POST. This is the Ampbo connector for Claude: add this address as a custom connector in Claude.' }, id: null });
     return;
   }
   let body: unknown;
@@ -64,6 +64,6 @@ export async function handleMcp(req: IncomingMessage, res: ServerResponse, site:
     await transport.handleRequest(req, res, body);
   } catch (e) {
     console.error('MCP request failed:', e);
-    if (!res.headersSent) sendJson(res, 500, { jsonrpc: '2.0', error: { code: -32603, message: 'The Diodebench connector hit an unexpected error. Please try again.' }, id: null });
+    if (!res.headersSent) sendJson(res, 500, { jsonrpc: '2.0', error: { code: -32603, message: 'The Ampbo connector hit an unexpected error. Please try again.' }, id: null });
   }
 }

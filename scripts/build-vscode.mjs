@@ -1,5 +1,5 @@
-// Builds the Diodebench extension for VS Code (release/diodebench.vsix). People install it with
-// "Extensions: Install from VSIX..." in VS Code, or: code --install-extension release/diodebench.vsix
+// Builds the Ampbo extension for VS Code (release/ampbo.vsix). People install it with
+// "Extensions: Install from VSIX..." in VS Code, or: code --install-extension release/ampbo.vsix
 // Run: npm run build:vscode
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
@@ -98,11 +98,11 @@ const kinds = [...new Set(Object.keys(files).map((f) => f.slice(f.lastIndexOf('.
 const mime = { json: 'application/json', js: 'application/javascript', cjs: 'application/node', css: 'text/css', md: 'text/markdown', svg: 'image/svg+xml', png: 'image/png', txt: 'text/plain', glb: 'model/gltf-binary' };
 const text = (s) => new TextEncoder().encode(s);
 writeFileSync(
-  'release/diodebench.vsix',
+  'release/ampbo.vsix',
   zipSync({
     'extension.vsixmanifest': text(manifest),
     '[Content_Types].xml': text(`<?xml version="1.0" encoding="utf-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">${[...kinds, 'vsixmanifest'].map((k) => `<Default Extension=".${k}" ContentType="${mime[k] ?? (k === 'vsixmanifest' ? 'text/xml' : 'application/octet-stream')}"/>`).join('')}</Types>\n`),
     ...files,
   }),
 );
-console.log(`Ready: release/diodebench.vsix (${(statSync('release/diodebench.vsix').size / 1e6).toFixed(1)} MB, ${Object.keys(files).length} files)`);
+console.log(`Ready: release/ampbo.vsix (${(statSync('release/ampbo.vsix').size / 1e6).toFixed(1)} MB, ${Object.keys(files).length} files)`);

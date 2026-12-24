@@ -1,4 +1,4 @@
-// The PC link: the board in Diodebench talks to a program on the learner's PC, like a real board on a USB cable.
+// The PC link: the board in Ampbo talks to a program on the learner's PC, like a real board on a USB cable.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StudioEngine } from '../src/circuit/engine';
 import { newProject } from '../src/circuit/project';

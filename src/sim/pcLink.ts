@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import { getItem, setItem } from '../storage';
 import { infoLines, readHelper, readWants, timeNow, WANTS, type PcInfo, type Want } from './pcInfo';
-// The PC link: the board in Diodebench talks to the learner's real PC, like a board on a USB cable.
+// The PC link: the board in Ampbo talks to the learner's real PC, like a board on a USB cable.
 // Everything the sketch prints with Serial.print() goes to the PC; what the PC sends arrives in Serial.read().
 // Three ways to connect:
 //  - helper: "Link my PC". A small Windows program (src/pc-link) tells what the PC knows: the song that plays and its load.
 //    The board gets it as lines like SONG=... and TIME=..., see pcInfo.ts.
-//  - socket: a program on the PC runs a small WebSocket server (ws://localhost:8765); Diodebench connects to it.
+//  - socket: a program on the PC runs a small WebSocket server (ws://localhost:8765); Ampbo connects to it.
 //    One message per line from the board; every message from the program arrives as bytes (UTF-8, like a real port).
 //  - serial: a COM port through Web Serial (Chrome, Edge): a USB-serial adapter or a virtual COM port pair,
 //    so programs like the Arduino IDE Serial Monitor see the board as a COM port.
@@ -50,13 +50,16 @@ export interface Transport {
 export const DEFAULT_URL = 'ws://localhost:8765';
 const URL_KEY = 'board-explorer:pc-link-url';
 const HELPER_URL = 'ws://localhost:28765';
-const HELPER_PROTOCOL = 'diodebench-link';
+const HELPER_PROTOCOL = 'ampbo-link';
+/** The name of helpers from before the app was renamed: they keep working. */
+const OLD_PROTOCOL = 'diodebench-link';
+/** Which helper this browser was linked with: 1 is one with the old name. */
 const HELPER_KEY = 'board-explorer:pc-link-helper';
 const WANTS_KEY = 'board-explorer:pc-link-wants';
 /** The helper is for Windows only. */
 export const helperSupported = () => typeof navigator !== 'undefined' && /Windows NT/.test(navigator.userAgent);
 /** The helper was linked before in this browser: a click is enough. */
-export const helperReady = () => helperSupported() && getItem(HELPER_KEY) === '1';
+export const helperReady = () => helperSupported() && ['1', '2'].includes(getItem(HELPER_KEY) ?? '');
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -239,10 +242,10 @@ function askHelper() {
   // the time needs no helper: this page has a clock too
   transport?.send(JSON.stringify({ want: state.wants.filter((w) => w !== 'time') }));
 }
-function helperOn() {
+function helperOn(protocol = HELPER_PROTOCOL) {
   for (const timer of helperTimers) clearTimeout(timer);
   helperTimers = [];
-  setItem(HELPER_KEY, '1');
+  setItem(HELPER_KEY, protocol === OLD_PROTOCOL ? '1' : '2');
   set({ status: 'on', setup: false, error: undefined, info: {} });
   askHelper();
   news({ time: timeNow() });
@@ -265,7 +268,7 @@ export function setWants(wants: Want[]) {
 export function startHelper() {
   const frame = document.createElement('iframe');
   frame.hidden = true;
-  frame.src = 'diodebench-link:start';
+  frame.src = `${getItem(HELPER_KEY) === '1' ? OLD_PROTOCOL : HELPER_PROTOCOL}:start`;
   document.body.append(frame);
   setTimeout(() => frame.remove(), 5000);
 }
@@ -287,7 +290,7 @@ export function linkMyPc() {
 }
 
 function openHelper() {
-  const ws = new WebSocket(HELPER_URL, HELPER_PROTOCOL);
+  const ws = new WebSocket(HELPER_URL, [HELPER_PROTOCOL, OLD_PROTOCOL]);
   let wasOpen = false;
   const t: Transport = {
     send: (text) => {
@@ -303,7 +306,7 @@ function openHelper() {
   ws.onopen = () => {
     if (transport !== t) return;
     wasOpen = true;
-    helperOn();
+    helperOn(ws.protocol);
   };
   ws.onmessage = (e: MessageEvent) => {
     if (transport === t && typeof e.data === 'string') fromHelper(e.data);
@@ -383,8 +386,8 @@ function openSocket(url: string) {
     set({
       status: 'waiting',
       error: wasOpen
-        ? 'Your PC program closed the connection. Diodebench connects again when it is back.'
-        : 'No program answers at this address yet. Start your PC program: Diodebench keeps trying.',
+        ? 'Your PC program closed the connection. Ampbo connects again when it is back.'
+        : 'No program answers at this address yet. Start your PC program: Ampbo keeps trying.',
     });
     retryTimer = setTimeout(() => {
       retryTimer = null;

@@ -5,7 +5,8 @@ import { StudioEngine } from '../src/circuit/engine';
 import { newProject, type StudioProject } from '../src/circuit/project';
 import { helperFile, HELPER_NAME } from '../src/pc-link/helperFile';
 import { infoLines, plainText, readHelper, readsPcLines, readWants, timeNow } from '../src/sim/pcInfo';
-import { attachBoard, detachBoard, disconnectPc, fromHelper, getPcLink, linkWith, setWants, type Transport } from '../src/sim/pcLink';
+import { attachBoard, detachBoard, disconnectPc, fromHelper, getPcLink, linkMyPc, linkWith, setWants, startHelper, type Transport } from '../src/sim/pcLink';
+import { removeItem, setItem } from '../src/storage';
 import { SONG_SKETCH } from '../src/ui/bench/PcLink';
 import { loadBoard, UNO } from './helpers';
 
@@ -145,15 +146,71 @@ describe('Link my PC', () => {
   });
 });
 
+describe('the helper answers by its name', () => {
+  /** A pretend browser on Windows: remembers what is opened. */
+  class Socket {
+    static readonly OPEN = 1;
+    static last: Socket;
+    readyState = 1;
+    protocol = '';
+    onopen?: () => void;
+    constructor(
+      readonly url: string,
+      readonly names: string[],
+    ) {
+      Socket.last = this;
+    }
+    send() {}
+    close() {}
+    answer(name: string) {
+      this.protocol = name;
+      this.onopen?.();
+    }
+  }
+  afterEach(() => {
+    disconnectPc();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it('one from before the app was renamed keeps working, until a new one takes its place', () => {
+    vi.useFakeTimers();
+    const KEY = 'board-explorer:pc-link-helper';
+    const opened: string[] = [];
+    vi.stubGlobal('WebSocket', Socket);
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' });
+    vi.stubGlobal('document', { createElement: () => ({ remove: () => undefined }), body: { append: (frame: { src: string }) => void opened.push(frame.src) } });
+    const link = (answer: string) => {
+      linkMyPc();
+      expect(Socket.last.names).toEqual(['ampbo-link', 'diodebench-link']);
+      Socket.last.answer(answer);
+      expect(getPcLink()).toMatchObject({ status: 'on', setup: false });
+      startHelper();
+      return opened.at(-1);
+    };
+
+    removeItem(KEY);
+    linkMyPc();
+    expect(getPcLink().setup).toBe(true); // this browser knows no helper yet
+    setItem(KEY, '1'); // linked by a version with the old name
+    linkMyPc();
+    expect(getPcLink().setup).toBe(false);
+    expect(link('diodebench-link')).toBe('diodebench-link:start');
+    expect(link('ampbo-link')).toBe('ampbo-link:start');
+    linkMyPc();
+    expect(getPcLink().setup).toBe(false);
+  });
+});
+
 describe('the helper file', () => {
   const script = readFileSync('src/pc-link/helper.ps1', 'utf8');
 
   it('is one file for Windows, made for one web page', () => {
-    const file = helperFile(script, 'https://diodebench.example');
+    const file = helperFile(script, 'https://ampbo.example');
     expect(HELPER_NAME).toMatch(/\.cmd$/);
     expect(file.startsWith('<# :')).toBe(true); // cmd skips this line, PowerShell skips up to #>
     expect(file.indexOf('#>')).toBeLessThan(file.indexOf('$Site ='));
-    expect(file).toContain("$Site = 'https://diodebench.example'");
+    expect(file).toContain("$Site = 'https://ampbo.example'");
     expect(file.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
     expect(file).toMatch(/^[\x20-\x7e\r\n]+$/); // every Windows reads plain letters the same
   });

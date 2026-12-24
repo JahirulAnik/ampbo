@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { boards } from '../data';
 import { isUntouchedStarter, loadProjects, onProjectsSaved, replaceProjects, type StudioProject } from '../circuit/project';
-import { projectFileText, readProjectText } from '../circuit/projectFile';
+import { FILE_ENDING, OLD_ENDINGS, projectFileText, readProjectText } from '../circuit/projectFile';
 import { getItem, getJson, removeItem, setItem } from '../storage';
 import { accountArrived, getAccount, onAccountChange } from './account';
 import { fingerprint } from './sync';
 // A project folder on the learner's PC, like "Open folder" in VS Code (Chrome and Edge only).
-// Each project gets its own folder: Name/Name.diodebench (circuit and code) and Name/Name.ino (opens in the Arduino IDE).
-// Diodebench saves into the folder after every change and, when the tab comes back into view, opens projects put there
+// Each project gets its own folder: Name/Name.ampbo (circuit and code) and Name/Name.ino (opens in the Arduino IDE).
+// Ampbo saves into the folder after every change and, when the tab comes back into view, opens projects put there
 // and code edited in another program. It never deletes a file the learner may need.
 // It works for the login it was chosen with: logged out it rests, and someone else on this PC does not get these projects.
 
@@ -34,7 +34,7 @@ export interface DirHandleLike {
   requestPermission?(o: { mode: 'readwrite' }): Promise<PermissionState>;
 }
 
-/** What Diodebench wrote for each project: its folder, a fingerprint of the project, and when the code file was written. */
+/** What Ampbo wrote for each project: its folder, a fingerprint of the project, and when the code file was written. */
 export interface FolderEntry {
   dir: string;
   /** The project's name when its folder was named: a new name in the app gives a new folder. */
@@ -61,9 +61,10 @@ export function sketchName(name: string): string {
 const isPython = (p: StudioProject) => boards.find((b) => b.id === p.boardId)?.language === 'python';
 /** The code file: Name.ino for the Arduino IDE, main.py for MicroPython boards. */
 export const codeFileName = (dir: string, p: StudioProject) => (isPython(p) ? 'main.py' : `${dir}.ino`);
-const projectFileName = (dir: string) => `${dir}.diodebench`;
-/** A project file: .diodebench, or .circuitnest from before the app was renamed. */
-const isProjectFile = (name: string) => /\.(diodebench|circuitnest)$/i.test(name);
+const projectFileName = (dir: string) => dir + FILE_ENDING;
+/** The same file as versions with an older name of the app wrote it. */
+const oldFileNames = (dir: string) => OLD_ENDINGS.map((e) => dir + e);
+const isProjectFile = (name: string) => [FILE_ENDING, ...OLD_ENDINGS].some((e) => name.toLowerCase().endsWith(e));
 
 function unique(base: string, taken: Set<string>): string {
   if (!taken.has(base.toLowerCase())) return base;
@@ -115,11 +116,13 @@ export async function writeFolder(root: DirHandleLike, projects: StudioProject[]
     if (entry && !entry.gone && entry.fp === fp && entry.dir === dir) continue;
     const folder = await root.getDirectoryHandle(dir, { create: true });
     await writeText(folder, projectFileName(dir), projectFileText(p));
+    // the project is in the new file now: one with an older ending beside it would only confuse
+    for (const old of oldFileNames(dir)) await folder.removeEntry(old).catch(() => undefined);
     const code = await writeText(folder, codeFileName(dir, p), p.code);
     next[p.id] = { dir, name: p.name, fp, codeTime: (await code.getFile()).lastModified };
     existing.add(dir.toLowerCase());
     written++;
-    // renamed: the old folder goes only if it holds nothing but the files Diodebench wrote there
+    // renamed: the old folder goes only if it holds nothing but the files Ampbo wrote there
     if (entry && entry.dir !== dir) await removeIfOurs(root, entry.dir, p);
   }
   // deleted in the app: keep the files, remember not to open them again
@@ -131,7 +134,7 @@ export async function writeFolder(root: DirHandleLike, projects: StudioProject[]
 async function removeIfOurs(root: DirHandleLike, dir: string, p: StudioProject) {
   try {
     const folder = await root.getDirectoryHandle(dir);
-    const ours = new Set([projectFileName(dir), codeFileName(dir, p), 'main.py', `${dir}.ino`]);
+    const ours = new Set([projectFileName(dir), ...oldFileNames(dir), codeFileName(dir, p), 'main.py', `${dir}.ino`]);
     const entries = await list(folder);
     if (entries.every((e) => e.kind === 'file' && ours.has(e.name))) await root.removeEntry(dir, { recursive: true });
   } catch {
@@ -179,7 +182,7 @@ export async function scanFolder(root: DirHandleLike, projects: StudioProject[],
     }
     if (!dir) return;
     const p = list2[i];
-    // a folder Diodebench did not write in this browser (put there, or chosen again): it belongs to this project now,
+    // a folder Ampbo did not write in this browser (put there, or chosen again): it belongs to this project now,
     // and is written again on the next save; a folder renamed on the PC is followed
     const known = next[p.id];
     if (!known) next[p.id] = { dir: dir.name, name: p.name, fp: '', codeTime: 0 };
@@ -251,7 +254,8 @@ let remembered: DirHandleLike | null = null;
 /** Files are read and written: the owner is logged in and the account's projects have arrived. */
 let active = false;
 
-// the chosen folder is kept in IndexedDB (the browser remembers it; localStorage cannot hold it)
+// the chosen folder is kept in IndexedDB (the browser remembers it; localStorage cannot hold it),
+// under the app's earlier name: with a new one, everybody would have to choose the folder again
 function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open('diodebench', 1);
@@ -383,7 +387,7 @@ export async function connectFolder(): Promise<void> {
   const pick = (window as unknown as { showDirectoryPicker: (o: object) => Promise<DirHandleLike> }).showDirectoryPicker;
   let h: DirHandleLike;
   try {
-    h = await pick({ id: 'diodebench-projects', mode: 'readwrite', startIn: 'documents' });
+    h = await pick({ id: 'ampbo-projects', mode: 'readwrite', startIn: 'documents' });
   } catch (e) {
     if ((e as Error).name !== 'AbortError') set({ error: `That folder cannot be used: ${(e as Error).message}` });
     return;

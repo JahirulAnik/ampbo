@@ -1,4 +1,4 @@
-// A project as a .diodebench file: JSON that people, Claude and ChatGPT can read and change too.
+// A project as a .ampbo file: JSON that people, Claude and ChatGPT can read and change too.
 // One line per part, per wire and per line of code. Reading is forgiving (what is missing gets its usual value,
 // a new part without a place gets a free one) and says exactly where a mistake is.
 import { boards } from '../data';
@@ -8,6 +8,10 @@ import { findPin, findTerminal, parseEnd } from './catalog';
 import { LIBRARY, compDef, defaultProps } from './library';
 import { autoColor, freeSpot } from './place';
 import { EMPTY_SKETCH, newProject, readProject, type ProjectProblem, type StudioPart, type StudioProject, type StudioWire, type TermRef } from './project';
+
+/** The ending of project files, and the endings from when the app had other names: those files still open. */
+export const FILE_ENDING = '.ampbo';
+export const OLD_ENDINGS = ['.diodebench', '.circuitnest'];
 
 // ---------- writing ----------
 
@@ -159,7 +163,7 @@ export interface FileReading {
 
 const isMap = (n: Node | undefined): n is Node & { v: Map<string, Node> } => n?.v instanceof Map;
 
-/** Reads the text of a project file: written by Diodebench (also older versions), by hand or by an AI assistant. */
+/** Reads the text of a project file: written by Ampbo (also older versions), by hand or by an AI assistant. */
 export function readProjectText(text: string): FileReading {
   const notes: FileNote[] = [];
   const spots = { parts: new Map<string, Node>(), pins: new Map<string, Node>(), code: null as Node | null, start: { from: 0, to: Math.min(1, text.length) } };
@@ -188,7 +192,7 @@ export function readProjectText(text: string): FileReading {
   const boardNode = top.get('boardId');
   const board = typeof boardNode?.v === 'string' ? boards.find((b) => b.id === boardNode.v) : undefined;
   if (!board) {
-    note('error', `${boardNode ? 'This is not a board Diodebench knows.' : 'The project needs a "boardId".'} The boards: ${boards.map((b) => b.id).join(', ')}.`, boardNode ?? spots.start);
+    note('error', `${boardNode ? 'This is not a board Ampbo knows.' : 'The project needs a "boardId".'} The boards: ${boards.map((b) => b.id).join(', ')}.`, boardNode ?? spots.start);
     return stop(typeof boardNode?.v === 'string' ? 'newer' : 'damaged');
   }
 
@@ -288,7 +292,7 @@ export function readProjectText(text: string): FileReading {
   }
   const read = readProject(project);
   if (!read.project) {
-    note('error', 'This is not a whole Diodebench project.', spots.start);
+    note('error', 'This is not a whole Ampbo project.', spots.start);
     return stop(read.problem);
   }
   return { project: read.project, notes, find };

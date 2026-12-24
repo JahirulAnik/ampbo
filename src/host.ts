@@ -1,5 +1,5 @@
-// The Workbench can also run inside another program: the Diodebench extension for VS Code shows it as the editor
-// of one .diodebench file. That program then keeps the project, undoes changes and opens the AI chats beside it,
+// The Workbench can also run inside another program: the Ampbo extension for VS Code shows it as the editor
+// of one .ampbo file. That program then keeps the project, undoes changes and opens the AI chats beside it,
 // and everything about more than one project (lists, lessons, accounts, share links) stays away.
 import type { StudioProject } from './circuit/project';
 

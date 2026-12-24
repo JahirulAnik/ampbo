@@ -132,6 +132,32 @@ describe('projects in the account', () => {
   });
 });
 
+describe('a login from when the app had another name', () => {
+  it('still counts, and moves to the new name', async () => {
+    P.saveProjects([proj('My robot')]);
+    await logIn();
+    for (const old of ['diodebench-auth', 'circuitnest-auth']) {
+      store.set(old, store.get('ampbo-auth')!);
+      store.delete('ampbo-auth');
+      await load();
+      expect(A.getAccount().status).toBe('starting');
+      A.startAccount();
+      await wait();
+      expect(A.getAccount()).toMatchObject({ status: 'in', userId: 'me', sync: 'saved' });
+      expect(store.has(old)).toBe(false);
+      expect(here()).toEqual(['My robot']);
+    }
+  });
+
+  it('does not take the place of a newer one', async () => {
+    store.set('diodebench-auth', JSON.stringify({ user: { id: 'somebody else' } }));
+    store.set('ampbo-auth', JSON.stringify({ user: { id: 'me' } }));
+    await load();
+    expect(JSON.parse(store.get('ampbo-auth')!).user.id).toBe('me');
+    expect(store.has('diodebench-auth')).toBe(false);
+  });
+});
+
 describe('an old login without internet', () => {
   it('still counts: they stay logged in, nothing gets lost, and it is saved when the internet is back', async () => {
     P.saveProjects([proj('My robot')]);
@@ -157,7 +183,7 @@ describe('an old login without internet', () => {
   it('an answer given to nobody never looks like an empty account', async () => {
     P.saveProjects([proj('My robot')]);
     await logIn();
-    store.delete('diodebench-auth'); // the server sees nobody, and would answer with an empty list
+    store.delete('ampbo-auth'); // the server sees nobody, and would answer with an empty list
     await A.syncNow();
     expect(A.getAccount().sync).toBe('offline');
     expect(here()).toEqual(['My robot']);

@@ -1,22 +1,22 @@
 // The helper for "Link my PC" as one file to download: a .cmd that Windows opens with a double click.
 // Its first lines start PowerShell with the rest of the file (see helper.ps1).
 
-const START = String.raw`<# : Diodebench PC Link. Open this file once: then "Link my PC" in Diodebench works with a click.
+const START = String.raw`<# : Ampbo PC Link. Open this file once: then "Link my PC" in Ampbo works with a click.
 @echo off
-title Diodebench PC Link
-set "DIODEBENCH_SETUP=%~f0"
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -WindowStyle Hidden -Command "& ([ScriptBlock]::Create([IO.File]::ReadAllText($env:DIODEBENCH_SETUP)))"
+title Ampbo PC Link
+set "AMPBO_SETUP=%~f0"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -STA -WindowStyle Hidden -Command "& ([ScriptBlock]::Create([IO.File]::ReadAllText($env:AMPBO_SETUP)))"
 exit /b
 #>
 `;
 
-export const HELPER_NAME = 'Diodebench PC Link.cmd';
+export const HELPER_NAME = 'Ampbo PC Link.cmd';
 
 /** The file for one web address: the helper answers only pages from there. */
 export function helperFile(script: string, site: string): string {
   if (!/^https?:\/\/[A-Za-z0-9.\-[\]:]+$/.test(site)) throw new Error(`The PC link does not work from this address: ${site}`);
   // Windows reads .cmd files with its own line ends only
-  return (START + script.replace('__DIODEBENCH_SITE__', site)).replace(/\r?\n/g, '\r\n');
+  return (START + script.replace('__AMPBO_SITE__', site)).replace(/\r?\n/g, '\r\n');
 }
 
 /** Downloads the helper. */

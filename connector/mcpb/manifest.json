@@ -1,10 +1,10 @@
 {
   "manifest_version": "0.3",
-  "name": "diodebench",
-  "display_name": "Diodebench",
+  "name": "ampbo",
+  "display_name": "Ampbo",
   "version": "1.0.0",
-  "description": "Design Arduino, ESP32 and Raspberry Pi Pico circuits with Claude, test them in the Diodebench simulator, and open the finished project in Diodebench.",
-  "long_description": "Diodebench is a free place to learn electronics. With this extension Claude can build complete projects for you: it looks up the board's pins and the parts (LEDs, resistors, buttons, sensors, displays, motors and ready-made modules), wires them, writes the Arduino code, and runs the project in the Diodebench simulator. The simulator reports what happened (which LEDs blinked, readings, serial output) and any problems, so Claude can fix the design before you see it. You get a link that opens the finished project in Diodebench. You can also paste a Diodebench share link to have your own project checked.\n\nTry: *Use Diodebench to build a traffic light on an Arduino Uno.*",
+  "description": "Design Arduino, ESP32 and Raspberry Pi Pico circuits with Claude, test them in the Ampbo simulator, and open the finished project in Ampbo.",
+  "long_description": "Ampbo is a free place to learn electronics. With this extension Claude can build complete projects for you: it looks up the board's pins and the parts (LEDs, resistors, buttons, sensors, displays, motors and ready-made modules), wires them, writes the Arduino code, and runs the project in the Ampbo simulator. The simulator reports what happened (which LEDs blinked, readings, serial output) and any problems, so Claude can fix the design before you see it. You get a link that opens the finished project in Ampbo. You can also paste an Ampbo share link to have your own project checked.\n\nTry: *Use Ampbo to build a traffic light on an Arduino Uno.*",
   "author": {
     "name": "Md Jahirul Islam Anik",
     "url": "https://github.com/JahirulAnik"
@@ -39,15 +39,15 @@
         "${__dirname}/server/stdio.js"
       ],
       "env": {
-        "DIODEBENCH_URL": "${user_config.site_url}"
+        "AMPBO_URL": "${user_config.site_url}"
       }
     }
   },
   "user_config": {
     "site_url": {
       "type": "string",
-      "title": "Diodebench address",
-      "description": "Where the project links open. Use your published Diodebench address, or http://localhost:5173/ while Diodebench runs on this computer (npm run dev).",
+      "title": "Ampbo address",
+      "description": "Where the project links open. Use your published Ampbo address, or http://localhost:5173/ while Ampbo runs on this computer (npm run dev).",
       "default": "http://localhost:5173/",
       "required": false
     }
@@ -55,7 +55,7 @@
   "tools": [
     {
       "name": "list_boards",
-      "description": "The boards Diodebench can simulate, with their pins by kind."
+      "description": "The boards Ampbo can simulate, with their pins by kind."
     },
     {
       "name": "get_board",
@@ -71,7 +71,7 @@
     },
     {
       "name": "check_project",
-      "description": "Reads a Diodebench share link, runs it and describes it."
+      "description": "Reads an Ampbo share link, runs it and describes it."
     },
     {
       "name": "list_examples",

@@ -1,6 +1,6 @@
 # Accounts: setting up Supabase
 
-Diodebench saves projects online with Supabase. The app already has the Project URL and the publishable key in `src/site.ts`.
+Ampbo saves projects online with Supabase. The app already has the Project URL and the publishable key in `src/site.ts`.
 These steps are done once in the Supabase dashboard (and once on GitHub for "Continue with GitHub").
 
 Never put the **secret / service_role key** or the **database password** in the app or send them to anyone.
@@ -24,7 +24,7 @@ and the function behind "Delete my account".
 ## 3. Continue with GitHub (5 minutes)
 
 1. On GitHub: **Settings → Developer settings → OAuth Apps → New OAuth App** (github.com/settings/developers).
-   - **Application name:** Diodebench
+   - **Application name:** Ampbo
    - **Homepage URL:** `https://diodebench.vercel.app`
    - **Authorization callback URL:** `https://cfudtlfxsfrfxhhsfebx.supabase.co/auth/v1/callback`
    - Leave "Enable Device Flow" off. Press **Register application**.
@@ -36,21 +36,21 @@ The client secret stays in Supabase only. Do not paste it anywhere else.
 ## 4. Login by email (once, about 15 minutes)
 
 Supabase's own email sender is only for trying things out: it writes to nobody except the members of the Supabase project, and sends
-two emails per hour. For everyone else an email service sends the login emails. Diodebench uses **Resend** (the free plan has room for
+two emails per hour. For everyone else an email service sends the login emails. Ampbo uses **Resend** (the free plan has room for
 3,000 emails a month and 100 a day).
 
 **a) Your sender address at Resend**
 
 1. Make an account on [resend.com](https://resend.com).
-2. **Domains → Add domain:** a name under your own domain, for example `diodebench.example.com`. Region: Ireland.
+2. **Domains → Add domain:** a name under your own domain, for example `ampbo.example.com`. Region: Ireland.
 3. Resend shows a few DNS records. If your domain is managed by Cloudflare, **Sign in to Cloudflare** adds them for you; otherwise
    copy them to the DNS settings of your domain. After a few minutes the domain says **Verified**.
 4. Leave **Click tracking** and **Open tracking** off. They change the login link, and the privacy page promises emails without tracking.
 
 **b) Connect Resend with Supabase**
 
-1. In Resend: **Settings → Integrations → Connect to Supabase**. Choose the Diodebench project and your domain, press **Add API Key**,
-   sender name `Diodebench`, sender address for example `login@diodebench.example.com`, then **Configure SMTP Integration**.
+1. In Resend: **Settings → Integrations → Connect to Supabase**. Choose the Ampbo project and your domain, press **Add API Key**,
+   sender name `Ampbo`, sender address for example `login@ampbo.example.com`, then **Configure SMTP Integration**.
    - By hand instead: Supabase → **Authentication → Emails → SMTP Settings**. Host `smtp.resend.com`, port `465`, username `resend`,
      password: a Resend API key with "Sending access" only. The key stays in Supabase; do not paste it anywhere else.
 2. In Supabase: **Authentication → Rate Limits** → emails per hour: `100`. It starts at 30, too few for a school class.
@@ -60,7 +60,7 @@ two emails per hour. For everyone else an email service sends the login emails. 
 In Supabase: **Authentication → Emails → Templates**. Do the same in both **Confirm sign up** (for people who are new) and
 **Magic link or OTP** (for everyone who was here before), then **Save**:
 
-- **Subject:** `{{ .Token }} is your Diodebench login code`
+- **Subject:** `{{ .Token }} is your Ampbo login code`
 - **Body:** everything from [`login-email.html`](login-email.html)
 
 The link in this email works in every browser, also on another device. The normal link of Supabase works only in the browser that asked

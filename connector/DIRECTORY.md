@@ -1,4 +1,4 @@
-# Going public: Diodebench site + Claude connector
+# Going public: Ampbo site + Claude connector
 
 **Where it stands:** the website is online since 2026-12-23 at https://diodebench.vercel.app, and the connector at
 `https://diodebench.vercel.app/mcp` (step 2 is done). Next: the listing in Claude’s directory (step 4).
@@ -12,14 +12,15 @@ A public website run from Germany needs a legal notice (Impressum). The About pa
 
 ## 2. Publish the site and the connector on Vercel (done on 2026-12-23)
 
-Vercel’s free **Hobby** plan is meant for personal, non-commercial projects, which Diodebench is. It hosts the
+Vercel’s free **Hobby** plan is meant for personal, non-commercial projects, which Ampbo is. It hosts the
 website **and** the connector together, works with your GitHub repository, and updates the site by
 itself every time you push.
 
 1. Go to https://vercel.com and choose **Sign Up → Continue with GitHub** (Hobby plan).
-2. Click **Add New… → Project**, find the `diodebench` repository and click **Import**. (If it is not listed,
+2. Click **Add New… → Project**, find the `ampbo` repository and click **Import**. (If it is not listed,
    click **Adjust GitHub App Permissions** and allow access to that repository.)
-3. Project name: `diodebench` (your address becomes `https://diodebench.vercel.app` if the name is free).
+3. Project name: `ampbo` (your address becomes `https://ampbo.vercel.app` if the name is free). This project
+   started under the name Diodebench, so its address is still `https://diodebench.vercel.app`.
    Leave every other setting as it is: `vercel.json` in the repository already tells Vercel how to build.
 4. Click **Deploy** and wait about two minutes.
 5. Check: open `https://diodebench.vercel.app` (the site) and `https://diodebench.vercel.app/#/about/claude`
@@ -28,7 +29,7 @@ itself every time you push.
 ## 3. Use it in Claude (anyone)
 
 Claude → **Settings → Connectors** (web: https://claude.ai/customize/connectors) → **+ Add → Add custom connector**
-→ name **Diodebench**, address `https://diodebench.vercel.app/mcp`, sign-in method **No sign-in** → **Add**.
+→ name **Ampbo**, address `https://diodebench.vercel.app/mcp`, sign-in method **No sign-in** → **Add**.
 Works on every Claude plan (Free accounts can add one custom connector).
 
 The connector sends its logo with every connection (the `icons` field of the MCP standard). Claude’s documents
@@ -37,7 +38,7 @@ you upload.
 
 ## 4. List it in Claude’s Connectors Directory (you, optional, needs a paid Claude plan)
 
-Then everyone can find Diodebench inside Claude, with its logo, without typing an address.
+Then everyone can find Ampbo inside Claude, with its logo, without typing an address.
 
 1. Go to https://claude.ai/directory/manage → **Submit new** → **MCP connector**.
 2. Fill in the steps with the text below. Anthropic scans it and usually approves it as a **Community**
@@ -46,17 +47,17 @@ Then everyone can find Diodebench inside Claude, with its logo, without typing a
 ### Ready-to-paste answers
 
 * **Server URL:** `https://diodebench.vercel.app/mcp` (Streamable HTTP, no authentication)
-* **Server name:** Diodebench
-* **One-liner (max 200):** Design Arduino, ESP32 and Raspberry Pi Pico circuits with Claude, test them in a simulator, and open the finished project in Diodebench.
+* **Server name:** Ampbo
+* **One-liner (max 200):** Design Arduino, ESP32 and Raspberry Pi Pico circuits with Claude, test them in a simulator, and open the finished project in Ampbo.
 * **Description (max 2,000):**
-  Diodebench is a free, browser-based place to learn electronics. With this connector Claude can build
+  Ampbo is a free, browser-based place to learn electronics. With this connector Claude can build
   complete beginner-friendly projects for you: it looks up the board’s pins and the available parts (LEDs,
   resistors, buttons, sensors, displays, motors and ready-made modules), wires them, writes the Arduino code,
-  and runs the project in the Diodebench simulator for a few seconds. The simulator reports what happened
+  and runs the project in the Ampbo simulator for a few seconds. The simulator reports what happened
   (which LEDs blinked, voltages, currents, serial output) and any problems, such as a missing resistor or a
   pin pushed past its limit, so Claude can fix the design before you see it. You get a link that opens the
-  finished project in Diodebench, where you can see it in 2D and 3D, put it on a breadboard, press Run and
-  change it. You can also paste a Diodebench share link into Claude to have your own project checked and
+  finished project in Ampbo, where you can see it in 2D and 3D, put it on a breadboard, press Run and
+  change it. You can also paste an Ampbo share link into Claude to have your own project checked and
   explained. Supports Arduino Uno, Nano, Mega, Leonardo and Uno R4, ESP32, ESP8266, Raspberry Pi Pico,
   STM32 Blue Pill and more. No account needed; nothing is stored.
 * **Categories:** Education; Developer tools (pick the closest ones offered)
@@ -66,7 +67,7 @@ Then everyone can find Diodebench inside Claude, with its logo, without typing a
 * **Icon:** upload `public/logo-512.png` (512 × 512 PNG)
 * **Use cases:**
   1. “Build me a traffic light with three LEDs on an Arduino Uno.” → a tested project with a link.
-  2. “Here is my Diodebench link: why doesn’t my LED light up?” → Claude checks the project in the simulator and explains the fix.
+  2. “Here is my Ampbo link: why doesn’t my LED light up?” → Claude checks the project in the simulator and explains the fix.
   3. “Make a night light that turns on when it gets dark, on a Raspberry Pi Pico, on a breadboard.”
 * **Authentication:** none (the connector reads only what Claude sends it and changes nothing).
 * **Data handling:** no user data is stored; requests are processed and discarded; the content of requests is

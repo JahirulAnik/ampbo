@@ -27,7 +27,7 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
     const old = isOldVersion(error);
     return (
       <section className="panel crash" role="alert">
-        <h2>{old ? 'There is a new version of Diodebench' : 'Something went wrong on this page'}</h2>
+        <h2>{old ? 'There is a new version of Ampbo' : 'Something went wrong on this page'}</h2>
         <p>
           {old ? 'Reload the page to use it.' : 'Your projects are still saved. Reload the page, or go on from another page.'}
         </p>

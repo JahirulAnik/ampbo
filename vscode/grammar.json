@@ -1,1 +1,1 @@
-{ "scopeName": "source.diodebench", "patterns": [{ "include": "source.json" }] }
+{ "scopeName": "source.ampbo", "patterns": [{ "include": "source.json" }] }

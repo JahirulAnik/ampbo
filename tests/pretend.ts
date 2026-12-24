@@ -42,7 +42,7 @@ export interface Row {
   name: string;
   data: unknown;
 }
-const AUTH = 'diodebench-auth';
+const AUTH = 'ampbo-auth';
 type Person = { user: { id: string } };
 const person = (id: string) => ({ user: { id, email: `${id}@example.test`, user_metadata: {}, app_metadata: { provider: 'email' } } });
 /** The database stores JSON with its own key order. */

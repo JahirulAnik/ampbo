@@ -6,7 +6,7 @@ import thirdParty from '../../thirdParty.json';
 /** Address of the Claude connector on this site (the site and the connector are hosted together). */
 const connectorUrl = () => `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}mcp`;
 
-/** About, using Diodebench in Claude, credits, licences, privacy notice and (when src/site.ts has it) the legal notice. */
+/** About, using Ampbo in Claude, credits, licences, privacy notice and (when src/site.ts has it) the legal notice. */
 export function About({ section }: { section?: string }) {
   const glbCredits = boards.filter((b) => b.model3d.glb);
   const [copied, setCopied] = useState(false);
@@ -84,7 +84,7 @@ export function About({ section }: { section?: string }) {
           <li>
             Sign-in method: <strong>No sign-in</strong>. Click <strong>Add</strong>.
           </li>
-          <li>In a new chat, ask Claude to use {SITE.name}: “Use Diodebench to build a night light with an LDR on an Arduino Uno.”</li>
+          <li>In a new chat, ask Claude to use {SITE.name}: “Use Ampbo to build a night light with an LDR on an Arduino Uno.”</li>
         </ol>
         <h3>What Claude can do with it</h3>
         <ul>

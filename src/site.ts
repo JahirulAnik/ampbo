@@ -1,10 +1,10 @@
-// Who runs this copy of Diodebench. The legal notice on the About page and its link at the bottom of every page
+// Who runs this copy of Ampbo. The legal notice on the About page and its link at the bottom of every page
 // are made from it. As long as the name or the email address is empty, the website shows neither.
 // In Germany (and some other countries) a public website needs a legal notice ("Impressum")
 // with the name and postal address of the person responsible, and a way to contact them.
 
 export const SITE = {
-  name: 'Diodebench',
+  name: 'Ampbo',
   /** Address of the published site. */
   url: 'https://diodebench.vercel.app/',
   owner: {

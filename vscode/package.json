@@ -1,6 +1,6 @@
 {
-  "name": "diodebench",
-  "displayName": "Diodebench",
+  "name": "ampbo",
+  "displayName": "Ampbo",
   "description": "Build Arduino-style circuits beside Claude or ChatGPT: see the board, the parts and the wires, run the code, and watch the circuit change while you chat.",
   "version": "0.1.0",
   "publisher": "jahirulanik",
@@ -24,46 +24,46 @@
   "contributes": {
     "languages": [
       {
-        "id": "diodebench",
-        "aliases": ["Diodebench project"],
-        "extensions": [".diodebench", ".circuitnest"],
+        "id": "ampbo",
+        "aliases": ["Ampbo project"],
+        "extensions": [".ampbo", ".diodebench", ".circuitnest"],
         "configuration": "./language.json",
         "icon": { "light": "./file.svg", "dark": "./file.svg" }
       }
     ],
-    "grammars": [{ "language": "diodebench", "scopeName": "source.diodebench", "path": "./grammar.json" }],
+    "grammars": [{ "language": "ampbo", "scopeName": "source.ampbo", "path": "./grammar.json" }],
     "customEditors": [
       {
-        "viewType": "diodebench.workbench",
-        "displayName": "Diodebench Workbench",
-        "selector": [{ "filenamePattern": "*.diodebench" }, { "filenamePattern": "*.circuitnest" }],
+        "viewType": "ampbo.workbench",
+        "displayName": "Ampbo Workbench",
+        "selector": [{ "filenamePattern": "*.ampbo" }, { "filenamePattern": "*.diodebench" }, { "filenamePattern": "*.circuitnest" }],
         "priority": "default"
       }
     ],
     "commands": [
-      { "command": "diodebench.new", "title": "New Project", "category": "Diodebench" },
-      { "command": "diodebench.claude", "title": "Chat with Claude", "category": "Diodebench" },
-      { "command": "diodebench.chatgpt", "title": "Chat with ChatGPT", "category": "Diodebench" },
-      { "command": "diodebench.showText", "title": "Show the Project File as Text", "category": "Diodebench", "icon": "$(code)" },
-      { "command": "diodebench.showCircuit", "title": "Show the Circuit", "category": "Diodebench", "icon": "$(circuit-board)" },
-      { "command": "diodebench.addGuide", "title": "Add the Guide for Claude and ChatGPT", "category": "Diodebench" },
-      { "command": "diodebench.removeGuide", "title": "Remove the Guide for Claude and ChatGPT", "category": "Diodebench" }
+      { "command": "ampbo.new", "title": "New Project", "category": "Ampbo" },
+      { "command": "ampbo.claude", "title": "Chat with Claude", "category": "Ampbo" },
+      { "command": "ampbo.chatgpt", "title": "Chat with ChatGPT", "category": "Ampbo" },
+      { "command": "ampbo.showText", "title": "Show the Project File as Text", "category": "Ampbo", "icon": "$(code)" },
+      { "command": "ampbo.showCircuit", "title": "Show the Circuit", "category": "Ampbo", "icon": "$(circuit-board)" },
+      { "command": "ampbo.addGuide", "title": "Add the Guide for Claude and ChatGPT", "category": "Ampbo" },
+      { "command": "ampbo.removeGuide", "title": "Remove the Guide for Claude and ChatGPT", "category": "Ampbo" }
     ],
     "menus": {
       "editor/title": [
-        { "command": "diodebench.showText", "when": "activeCustomEditorId == 'diodebench.workbench'", "group": "navigation" },
-        { "command": "diodebench.showCircuit", "when": "editorLangId == diodebench && activeEditor == 'workbench.editors.files.textFileEditor'", "group": "navigation" }
+        { "command": "ampbo.showText", "when": "activeCustomEditorId == 'ampbo.workbench'", "group": "navigation" },
+        { "command": "ampbo.showCircuit", "when": "editorLangId == ampbo && activeEditor == 'workbench.editors.files.textFileEditor'", "group": "navigation" }
       ],
-      "file/newFile": [{ "command": "diodebench.new", "group": "notebook" }],
+      "file/newFile": [{ "command": "ampbo.new", "group": "notebook" }],
       "commandPalette": [
-        { "command": "diodebench.showText", "when": "activeCustomEditorId == 'diodebench.workbench'" },
-        { "command": "diodebench.showCircuit", "when": "editorLangId == diodebench" }
+        { "command": "ampbo.showText", "when": "activeCustomEditorId == 'ampbo.workbench'" },
+        { "command": "ampbo.showCircuit", "when": "editorLangId == ampbo" }
       ]
     },
     "configuration": {
-      "title": "Diodebench",
+      "title": "Ampbo",
       "properties": {
-        "diodebench.saveByItself": {
+        "ampbo.saveByItself": {
           "type": "boolean",
           "default": true,
           "description": "Save the project file a moment after you change something in the Workbench, so Claude and ChatGPT always read the newest version."

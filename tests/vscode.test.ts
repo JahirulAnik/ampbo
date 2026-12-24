@@ -18,7 +18,7 @@ const { changedPart } = await import('../vscode/extension');
 
 const uno = boards.find((b) => b.id === 'arduino-uno-r3')!;
 const traffic = EXAMPLES.find((e) => e.id === 'traffic')!.build(uno);
-const temp = mkdtempSync(join(tmpdir(), 'diodebench-test-'));
+const temp = mkdtempSync(join(tmpdir(), 'ampbo-test-'));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
 
 describe('the guide for Claude and ChatGPT', () => {
@@ -31,7 +31,7 @@ describe('the guide for Claude and ChatGPT', () => {
 
   it('has the header a skill needs', () => {
     const [, head] = skillText('"C:/a b/check.cmd"').split('---\n');
-    expect(head).toMatch(/^name: diodebench\ndescription: .+\n$/);
+    expect(head).toMatch(/^name: ampbo\ndescription: .+\n$/);
     // the limits of the skill format
     expect(head.match(/description: (.*)/)![1].length).toBeLessThan(1024);
     expect(head.match(/description: (.*)/)![1]).not.toMatch(/: |[<>]/);
@@ -49,20 +49,32 @@ describe('the guide for Claude and ChatGPT', () => {
     const homes = [join(temp, 'claude', 'skills'), join(temp, 'agents', 'skills')];
     const checkFile = join(temp, 'check.cjs');
     writeFileSync(checkFile, '// check');
-    mkdirSync(join(homes[1], 'diodebench'), { recursive: true });
-    writeFileSync(join(homes[1], 'diodebench', 'SKILL.md'), 'mine');
+    mkdirSync(join(homes[1], 'ampbo'), { recursive: true });
+    writeFileSync(join(homes[1], 'ampbo', 'SKILL.md'), 'mine');
     const o = { homes, checkFile, exe: 'C:\\VS Code\\Code.exe', version: '1.0.0', windows: true };
-    expect(addGuide(o)).toEqual([join(homes[0], 'diodebench')]);
-    expect(readFileSync(join(homes[1], 'diodebench', 'SKILL.md'), 'utf8')).toBe('mine');
-    const skill = readFileSync(join(homes[0], 'diodebench', 'SKILL.md'), 'utf8');
-    expect(skill).toContain(`"${join(homes[0], 'diodebench', 'check.cmd').replace(/\\/g, '/')}" "path/to`);
-    expect(readFileSync(join(homes[0], 'diodebench', 'check.cmd'), 'utf8')).toContain('"C:\\VS Code\\Code.exe" "%~dp0check.cjs" %*');
+    expect(addGuide(o)).toEqual([join(homes[0], 'ampbo')]);
+    expect(readFileSync(join(homes[1], 'ampbo', 'SKILL.md'), 'utf8')).toBe('mine');
+    const skill = readFileSync(join(homes[0], 'ampbo', 'SKILL.md'), 'utf8');
+    expect(skill).toContain(`"${join(homes[0], 'ampbo', 'check.cmd').replace(/\\/g, '/')}" "path/to`);
+    expect(readFileSync(join(homes[0], 'ampbo', 'check.cmd'), 'utf8')).toContain('"C:\\VS Code\\Code.exe" "%~dp0check.cjs" %*');
     expect(guideIsOld(o)).toBe(false);
     expect(guideIsOld({ ...o, version: '1.0.1' })).toBe(true);
-    expect(removeGuide(homes)).toEqual([join(homes[0], 'diodebench')]);
-    expect(existsSync(join(homes[0], 'diodebench'))).toBe(false);
-    expect(existsSync(join(homes[1], 'diodebench', 'SKILL.md'))).toBe(true);
+    expect(removeGuide(homes)).toEqual([join(homes[0], 'ampbo')]);
+    expect(existsSync(join(homes[0], 'ampbo'))).toBe(false);
+    expect(existsSync(join(homes[1], 'ampbo', 'SKILL.md'))).toBe(true);
     expect(guideIsOld({ ...o, version: '1.0.1' })).toBe(false);
+  });
+
+  it('takes the place of the guide from before the app was renamed', () => {
+    const homes = [join(temp, 'old', 'claude'), join(temp, 'old', 'agents')];
+    const checkFile = join(temp, 'check.cjs');
+    writeFileSync(checkFile, '// check');
+    for (const h of homes) mkdirSync(join(h, 'diodebench', 'boards'), { recursive: true });
+    writeFileSync(join(homes[0], 'diodebench', 'made-by-diodebench.txt'), '0.1.0');
+    writeFileSync(join(homes[1], 'diodebench', 'SKILL.md'), 'mine');
+    expect(addGuide({ homes, checkFile, exe: 'code', version: '1.0.0', windows: true })).toEqual(homes.map((h) => join(h, 'ampbo')));
+    expect(existsSync(join(homes[0], 'diodebench'))).toBe(false);
+    expect(readFileSync(join(homes[1], 'diodebench', 'SKILL.md'), 'utf8')).toBe('mine');
   });
 });
 
@@ -136,10 +148,10 @@ describe('changes in the file', () => {
 const built = 'release/vscode/check.cjs';
 describe.skipIf(!existsSync(built))('the built check', () => {
   it('runs as a program, with a file or as JSON', () => {
-    const file = join(temp, 'my traffic light.diodebench');
+    const file = join(temp, 'my traffic light.ampbo');
     writeFileSync(file, projectFileText(traffic));
     expect(execFileSync(process.execPath, [built, file], { encoding: 'utf8' })).toContain('No problems found.');
-    expect(spawnSync(process.execPath, [built, join(temp, 'no.diodebench')], { encoding: 'utf8' })).toMatchObject({ status: 2 });
+    expect(spawnSync(process.execPath, [built, join(temp, 'no.ampbo')], { encoding: 'utf8' })).toMatchObject({ status: 2 });
     const r = spawnSync(process.execPath, [built, '--json'], { encoding: 'utf8', input: '{"boardId":"x"}' });
     expect(JSON.parse(r.stdout)[0].message).toContain('arduino-uno-r3');
   });

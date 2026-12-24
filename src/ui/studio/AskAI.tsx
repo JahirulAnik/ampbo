@@ -1,5 +1,5 @@
 // "Ask AI": builds a full question about the project (board, parts, connections, code, what the simulator saw),
-// copies it, and opens Claude or ChatGPT in a new tab. Nothing is sent from Diodebench: the user pastes it into
+// copies it, and opens Claude or ChatGPT in a new tab. Nothing is sent from Ampbo: the user pastes it into
 // their own AI chat, so it runs on their own account.
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -66,7 +66,7 @@ export function AskAI({ build, onClose }: { build: (question: string, includeCod
       <div className="modal ask-ai" role="dialog" aria-modal="true" aria-labelledby="ask-ai-title">
         <button className="icon card-close" onClick={onClose} aria-label="Close">✕</button>
         <h2 id="ask-ai-title">🤖 Ask AI about your project</h2>
-        <p className="muted small">Ask anything. Diodebench writes a full description of your project (board, parts, connections, code and what the simulator saw), so the AI understands it straight away.</p>
+        <p className="muted small">Ask anything. Ampbo writes a full description of your project (board, parts, connections, code and what the simulator saw), so the AI understands it straight away.</p>
         <div className="chips" role="group" aria-label="Quick questions">
           {QUICK.map((q) => (
             <button key={q} className={`chip${question === q ? ' on' : ''}`} onClick={() => setQuestion(q)}>
@@ -101,7 +101,7 @@ export function AskAI({ build, onClose }: { build: (question: string, includeCod
         </button>
         {show && <textarea className="ask-preview" readOnly value={text} rows={10} onFocus={(e) => e.target.select()} aria-label="Text that will be copied" />}
         <p className="muted small">
-          Nothing is sent from Diodebench. The text goes to your clipboard and you paste it into the AI yourself, so it uses your own Claude or ChatGPT account. Don’t paste passwords or Wi-Fi keys from your code.
+          Nothing is sent from Ampbo. The text goes to your clipboard and you paste it into the AI yourself, so it uses your own Claude or ChatGPT account. Don’t paste passwords or Wi-Fi keys from your code.
         </p>
       </div>
     </div>
