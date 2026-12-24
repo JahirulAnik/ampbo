@@ -39,6 +39,7 @@ projects on the website, use `https://diodebench.vercel.app/`.
 `npm run build:mcpb` makes `release/ampbo.mcpb`: the connector with its logo, description and author, as a
 Claude Desktop Extension. Install it in Claude Desktop: Settings → Extensions → Advanced settings → Install
 Extension…, or drag the file onto the Extensions page. You can give this file to anyone who uses Claude Desktop.
+The project links open on the website; the extension has a setting for another address.
 
 Claude Desktop shows **“Unknown developer”** for every extension installed from a file, even though the manifest
 names the author: only connectors listed in Claude’s Connectors Directory show their publisher. The directory no
