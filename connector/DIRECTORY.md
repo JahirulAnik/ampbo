@@ -1,7 +1,7 @@
 # Going public: Ampbo site + Claude connector
 
-**Where it stands:** the website is online since 2026-12-23 at https://diodebench.vercel.app, and the connector at
-`https://diodebench.vercel.app/mcp` (step 2 is done). Next: the listing in Claude’s directory (step 4).
+**Where it stands:** the website is online since 2026-12-23 at https://ampbo.vercel.app, and the connector at
+`https://ampbo.vercel.app/mcp` (step 2 is done). Next: the listing in Claude’s directory (step 4).
 
 The steps marked **you** need your own accounts, so only you can do them.
 
@@ -20,16 +20,17 @@ itself every time you push.
 2. Click **Add New… → Project**, find the `ampbo` repository and click **Import**. (If it is not listed,
    click **Adjust GitHub App Permissions** and allow access to that repository.)
 3. Project name: `ampbo` (your address becomes `https://ampbo.vercel.app` if the name is free). This project
-   started under the name Diodebench, so its address is still `https://diodebench.vercel.app`.
+   started under the name Diodebench. Its old address `https://diodebench.vercel.app` still belongs to it and sends
+   people to the new one (`OLD_HOSTS` in `scripts/build-vercel.mjs`).
    Leave every other setting as it is: `vercel.json` in the repository already tells Vercel how to build.
 4. Click **Deploy** and wait about two minutes.
-5. Check: open `https://diodebench.vercel.app` (the site) and `https://diodebench.vercel.app/#/about/claude`
-   (it shows the connector address `https://diodebench.vercel.app/mcp`).
+5. Check: open `https://ampbo.vercel.app` (the site) and `https://ampbo.vercel.app/#/about/claude`
+   (it shows the connector address `https://ampbo.vercel.app/mcp`).
 
 ## 3. Use it in Claude (anyone)
 
 Claude → **Settings → Connectors** (web: https://claude.ai/customize/connectors) → **+ Add → Add custom connector**
-→ name **Ampbo**, address `https://diodebench.vercel.app/mcp`, sign-in method **No sign-in** → **Add**.
+→ name **Ampbo**, address `https://ampbo.vercel.app/mcp`, sign-in method **No sign-in** → **Add**.
 Works on every Claude plan (Free accounts can add one custom connector).
 
 The connector sends its logo with every connection (the `icons` field of the MCP standard). Claude’s documents
@@ -46,7 +47,7 @@ Then everyone can find Ampbo inside Claude, with its logo, without typing an add
 
 ### Ready-to-paste answers
 
-* **Server URL:** `https://diodebench.vercel.app/mcp` (Streamable HTTP, no authentication)
+* **Server URL:** `https://ampbo.vercel.app/mcp` (Streamable HTTP, no authentication)
 * **Server name:** Ampbo
 * **One-liner (max 200):** Design Arduino, ESP32 and Raspberry Pi Pico circuits with Claude, test them in a simulator, and open the finished project in Ampbo.
 * **Description (max 2,000):**
@@ -61,8 +62,8 @@ Then everyone can find Ampbo inside Claude, with its logo, without typing an add
   explained. Supports Arduino Uno, Nano, Mega, Leonardo and Uno R4, ESP32, ESP8266, Raspberry Pi Pico,
   STM32 Blue Pill and more. No account needed; nothing is stored.
 * **Categories:** Education; Developer tools (pick the closest ones offered)
-* **Documentation URL:** `https://diodebench.vercel.app/#/about/claude`
-* **Privacy policy URL:** `https://diodebench.vercel.app/#/about/privacy`
+* **Documentation URL:** `https://ampbo.vercel.app/#/about/claude`
+* **Privacy policy URL:** `https://ampbo.vercel.app/#/about/privacy`
 * **Support contact:** your email address (the one in `src/site.ts`)
 * **Icon:** upload `public/logo-512.png` (512 × 512 PNG)
 * **Use cases:**

@@ -32,7 +32,7 @@ This makes two stand-alone files in `connector/dist/` (everything is inside them
 
 Setting for both: `AMPBO_URL`, the address where Ampbo is published (the links point there).
 Default: `http://localhost:5173/`, which works only on your computer while `npm run dev` is running. To open the
-projects on the website, use `https://diodebench.vercel.app/`.
+projects on the website, use `https://ampbo.vercel.app/`.
 
 ## Claude Desktop extension (one-click install)
 
@@ -67,7 +67,7 @@ longer accepts `.mcpb` files, so the way to a listing with your name is the host
 
 ## Offer it to everyone
 
-**It is online:** the connector runs at `https://diodebench.vercel.app/mcp`, next to the website, and anyone can add it
+**It is online:** the connector runs at `https://ampbo.vercel.app/mcp`, next to the website, and anyone can add it
 in Claude. The steps, plus ready-to-paste text for Claude’s Connectors Directory: [DIRECTORY.md](DIRECTORY.md).
 (`npm run build:vercel` builds exactly what Vercel deploys.)
 

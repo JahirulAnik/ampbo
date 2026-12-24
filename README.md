@@ -8,7 +8,7 @@
 Put real boards on a 3D desk, wire the parts, write Arduino code and press Run.<br>
 It runs in your browser, and mistakes cost nothing.
 
-**[▶ Open Ampbo: diodebench.vercel.app](https://diodebench.vercel.app)**
+**[▶ Open Ampbo: ampbo.vercel.app](https://ampbo.vercel.app)**
 
 [![CI](https://github.com/JahirulAnik/ampbo/actions/workflows/ci.yml/badge.svg)](https://github.com/JahirulAnik/ampbo/actions/workflows/ci.yml)
 
@@ -123,7 +123,7 @@ code --install-extension release/ampbo.vsix
 
 ## Start it on your computer
 
-This part is only for working on the code. To use Ampbo, just open [diodebench.vercel.app](https://diodebench.vercel.app).
+This part is only for working on the code. To use Ampbo, just open [ampbo.vercel.app](https://ampbo.vercel.app).
 
 You need [Node.js](https://nodejs.org) 22.12 or newer.
 

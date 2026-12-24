@@ -48,7 +48,7 @@
       "type": "string",
       "title": "Ampbo address",
       "description": "Where the project links open: the Ampbo website, or http://localhost:5173/ while Ampbo runs on this computer (npm run dev).",
-      "default": "https://diodebench.vercel.app/",
+      "default": "https://ampbo.vercel.app/",
       "required": false
     }
   },

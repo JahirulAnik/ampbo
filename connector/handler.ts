@@ -33,7 +33,7 @@ export const sendJson = (res: ServerResponse, status: number, body: unknown) => 
   res.end(JSON.stringify(body));
 };
 
-/** The address people reach this server at, e.g. https://diodebench.vercel.app/ */
+/** The address people reach this server at, e.g. https://ampbo.vercel.app/ */
 export function originOf(req: IncomingMessage): string {
   const proto = String(req.headers['x-forwarded-proto'] ?? 'http').split(',')[0];
   return `${proto}://${req.headers['x-forwarded-host'] ?? req.headers.host ?? 'localhost'}/`;

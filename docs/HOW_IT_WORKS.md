@@ -62,11 +62,11 @@ Without an account, people can look at everything and build one project at a tim
 
 ## Earlier names
 
-The app was called CircuitNest and then Diodebench until 24 December 2026. Nobody loses anything: project files that end in `.diodebench` or `.circuitnest` still open (the folder on the PC gets a file with the new ending when the project changes), people stay logged in, the chosen folder stays chosen, and a PC link helper with the old name keeps working until a new one takes its place. The storage keys in the browser start with `board-explorer:`, a working name from before all that.
+The app was called CircuitNest and then Diodebench until 24 December 2026. Nobody loses anything: project files that end in `.diodebench` or `.circuitnest` still open (the folder on the PC gets a file with the new ending when the project changes), people stay logged in, the chosen folder stays chosen, and a PC link helper with the old name keeps working until a new one takes its place. The old address `https://diodebench.vercel.app` sends people to the new one. The storage keys in the browser start with `board-explorer:`, a working name from before all that.
 
 ## Publishing
 
-The website and the Claude connector are online at https://diodebench.vercel.app. **Vercel** hosts both together (free Hobby plan) and updates them on every push to `main`. Steps: [connector/DIRECTORY.md](../connector/DIRECTORY.md). The About page shows a legal notice ("Impressum", required for a public website in Germany) as soon as the name and email address in `src/site.ts` are filled in; until then the website shows none.
+The website and the Claude connector are online at https://ampbo.vercel.app. **Vercel** hosts both together (free Hobby plan) and updates them on every push to `main`. Steps: [connector/DIRECTORY.md](../connector/DIRECTORY.md). The About page shows a legal notice ("Impressum", required for a public website in Germany) as soon as the name and email address in `src/site.ts` are filled in; until then the website shows none.
 
 `npm run build:vercel` builds exactly what Vercel deploys (`.vercel/output`: the site, plus the connector at `/mcp`).
 

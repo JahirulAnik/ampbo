@@ -6,7 +6,7 @@
 export const SITE = {
   name: 'Ampbo',
   /** Address of the published site. */
-  url: 'https://diodebench.vercel.app/',
+  url: 'https://ampbo.vercel.app/',
   owner: {
     /** Full name of the person responsible for the site. */
     name: '',
