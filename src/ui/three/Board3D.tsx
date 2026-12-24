@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { Board, BoardComponent, Pin } from '../../engine';
+import { useTheme } from '../../theme';
 import { PIN_COLORS } from '../colors';
 import { sameSelection, type PinStatus, type Selection, type ViewName } from '../selection';
 import { LedLight, MAT, PITCH, PartShape, SmdParts, slotPos } from './parts';
@@ -241,27 +242,32 @@ function FlipRig({ board, flipped, desk, size, children }: { board: Board; flipp
   return <group ref={group}>{children}</group>;
 }
 
+/** The tint of the mat, its edge, and the table around it. Dark is not black: black parts, cables and wires must stay visible on it. */
+const DESK = { light: { mat: '#ebe6dc', edge: '#e4ddcf', table: '#e9e2d2' }, dark: { mat: '#ffffff', edge: '#2a322f', table: '#1d2421' } };
+
 /** A cutting mat on a desk, both catching the board's shadow. */
 function Desk({ size, y }: { size: number; y: number }) {
+  const theme = useTheme();
+  const colors = DESK[theme];
   const matW = size * 2.6;
   const matD = size * 1.9;
   const mat = useMemo(() => {
-    const t = matTexture().clone();
+    const t = matTexture(theme).clone();
     t.repeat.set(matW / 320, matD / 320);
     // keep the grid lines crisp when the desk is seen at a low angle
     t.anisotropy = 8;
     t.needsUpdate = true;
     // a touch darker than white, so the bright lights do not wash the grid out
-    return new THREE.MeshStandardMaterial({ map: t, color: '#ebe6dc', roughness: 0.9 });
-  }, [matW, matD]);
+    return new THREE.MeshStandardMaterial({ map: t, color: DESK[theme].mat, roughness: 0.9 });
+  }, [matW, matD, theme]);
   return (
     <group position={[0, y, 0]}>
       <mesh position={[0, -1.2, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[size * 30, size * 30]} />
-        <meshStandardMaterial color="#e9e2d2" roughness={0.95} />
+        <meshStandardMaterial color={colors.table} roughness={0.95} />
       </mesh>
       <RoundedBox args={[matW, 1.2, matD]} radius={0.5} smoothness={2} position={[size * 0.12, -0.6, size * 0.1]} receiveShadow>
-        <meshStandardMaterial color="#e4ddcf" roughness={0.9} />
+        <meshStandardMaterial color={colors.edge} roughness={0.9} />
       </RoundedBox>
       {/* the squared top of the mat: a flat sheet, whose texture coordinates run 0 to 1 across it */}
       <mesh position={[size * 0.12, 0.01, size * 0.1]} rotation={[-Math.PI / 2, 0, 0]} material={mat} receiveShadow>
@@ -466,6 +472,7 @@ function trayLayout(board: Board) {
 /** The kit's parts laid out in a tray next to the bare board. Tap one to pick it up. */
 function AssemblyTray({ board, desk, assembly }: { board: Board; desk: number; assembly: AssemblyState }) {
   const T = board.model3d.pcb.thickness;
+  const dark = useTheme() === 'dark';
   const layout = useMemo(() => trayLayout(board), [board]);
   const { pcb } = board.model3d;
   const x0 = pcb.width + 10;
@@ -474,7 +481,7 @@ function AssemblyTray({ board, desk, assembly }: { board: Board; desk: number; a
   return (
     <group position={[x0, desk, z0]}>
       <RoundedBox args={[layout.width + 6, 2, layout.depth + 6]} radius={1.2} position={[layout.width / 2, 1, layout.depth / 2]} receiveShadow>
-        <meshStandardMaterial color="#efe9dc" roughness={0.8} />
+        <meshStandardMaterial color={dark ? '#39433f' : '#efe9dc'} roughness={0.8} />
       </RoundedBox>
       {layout.cells.map(({ c, box }) => {
         if (!left.has(c.id)) return null;

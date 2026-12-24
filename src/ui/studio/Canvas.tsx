@@ -312,7 +312,7 @@ export function Canvas(props: Props) {
           >
             <rect x={-def.w / 2 - 6} y={-def.h / 2 - 6} width={def.w + 12} height={def.h + 12} fill="transparent" />
             <PartGraphic part={part} live={{ result: res, burnt: burnt.has(part.id), pressed: pressed.has(part.id), angle: angles[part.id], running, oled: oleds?.[part.id], lcd: lcds?.[part.id], pixels: pixels?.[part.id], bytes: bytes?.[part.id], held: part.type === 'keypad' ? ([...pressed].find((k) => k.startsWith(`${part.id}:`))?.slice(part.id.length + 1) ?? null) : null }} />
-            {sel && <rect x={-def.w / 2 - 8} y={-def.h / 2 - 8} width={def.w + 16} height={def.h + 16} rx={6} fill="none" stroke="#2563eb" strokeDasharray="5 4" strokeWidth={1.5} />}
+            {sel && <rect x={-def.w / 2 - 8} y={-def.h / 2 - 8} width={def.w + 16} height={def.h + 16} rx={6} fill="none" style={{ stroke: 'var(--select)' }} strokeDasharray="5 4" strokeWidth={1.5} />}
           </g>
           )}
           {layer !== 'body' && def.terminals.map((t) => {
@@ -339,7 +339,7 @@ export function Canvas(props: Props) {
           })}
         </g>
         {layer !== 'terms' && (
-        <text x={0} y={part.type === 'breadboard' ? -def.h / 2 - 8 : compDef(part.type).terminals.some((t) => t.y < -compDef(part.type).h / 2) ? compDef(part.type).h / 2 + 12 : -compDef(part.type).h / 2 - 12} textAnchor="middle" fontSize={10} fill="#5b5446" pointerEvents="none">
+        <text x={0} y={part.type === 'breadboard' ? -def.h / 2 - 8 : compDef(part.type).terminals.some((t) => t.y < -compDef(part.type).h / 2) ? compDef(part.type).h / 2 + 12 : -compDef(part.type).h / 2 - 12} textAnchor="middle" fontSize={10} style={{ fill: 'var(--canvas-ink-2)' }} pointerEvents="none">
           {part.id}
         </text>
         )}
@@ -383,7 +383,7 @@ export function Canvas(props: Props) {
       >
         <defs>
           <pattern id="grid" width={GRID * 2} height={GRID * 2} patternUnits="userSpaceOnUse">
-            <circle cx={1} cy={1} r={1} fill="#d6cdb9" />
+            <circle cx={1} cy={1} r={1} style={{ fill: 'var(--canvas-dot)' }} />
           </pattern>
           <filter id="drop" x="-15%" y="-15%" width="140%" height="140%">
             <feDropShadow dx="1.5" dy="3" stdDeviation="2.5" floodColor="#3f3a30" floodOpacity="0.25" />
@@ -397,8 +397,8 @@ export function Canvas(props: Props) {
 
           {/* The board */}
           <g className="sc-board">
-            <rect x={body.x - 4} y={body.y - 4} width={body.width + 8} height={body.height + 8} rx={8} fill={board.model3d.pcb.color} stroke="#00000033" filter="url(#drop)" />
-            <text x={body.x + body.width / 2} y={body.y - 12 - namesUp} textAnchor="middle" fontSize={12} fontWeight={700} fill="#3f3a30">
+            <rect x={body.x - 4} y={body.y - 4} width={body.width + 8} height={body.height + 8} rx={8} fill={board.model3d.pcb.color} style={{ stroke: 'var(--board-edge)' }} filter="url(#drop)" />
+            <text x={body.x + body.width / 2} y={body.y - 12 - namesUp} textAnchor="middle" fontSize={12} fontWeight={700} style={{ fill: 'var(--canvas-ink)' }}>
               {board.name}
             </text>
             <text x={body.x + body.width / 2} y={body.y + body.height / 2} textAnchor="middle" fontSize={9} fill={light ? '#00000055' : '#ffffff66'} fontWeight={700}>
@@ -424,7 +424,7 @@ export function Canvas(props: Props) {
               const anchor = p.side === 'right' ? 'end' : 'start';
               return (
                 <g key={p.id}>
-                  <text x={tx} y={ty} fontSize={5.5} fill={above ? '#3f3a30' : light ? '#1f2937' : '#fff'} dominantBaseline="middle" textAnchor={anchor} transform={rot ? `rotate(${rot} ${tx} ${ty})` : undefined} pointerEvents="none">
+                  <text x={tx} y={ty} fontSize={5.5} style={{ fill: above ? 'var(--canvas-ink)' : light ? '#1f2937' : '#fff' }} dominantBaseline="middle" textAnchor={anchor} transform={rot ? `rotate(${rot} ${tx} ${ty})` : undefined} pointerEvents="none">
                     {p.id}
                   </text>
                   <circle
@@ -468,9 +468,9 @@ export function Canvas(props: Props) {
                 onPointerLeave={() => setTip(null)}
               >
                 <path d={path} stroke="transparent" strokeWidth={12} fill="none" />
-                {sel && <path d={path} stroke="#2563eb" strokeWidth={9} fill="none" opacity={0.35} />}
+                {sel && <path d={path} style={{ stroke: 'var(--select)' }} strokeWidth={9} fill="none" opacity={0.35} />}
                 <path d={path} stroke="#3f3a3022" strokeWidth={4.5} fill="none" strokeLinecap="round" transform="translate(1.5 3)" />
-                <path d={path} stroke="#00000066" strokeWidth={5.5} fill="none" strokeLinecap="round" />
+                <path d={path} style={{ stroke: 'var(--wire-edge)' }} strokeWidth={5.5} fill="none" strokeLinecap="round" />
                 <path d={path} stroke={w.color} strokeWidth={3.6} fill="none" strokeLinecap="round" />
                 <path d={path} stroke="#ffffff38" strokeWidth={1.1} fill="none" strokeLinecap="round" transform="translate(-0.6 -0.8)" />
                 {ai > 0.0005 && (
@@ -493,7 +493,7 @@ export function Canvas(props: Props) {
           {project.parts.filter((q) => q.type !== 'breadboard').map((q) => renderPart(q, 'all'))}
 
           {/* Wire being drawn */}
-          {fromPos && cursor && <line x1={fromPos.x} y1={fromPos.y} x2={cursor.x} y2={cursor.y} stroke="#2563eb" strokeWidth={2.5} strokeDasharray="6 5" pointerEvents="none" />}
+          {fromPos && cursor && <line x1={fromPos.x} y1={fromPos.y} x2={cursor.x} y2={cursor.y} style={{ stroke: 'var(--select)' }} strokeWidth={2.5} strokeDasharray="6 5" pointerEvents="none" />}
 
           {/* Part being placed */}
           {placing && cursor && (

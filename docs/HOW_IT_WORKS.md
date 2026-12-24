@@ -32,6 +32,12 @@ assets/boards/*.svg ─┘            │
 - The 3D board is built from the `model3d` section of each board JSON (React Three Fiber): PCB size, parts with their descriptions, small resistors and capacitors, and pin headers whose slots list the pin ids. The validator checks that every pin sits in exactly one header slot. Textures (solder mask, traces, silkscreen, chip markings) are drawn in the browser; lighting uses a generated studio environment, so nothing is downloaded from a CDN.
 - Where the maker publishes a 3D model under a licence that allows it, the board uses the real geometry: `scripts/convert-step.mjs` turns the STEP file into `assets/models/<board>.glb`, and `model3d.glb` plus each part's `meshes` map the model's solids to board parts. Today this is the Raspberry Pi Pico.
 
+## Light and dark
+
+- Every colour has a name in `src/styles.css`. The light values are at the top (`:root`), the dark ones at the end (`:root[data-theme='dark']`). Use a name for a new colour, not a fixed value.
+- `src/theme.ts` sets `data-theme` on `<html>`: your choice with the button at the top, or else the setting of the device. `index.html` does the same before the first picture, so a dark page never flashes white. `tests/theme.test.ts` checks both, and that text stays easy to read.
+- The 3D desk cannot use a style sheet. It asks `useTheme()`.
+
 ## Circuit simulator
 
 The circuit simulator (`src/circuit/solver.ts`) uses modified nodal analysis with Newton-Raphson iterations, like SPICE: Norton models for supplies and pins (25 Ω output resistance), exponential diode/LED models, Ebers-Moll BJTs and a square-law MOSFET. Board pins are driven by the running sketch, and `digitalRead()`/`analogRead()` read the solved voltages.

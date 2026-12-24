@@ -18,7 +18,7 @@ export function resistorBands(ohmsValue: number): string[] {
   return [BAND[d1], BAND[d2], BAND[Math.max(0, exp)] ?? '#111', '#c9a227'];
 }
 
-const leg = (x1: number, y1: number, x2: number, y2: number, color = "#9aa1a8") => <line key={`${x1},${y1},${x2},${y2}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={2.4} strokeLinecap="round" />;
+const leg = (x1: number, y1: number, x2: number, y2: number, color = "#9aa1a8") => <line key={`${x1},${y1},${x2},${y2}`} x1={x1} y1={y1} x2={x2} y2={y2} className={color === '#212121' || color === '#111827' ? 'pg-lead' : undefined} stroke={color} strokeWidth={2.4} strokeLinecap="round" />;
 
 /** The breadboard never changes while you work, so it is drawn once. */
 const BreadboardArt = memo(function BreadboardArt() {
@@ -98,7 +98,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
         <g>
           {leg(-36, 0, -18, 0)}
           {leg(18, 0, 36, 0)}
-          <rect x={-18} y={-6.5} width={36} height={13} rx={2} fill="#1d1d1f" />
+          <rect className="pg-black" x={-18} y={-6.5} width={36} height={13} rx={2} fill="#1d1d1f" />
           <rect x={9} y={-6.5} width={4.5} height={13} fill="#d4d4d8" />
         </g>
       );
@@ -122,7 +122,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           {leg(6, 10, 6, 30)}
           {leg(6, 30, 6, 35)}
           {b > 0.02 && <circle cx={0} cy={-6} r={18 + 14 * b} fill={col} opacity={0.22 + 0.4 * b} filter="url(#glow)" />}
-          <path d="M-12 10 V-6 a12 12 0 0 1 24 0 V10 Z" fill={live.burnt ? '#3a3a3a' : col} opacity={live.burnt ? 1 : 0.55 + 0.45 * b} stroke={live.burnt ? '#111' : '#00000040'} />
+          <path className={live.burnt ? 'pg-black' : undefined} d="M-12 10 V-6 a12 12 0 0 1 24 0 V10 Z" fill={live.burnt ? '#3a3a3a' : col} opacity={live.burnt ? 1 : 0.55 + 0.45 * b} stroke={live.burnt ? '#111' : '#00000040'} />
           <rect x={-14} y={8} width={28} height={4} rx={1} fill={live.burnt ? '#2a2a2a' : col} opacity={0.8} />
           {!live.burnt && <ellipse cx={-5} cy={-10} rx={3} ry={6} fill="#fff" opacity={0.45} />}
           {live.burnt && <text x={6} y={-20} fontSize={16}>💨</text>}
@@ -148,7 +148,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
         <g>
           {leg(-30, 0, -18, 0)}
           {leg(18, 0, 30, 0)}
-          <rect x={-18} y={-18} width={36} height={36} rx={4} fill="#2b2d31" />
+          <rect className="pg-black" x={-18} y={-18} width={36} height={36} rx={4} fill="#2b2d31" />
           {[-13, 13].flatMap((x) => [-13, 13].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r={2} fill="#6b7280" />))}
           <circle cx={0} cy={0} r={down ? 10 : 11} fill={down ? '#8b1d1d' : '#d32f2f'} stroke="#00000055" strokeWidth={down ? 3 : 1} />
         </g>
@@ -161,11 +161,11 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           {leg(-24, 11, -24, 25)}
           {leg(0, 11, 0, 25)}
           {leg(24, 11, 24, 25)}
-          <rect x={-26} y={-14} width={52} height={26} rx={3} fill="#1f2937" />
+          <rect className="pg-black" x={-26} y={-14} width={52} height={26} rx={3} fill="#1f2937" />
           <rect x={-18} y={-7} width={36} height={12} rx={2} fill="#111" />
           <rect x={a ? -17 : 1} y={-9} width={16} height={16} rx={2} fill="#e5e7eb" />
-          <text x={-18} y={-17} fontSize={7} fill="#555">A</text>
-          <text x={14} y={-17} fontSize={7} fill="#555">B</text>
+          <text x={-18} y={-17} fontSize={7} className="pg-note" fill="#555">A</text>
+          <text x={14} y={-17} fontSize={7} className="pg-note" fill="#555">B</text>
         </g>
       );
     }
@@ -188,7 +188,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           {leg(6, 10, 6, 30)}
           <circle cx={0} cy={-4} r={14} fill="#f4f0e6" stroke="#c8b98a" />
           <path d="M-8 -12 h16 M-8 -8 h16 M-8 -4 h16 M-8 0 h16 M-8 4 h16" stroke="#c2410c" strokeWidth={2} />
-          <text x={16} y={-14} fontSize={12} opacity={0.3 + 0.7 * light}>☀</text>
+          <text x={16} y={-14} fontSize={12} className="pg-note" opacity={0.3 + 0.7 * light}>☀</text>
         </g>
       );
     }
@@ -197,10 +197,10 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
       return (
         <g>
           {[-12, 0, 12].map((x) => leg(x, 8, x, 35))}
-          <path d="M-18 8 V-12 a18 14 0 0 1 36 0 V8 Z" fill="#1d1d1f" />
+          <path className="pg-black" d="M-18 8 V-12 a18 14 0 0 1 36 0 V8 Z" fill="#1d1d1f" />
           <text x={0} y={-2} fontSize={7} textAnchor="middle" fill="#9ca3af">{part.type === 'npn' ? '2N2222' : '2N2907'}</text>
           {['E', 'B', 'C'].map((l, i) => (
-            <text key={l} x={-12 + i * 12} y={22} fontSize={7} textAnchor="middle" fill="#666" dx={6}>{l}</text>
+            <text key={l} x={-12 + i * 12} y={22} fontSize={7} textAnchor="middle" className="pg-note" fill="#666" dx={6}>{l}</text>
           ))}
           {r.region && r.region !== 'off' && <circle cx={13} cy={-12} r={2.5} fill={r.region === 'saturated' ? '#22c55e' : '#f59e0b'} />}
         </g>
@@ -211,10 +211,10 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           {[-12, 0, 12].map((x) => leg(x, 14, x, 40))}
           <rect x={-22} y={-36} width={44} height={20} rx={2} fill="#c0c5cc" />
           <circle cx={0} cy={-27} r={5} fill="#eef0f2" stroke="#8a9199" />
-          <rect x={-22} y={-17} width={44} height={31} rx={2} fill="#1d1d1f" />
+          <rect className="pg-black" x={-22} y={-17} width={44} height={31} rx={2} fill="#1d1d1f" />
           <text x={0} y={-2} fontSize={6.5} textAnchor="middle" fill="#9ca3af">IRLZ44N</text>
           {['G', 'D', 'S'].map((l, i) => (
-            <text key={l} x={-12 + i * 12} y={28} fontSize={7} textAnchor="middle" fill="#666" dx={6}>{l}</text>
+            <text key={l} x={-12 + i * 12} y={28} fontSize={7} textAnchor="middle" className="pg-note" fill="#666" dx={6}>{l}</text>
           ))}
         </g>
       );
@@ -239,7 +239,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
         <g>
           {leg(-12, 12, -12, 30)}
           {leg(12, 12, 12, 30)}
-          <circle r={18} fill="#1d1d1f" />
+          <circle className="pg-black" r={18} fill="#1d1d1f" />
           <circle r={3} fill="#4b5563" />
           <text x={-12} y={-6} fontSize={8} fill="#9ca3af">+</text>
           {r.on && (
@@ -279,8 +279,8 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           <path d="M-14 -4 c4 -6 8 6 12 0 s8 6 12 0" stroke="#dbeafe" fill="none" />
           <line x1={14} y1={4} x2={22} y2={r.on ? -14 : 14} stroke="#facc15" strokeWidth={2.5} strokeLinecap="round" />
           <circle cx={-16} cy={16} r={3} fill={r.on ? '#ef4444' : '#3b0f0f'} />
-          <text x={22} y={-24} fontSize={6} fill="#555">NO</text>
-          <text x={22} y={30} fontSize={6} fill="#555">NC</text>
+          <text x={22} y={-24} fontSize={6} className="pg-note" fill="#555">NO</text>
+          <text x={22} y={30} fontSize={6} className="pg-note" fill="#555">NC</text>
         </g>
       );
     case 'battery': {
@@ -290,7 +290,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
         <g>
           {leg(-10, -45, -10, -35, '#e53935')}
           {leg(10, -45, 10, -35, '#212121')}
-          <rect x={-20} y={-35} width={40} height={70} rx={4} fill={block ? '#1d1d1f' : '#2f6b3a'} />
+          <rect className={block ? 'pg-black' : undefined} x={-20} y={-35} width={40} height={70} rx={4} fill={block ? '#1d1d1f' : '#2f6b3a'} />
           {block && <rect x={-20} y={-10} width={40} height={20} fill="#c9a227" />}
           <text x={0} y={4} fontSize={11} textAnchor="middle" fill={block ? '#1d1d1f' : '#e7f5e9'} fontWeight={700}>{v} V</text>
           <text x={-10} y={-27} fontSize={9} textAnchor="middle" fill="#ffb4b4">+</text>
@@ -411,7 +411,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
               <circle cx={cx} cy={-6} r={6} fill="#2a2e33" />
             </g>
           ))}
-          <text x={0} y={-24} fontSize={6} textAnchor="middle" fill="#555">{Number(P.cm)} cm</text>
+          <text x={0} y={-24} fontSize={6} textAnchor="middle" className="pg-note" fill="#555">{Number(P.cm)} cm</text>
         </g>
       );
     case 'neopixel': {
@@ -420,7 +420,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
       return (
         <g>
           {[-12, 0, 12].map((x) => leg(x, 30, x, 46))}
-          <circle r={32} fill="#1d1d1f" />
+          <circle className="pg-black" r={32} fill="#1d1d1f" />
           <circle r={20} fill="#f4f0e6" />
           {Array.from({ length: n }, (_, i) => {
             const a = (i / n) * Math.PI * 2 - Math.PI / 2;
@@ -446,7 +446,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
       return (
         <g>
           {compDef('seg7').terminals.map((t) => leg(t.x, 30, t.x, 46))}
-          <rect x={-25} y={-34} width={50} height={64} rx={3} fill="#1d1d1f" />
+          <rect className="pg-black" x={-25} y={-34} width={50} height={64} rx={3} fill="#1d1d1f" />
           <g transform="translate(-2 -2) skewX(-6)">
             {H(0, -24)}
             {V(1, 12, -22)}
@@ -573,9 +573,9 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
       return (
         <g>
           {[-12, 0, 12].map((x) => leg(x, 8, x, 35))}
-          <path d="M-18 8 V-12 a18 14 0 0 1 36 0 V8 Z" fill="#1d1d1f" />
+          <path className="pg-black" d="M-18 8 V-12 a18 14 0 0 1 36 0 V8 Z" fill="#1d1d1f" />
           <text x={0} y={-2} fontSize={7} textAnchor="middle" fill="#9ca3af">TMP36</text>
-          <text x={0} y={-26} fontSize={7} textAnchor="middle" fill="#555">{Number(P.temp)} °C</text>
+          <text x={0} y={-28.5} fontSize={7} textAnchor="middle" className="pg-note" fill="#555">{Number(P.temp)} °C</text>
         </g>
       );
     case 'ntc':
@@ -584,7 +584,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           {leg(-6, 6, -6, 30)}
           {leg(6, 6, 6, 30)}
           <ellipse cx={0} cy={-4} rx={10} ry={12} fill="#1e3a8a" />
-          <text x={0} y={-22} fontSize={7} textAnchor="middle" fill="#555">{Number(P.temp)} °C</text>
+          <text x={0} y={-22} fontSize={7} textAnchor="middle" className="pg-note" fill="#555">{Number(P.temp)} °C</text>
         </g>
       );
     case 'l298n':
@@ -616,7 +616,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           {[-12, 0, 12].map((x) => leg(x, 18, x, 38))}
           <rect x={-18} y={-30} width={36} height={16} rx={2} fill="#c0c5cc" />
           <circle cx={0} cy={-22} r={4.5} fill="#eef0f2" stroke="#8a9199" />
-          <rect x={-18} y={-14} width={36} height={32} rx={2} fill="#1d1d1f" />
+          <rect className="pg-black" x={-18} y={-14} width={36} height={32} rx={2} fill="#1d1d1f" />
           <text x={0} y={4} fontSize={7} textAnchor="middle" fill="#9ca3af">7805</text>
         </g>
       );

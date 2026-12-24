@@ -74,6 +74,7 @@ Ampbo is a web app for everyone who wants to learn electronics and does not know
 - **Safety checks** find a short circuit, a missing resistor, too much current or a wrong voltage while the circuit runs.
 - **Link my PC** connects the virtual board to your Windows PC, like a USB cable. A project can show the song that is playing on your computer.
 - **Your projects stay with you.** Without an account you can look at everything and build one project. With a free account you keep all of them, share them with a link and save them in a folder on your computer.
+- **Light or dark.** The button at the top changes the colours. Until you use it, the app looks like your computer or phone.
 
 <details>
 <summary><b>All 16 boards</b></summary>

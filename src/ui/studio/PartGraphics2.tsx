@@ -4,7 +4,7 @@ import { compDef } from '../../circuit/library';
 import type { StudioPart } from '../../circuit/project';
 import type { Live } from './PartGraphics';
 
-const leg = (x1: number, y1: number, x2: number, y2: number, color = '#9aa1a8') => <line key={`${x1},${y1},${x2},${y2}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={2.4} strokeLinecap="round" />;
+const leg = (x1: number, y1: number, x2: number, y2: number, color = '#9aa1a8') => <line key={`${x1},${y1},${x2},${y2}`} x1={x1} y1={y1} x2={x2} y2={y2} className={color === '#212121' || color === '#111827' ? 'pg-lead' : undefined} stroke={color} strokeWidth={2.4} strokeLinecap="round" />;
 const pin = (x1: number, y1: number, x2: number, y2: number) => leg(x1, y1, x2, y2, '#c9a227');
 
 /** Labels of a row of header pins, printed on the board just above them. */
@@ -61,7 +61,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
           {compDef('keypad').terminals.map((t) => (
             <line key={`r${t.id}`} x1={t.x} y1={50} x2={t.x} y2={62} stroke="#7b8088" strokeWidth={1} />
           ))}
-          <rect x={-50} y={-64} width={100} height={114} rx={5} fill="#24272d" />
+          <rect x={-50} y={-64} width={100} height={114} rx={5} className="pg-black" fill="#24272d" />
           {KEYPAD.labels.map((label, i) => {
             const rr = Math.floor(i / 4);
             const cc = i % 4;
@@ -95,7 +95,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
           <circle cx={0} cy={-7} r={13} fill={live.pressed ? '#27272a' : '#3f3f46'} stroke="#18181b" />
           <circle cx={0} cy={-7} r={7} fill="#d4d4d8" />
           <line x1={0} y1={-7} x2={Math.sin(a) * 6} y2={-7 - Math.cos(a) * 6} stroke="#52525b" strokeWidth={2.4} strokeLinecap="round" />
-          <text x={0} y={-30} fontSize={6} textAnchor="middle" fill="#555">{Number(P.pos) > 0 ? '+' : ''}{Number(P.pos)} clicks</text>
+          <text x={0} y={-30} fontSize={6} textAnchor="middle" className="pg-note" fill="#555">{Number(P.pos) > 0 ? '+' : ''}{Number(P.pos)} clicks</text>
         </g>
       );
     }
@@ -115,7 +115,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
             <path d="M-40.5 -14 L-38 -18 L-35.5 -14 Z" />
             <text x={-40.5} y={-20} stroke="none">Y</text>
           </g>
-          <text x={0} y={-40} fontSize={6} textAnchor="middle" fill="#555">X {Number(P.roll)}° · Y {Number(P.pitch)}°{Number(P.spin) ? ` · ${Number(P.spin)}°/s` : ''}</text>
+          <text x={0} y={-40} fontSize={6} textAnchor="middle" className="pg-note" fill="#555">X {Number(P.roll)}° · Y {Number(P.pitch)}°{Number(P.spin) ? ` · ${Number(P.spin)}°/s` : ''}</text>
         </g>
       );
     case 'hx711': {
@@ -128,14 +128,14 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
           <rect x={-38} y={-6} width={16} height={10} rx={1} fill="#f5f5f4" />
           {g > 0 && <rect x={-50} y={-8 - Math.min(18, 4 + g / 350)} width={30} height={Math.min(18, 4 + g / 350)} rx={2} fill="#6b7280" />}
           {['#dc2626', '#111827', '#f5f5f4', '#16a34a'].map((c, i) => (
-            <path key={c} d={`M6 ${-4 + i * 2.2} C12 ${-4 + i * 2.2} 10 ${-10 + i * 5} 16 ${-10 + i * 5}`} stroke={c} strokeWidth={1.2} fill="none" />
+            <path key={c} d={`M6 ${-4 + i * 2.2} C12 ${-4 + i * 2.2} 10 ${-10 + i * 5} 16 ${-10 + i * 5}`} className={c === '#111827' ? 'pg-lead' : undefined} stroke={c} strokeWidth={1.2} fill="none" />
           ))}
           <rect x={12} y={-24} width={50} height={48} rx={2} fill="#15803d" stroke="#00000033" />
           <rect x={26} y={-12} width={20} height={12} rx={1} fill="#18181b" />
           <text x={36} y={-4} fontSize={4.4} textAnchor="middle" fill="#a1a1aa">HX711</text>
           {compDef('hx711').terminals.map((t) => pin(t.x, 24, t.x, t.y))}
           {pinLabels('hx711', 21)}
-          <text x={-29} y={-30} fontSize={7} textAnchor="middle" fill="#555">{g} g</text>
+          <text x={-29} y={-30} fontSize={7} textAnchor="middle" className="pg-note" fill="#555">{g} g</text>
         </g>
       );
     }
@@ -143,12 +143,12 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
       return (
         <g>
           <rect x={-56} y={-5} width={30} height={10} rx={5} fill="#d1d5db" stroke="#9ca3af" />
-          <path d="M-26 0 C-12 0 -10 -2 10 -2" stroke="#111827" strokeWidth={3.2} fill="none" />
+          <path d="M-26 0 C-12 0 -10 -2 10 -2" className="pg-lead" stroke="#111827" strokeWidth={3.2} fill="none" />
           <rect x={8} y={-16} width={44} height={32} rx={2} fill="#1e5aa8" stroke="#00000033" />
           <rect x={12} y={-12} width={36} height={9} rx={1} fill="#16a34a" />
           {compDef('ds18b20').terminals.map((t) => pin(t.x, 16, t.x, t.y))}
           {pinLabels('ds18b20', 13)}
-          <text x={-41} y={-10} fontSize={7} textAnchor="middle" fill="#555">{Number(P.temp)} °C</text>
+          <text x={-41} y={-10} fontSize={7} textAnchor="middle" className="pg-note" fill="#555">{Number(P.temp)} °C</text>
         </g>
       );
     case 'hall':
@@ -193,7 +193,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
             <text x={27} y={1.5} textAnchor="end">OUT</text>
             <text x={27} y={13.5} textAnchor="end">GND</text>
           </g>
-          <text x={0} y={-26} fontSize={6.5} textAnchor="middle" fill="#555">{Math.abs(r.i ?? 0) >= 0.005 ? `${(r.i ?? 0).toFixed(2)} A` : '0 A'}</text>
+          <text x={0} y={-26} fontSize={6.5} textAnchor="middle" className="pg-note" fill="#555">{Math.abs(r.i ?? 0) >= 0.005 ? `${(r.i ?? 0).toFixed(2)} A` : '0 A'}</text>
         </g>
       );
     case 'tm1637': {
@@ -238,7 +238,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
       return (
         <g>
           {compDef('hc595').terminals.map((t) => leg(t.x, t.y > 0 ? 8 : -8, t.x, t.y, '#c0c5cc'))}
-          <rect x={-50} y={-9} width={100} height={18} rx={1.5} fill="#1f1f22" />
+          <rect x={-50} y={-9} width={100} height={18} rx={1.5} className="pg-black" fill="#1f1f22" />
           <path d="M-50 -3.5 A3.5 3.5 0 0 1 -50 3.5 Z" fill="#3f3f46" />
           <text x={0} y={3} fontSize={7} textAnchor="middle" fill="#d4d4d8" fontWeight={600}>74HC595</text>
         </g>
@@ -312,7 +312,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
         <g>
           {leg(-6, 20, -6, 42, '#dc2626')}
           {leg(6, 20, 6, 42, '#111827')}
-          <rect x={-16} y={-26} width={32} height={46} rx={7} fill="#1f2937" />
+          <rect x={-16} y={-26} width={32} height={46} rx={7} className="pg-black" fill="#1f2937" />
           <rect x={-12} y={8} width={24} height={8} rx={2} fill="#374151" />
           <rect x={14} y={-22} width={12} height={7} rx={2} fill="#4b5563" />
           {on && <text x={30} y={-24} fontSize={10}>💧</text>}
@@ -325,7 +325,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
         <g>
           {[-12, 0, 12].map((x) => leg(x, 16, x, 38))}
           <rect x={-18} y={-26} width={36} height={12} rx={1} fill="#c0c5cc" />
-          <rect x={-18} y={-14} width={36} height={30} rx={2} fill="#1d1d1f" />
+          <rect className="pg-black" x={-18} y={-14} width={36} height={30} rx={2} fill="#1d1d1f" />
           <text x={0} y={0} fontSize={6} textAnchor="middle" fill="#9ca3af">AMS1117</text>
           <text x={0} y={9} fontSize={6} textAnchor="middle" fill="#9ca3af">3.3</text>
         </g>
@@ -348,7 +348,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
             <text x={43} y={-14} textAnchor="end">OUT+</text>
             <text x={43} y={21} textAnchor="end">OUT−</text>
           </g>
-          <text x={0} y={-30} fontSize={7} textAnchor="middle" fill="#555">{Number(P.vout)} V out</text>
+          <text x={0} y={-30} fontSize={7} textAnchor="middle" className="pg-note" fill="#555">{Number(P.vout)} V out</text>
         </g>
       );
     default:

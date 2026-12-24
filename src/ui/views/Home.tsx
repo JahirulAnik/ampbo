@@ -43,11 +43,11 @@ export function Home({ onBoard }: { onBoard: (id: string) => void }) {
             <rect x="70" y="95" width="80" height="22" rx="3" fill="#1d1d1f" />
             <text x="105" y="140" fill="#ffffff88" fontSize="12" fontWeight="700" textAnchor="middle">UNO</text>
             <path d="M101 54 C 130 0, 230 10, 250 98" stroke="#f59e0b" strokeWidth="4" fill="none" strokeLinecap="round" />
-            <path d="M88 54 C 120 -20, 280 0, 270 98" stroke="#212121" strokeWidth="4" fill="none" strokeLinecap="round" />
+            <path className="demo-gnd" d="M88 54 C 120 -20, 280 0, 270 98" strokeWidth="4" fill="none" strokeLinecap="round" />
             <rect x="236" y="98" width="48" height="40" rx="4" fill="#1e5aa8" />
             <circle className="demo-glow" cx="260" cy="112" r="20" fill="#ff3b30" opacity="0.35" />
             <circle className="demo-led" cx="260" cy="112" r="9" fill="#ff3b30" />
-            <text x="260" y="160" fontSize="11" textAnchor="middle" fill="#5b5446">LED module</text>
+            <text x="260" y="160" fontSize="11" textAnchor="middle" style={{ fill: 'var(--canvas-ink-2)' }}>LED module</text>
           </svg>
         </div>
       </section>

@@ -17,6 +17,7 @@ import { openInWorkbench } from './account/guest';
 import { hasLegalNotice } from './site';
 import { getItem, setItem, useStorageProblem } from './storage';
 import { ErrorBoundary } from './ui/ErrorBoundary';
+import { ThemeButton } from './ui/ThemeButton';
 import { startFolder } from './account/folder';
 import type { PinStatus, Selection } from './ui/selection';
 
@@ -192,7 +193,7 @@ export function App() {
       <header className="topbar">
         <a className="brand" href="#/home" aria-label="Ampbo, start page">
           <span className="logo" aria-hidden>
-            <svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" /><rect x="9" y="9" width="6" height="6" rx="1" fill="#f6f1e7" />{[7, 12, 17].map((p) => (<g key={p} fill="currentColor"><rect x={p - 0.75} y="1" width="1.5" height="3" /><rect x={p - 0.75} y="20" width="1.5" height="3" /><rect x="1" y={p - 0.75} width="3" height="1.5" /><rect x="20" y={p - 0.75} width="3" height="1.5" /></g>))}</svg>
+            <svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" /><rect x="9" y="9" width="6" height="6" rx="1" style={{ fill: 'var(--logo-in)' }} />{[7, 12, 17].map((p) => (<g key={p} fill="currentColor"><rect x={p - 0.75} y="1" width="1.5" height="3" /><rect x={p - 0.75} y="20" width="1.5" height="3" /><rect x="1" y={p - 0.75} width="3" height="1.5" /><rect x="20" y={p - 0.75} width="3" height="1.5" /></g>))}</svg>
           </span>
           <span className="brand-name">Ampbo</span>
         </a>
@@ -205,6 +206,7 @@ export function App() {
         </nav>
         <SearchBox />
         <div className="top-actions">
+          <ThemeButton />
           <button className="ghost help" onClick={() => setGuideOpen(true)}>
             Help
           </button>

@@ -408,26 +408,30 @@ export function capSleeveTexture(): THREE.CanvasTexture {
   return t;
 }
 
-/** A light grey-blue cutting mat with a centimetre grid for the desk. */
-export function matTexture(): THREE.CanvasTexture {
-  const hit = cache.get('mat');
+/** Paper and lines of the mat on the desk: cream, or a dark green-grey in dark mode. */
+const MAT_COLORS = { light: { paper: '#f6f1e6', major: '#dcd2bd', minor: '#e9e2d3' }, dark: { paper: '#262e2b', major: '#2f3935', minor: '#29322e' } };
+
+/** The mat with a centimetre grid for the desk. */
+export function matTexture(theme: 'light' | 'dark' = 'light'): THREE.CanvasTexture {
+  const hit = cache.get(`mat:${theme}`);
   if (hit) return hit;
+  const c = MAT_COLORS[theme];
   const cv = document.createElement('canvas');
   cv.width = cv.height = 1024;
   const g = cv.getContext('2d')!;
-  // plain cream with a fine square grid (a stronger line every 4 squares), like squared paper
-  g.fillStyle = '#f6f1e6';
+  // plain, with a fine square grid (a stronger line every 4 squares), like squared paper
+  g.fillStyle = c.paper;
   g.fillRect(0, 0, 1024, 1024);
   for (let i = 0; i <= 1024; i += 32) {
     const major = i % 128 === 0;
-    g.fillStyle = major ? '#dcd2bd' : '#e9e2d3';
+    g.fillStyle = major ? c.major : c.minor;
     const w = major ? 4 : 3;
     g.fillRect(i - w / 2, 0, w, 1024);
     g.fillRect(0, i - w / 2, 1024, w);
   }
   const t = canvasTexture(cv);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  cache.set('mat', t);
+  cache.set(`mat:${theme}`, t);
   return t;
 }
 
