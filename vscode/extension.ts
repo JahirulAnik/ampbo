@@ -212,13 +212,15 @@ const open = new Set<Workbench>();
 let output: vscode.OutputChannel | undefined;
 const log = (line: string) => (output ??= vscode.window.createOutputChannel('Ampbo')).appendLine(line);
 
-function pageHtml(web: vscode.Webview, dir: vscode.Uri): string {
+export function pageHtml(web: vscode.Webview, dir: vscode.Uri): string {
   const at = (file: string) => web.asWebviewUri(vscode.Uri.joinPath(dir, file)).toString();
   const own = web.cspSource;
   // 'unsafe-eval': the simulator turns a sketch into JavaScript that can only reach the virtual board
   const rules = [`default-src 'none'`, `script-src ${own} 'unsafe-eval'`, `style-src ${own} 'unsafe-inline'`, `img-src ${own} data: blob:`, `font-src ${own}`, `connect-src ${own} data: blob:`, `worker-src blob:`].join('; ');
+  // the right colours from the first picture on; later the page follows VS Code itself (vscode/page/theme.ts)
+  const dark = [vscode.ColorThemeKind.Dark, vscode.ColorThemeKind.HighContrast].includes(vscode.window.activeColorTheme.kind);
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="${dark ? 'dark' : 'light'}">
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="${rules}" />

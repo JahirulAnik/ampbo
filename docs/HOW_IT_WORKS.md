@@ -36,6 +36,7 @@ assets/boards/*.svg ─┘            │
 
 - Every colour has a name in `src/styles.css`. The light values are at the top (`:root`), the dark ones at the end (`:root[data-theme='dark']`). Use a name for a new colour, not a fixed value.
 - `src/theme.ts` sets `data-theme` on `<html>`: your choice with the button at the top, or else the setting of the device. `index.html` does the same before the first picture, so a dark page never flashes white. `tests/theme.test.ts` checks both, and that text stays easy to read.
+- Inside VS Code there is no button: the Workbench has the colours of VS Code, and changes with them (`vscode/page/theme.ts`). `pageHtml` in `vscode/extension.ts` writes `data-theme` for the first picture.
 - The 3D desk cannot use a style sheet. It asks `useTheme()`.
 
 ## Circuit simulator

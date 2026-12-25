@@ -1,9 +1,9 @@
-// The VS Code extension: the guide for Claude and ChatGPT, the check they run, and the small changes written into the file.
+// The VS Code extension: the guide for Claude and ChatGPT, the check they run, the small changes written into the file, and its colours.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { boards } from '../src/data';
 import { EXAMPLES } from '../src/circuit/examples';
 import { LIBRARY } from '../src/circuit/library';
@@ -12,9 +12,15 @@ import { whatChanged } from '../src/host';
 import { keepCursor } from '../src/ui/bench/CodeEditor';
 import { checkText, report } from '../vscode/check';
 import { addGuide, guideFiles, guideIsOld, removeGuide, skillText } from '../vscode/guide';
+import { followVsCode } from '../vscode/page/theme';
 
-vi.mock('vscode', () => ({}));
-const { changedPart } = await import('../vscode/extension');
+const color = vi.hoisted(() => ({ kind: 1 }));
+vi.mock('vscode', () => ({
+  ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3, HighContrastLight: 4 },
+  Uri: { joinPath: (dir: string, file: string) => `${dir}/${file}` },
+  window: { activeColorTheme: color },
+}));
+const { changedPart, pageHtml } = await import('../vscode/extension');
 
 const uno = boards.find((b) => b.id === 'arduino-uno-r3')!;
 const traffic = EXAMPLES.find((e) => e.id === 'traffic')!.build(uno);
@@ -141,6 +147,50 @@ describe('changes in the file', () => {
     const next = { ...traffic, code: 'x', parts: [...traffic.parts.slice(1), { id: 'BUZ1', type: 'buzzer', x: 0, y: 0, rot: 0 as const, props: {} }], wires: [...traffic.wires.filter((w) => !JSON.stringify(w).includes('LED1')), { id: 'n1', a: { part: 'BUZ1', term: 'n' }, b: { pin: 'GND1' }, color: '#212121' }] };
     expect(whatChanged(traffic, next)).toBe('added BUZ1, removed LED1, 1 new wire, 2 wires removed, new code');
     expect(whatChanged(traffic, { ...traffic, updated: 5 })).toBe('');
+  });
+});
+
+describe('the colours of VS Code', () => {
+  /** What the extension gets from VS Code, what VS Code writes on the page, and how the Workbench should look. */
+  const THEMES = [
+    [1, 'vscode-light', 'light'],
+    [2, 'vscode-dark', 'dark'],
+    [3, 'vscode-high-contrast', 'dark'],
+    [4, 'vscode-high-contrast-light', 'light'],
+  ] as const;
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('are there from the first picture on', () => {
+    const web = { cspSource: 'own', asWebviewUri: (u: unknown) => u } as never;
+    for (const [kind, name, look] of THEMES) {
+      color.kind = kind;
+      expect(pageHtml(web, 'page' as never), name).toContain(`<html lang="en" data-theme="${look}">`);
+    }
+  });
+
+  it('change when the user picks another theme', () => {
+    const html = { dataset: {} as { theme?: string } };
+    const body = { dataset: {} as { vscodeThemeKind?: string } };
+    let tell = () => undefined as void;
+    let watched: unknown;
+    vi.stubGlobal('document', { documentElement: html, body });
+    vi.stubGlobal('MutationObserver', class {
+      constructor(fn: () => void) {
+        tell = fn;
+      }
+      observe(...on: unknown[]) {
+        watched = on;
+      }
+    });
+    body.dataset.vscodeThemeKind = 'vscode-dark';
+    followVsCode();
+    expect(html.dataset.theme).toBe('dark');
+    expect(watched).toEqual([body, { attributes: true, attributeFilter: ['data-vscode-theme-kind'] }]);
+    for (const [, name, look] of [...THEMES, ...THEMES].reverse()) {
+      body.dataset.vscodeThemeKind = name;
+      tell();
+      expect(html.dataset.theme, name).toBe(look);
+    }
   });
 });
 

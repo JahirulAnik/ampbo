@@ -9,6 +9,7 @@ import { Studio } from '../../src/ui/views/Studio';
 import '../../src/styles.css';
 import './page.css';
 import type { FromPage, ToPage } from '../messages';
+import { followVsCode } from './theme';
 
 declare function acquireVsCodeApi(): { postMessage(m: FromPage): void };
 const vscode = acquireVsCodeApi();
@@ -134,6 +135,7 @@ function Page() {
   );
 }
 
+followVsCode();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

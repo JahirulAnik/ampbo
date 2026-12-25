@@ -26,6 +26,7 @@ The first time, Ampbo asks if it may add a small guide for them. It is a folder 
 ## Good to know
 
 - Your project is one file on your computer. It saves itself a moment after each change (you can switch that off in the settings, under *Ampbo*).
+- The Workbench has the colours of VS Code: dark in a dark theme, light in a light one.
 - Mistakes in the circuit or the code are in the **Problems** list, with their line. Claude sees them too.
 - The **</>** button above the Workbench shows the file as text, and the circuit button brings the Workbench back.
 - The same file opens on the Ampbo website, and the other way round. Older files that end in `.diodebench` open too.

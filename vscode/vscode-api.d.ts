@@ -82,6 +82,12 @@ declare module 'vscode' {
   export interface CustomTextEditorProvider {
     resolveCustomTextEditor(document: TextDocument, panel: WebviewPanel, token: CancellationToken): Thenable<void> | void;
   }
+  export enum ColorThemeKind {
+    Light = 1,
+    Dark = 2,
+    HighContrast = 3,
+    HighContrastLight = 4,
+  }
   export enum ViewColumn {
     Active = -1,
     Beside = -2,
@@ -111,6 +117,7 @@ declare module 'vscode' {
   export namespace window {
     const tabGroups: { readonly all: readonly { readonly tabs: readonly Tab[] }[]; readonly activeTabGroup: { readonly tabs: readonly Tab[] }; close(tabs: readonly Tab[]): Thenable<boolean> };
     const activeTextEditor: { readonly document: TextDocument } | undefined;
+    const activeColorTheme: { readonly kind: ColorThemeKind };
     function registerCustomEditorProvider(
       viewType: string,
       provider: CustomTextEditorProvider,

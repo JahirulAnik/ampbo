@@ -1,6 +1,7 @@
 /* The Workbench fills the editor of VS Code. */
-/* the Workbench is light, also when VS Code is dark */
+/* scroll bars and form fields go with the page (VS Code gives them its own colours) */
 html { color-scheme: light; scrollbar-color: #cfc6b4 transparent; }
+html[data-theme='dark'] { color-scheme: dark; scrollbar-color: #56615b transparent; }
 html, body { height: 100%; padding: 0; margin: 0; }
 body { font-size: 16px; color: var(--ink); background: var(--bg); font-family: var(--sans); overflow: hidden; }
 #root { height: 100%; }
