@@ -3,6 +3,7 @@ import type { Board } from '../../engine';
 import { compDef, defaultProps } from '../../circuit/library';
 import { refKey, sameRef, type StudioPart, type StudioProject, type StudioWire, type TermRef } from '../../circuit/project';
 import type { SolveResult } from '../../circuit/solver';
+import { glow } from '../light';
 import { PartGraphic } from './PartGraphics';
 import { keypadKeyAt } from './PartGraphics2';
 import type { OledOp } from '../../sim/runtime';
@@ -406,8 +407,9 @@ export function Canvas(props: Props) {
             </text>
             {builtin !== null && builtin !== undefined && (
               <g transform={`translate(${body.x + body.width / 2 - 28} ${body.y + body.height / 2 + 14})`} pointerEvents="none">
-                {builtin > 0.02 && <circle r={10 + 8 * builtin} fill="#ffb300" opacity={0.35 + 0.4 * builtin} filter="url(#glow)" />}
-                <rect x={-6} y={-4} width={12} height={8} rx={1.5} fill={builtin > 0.02 ? '#ffd54f' : '#7a6a3a'} stroke="#00000055" />
+                {builtin > 0.02 && <circle r={10 + 8 * builtin} fill="#ffb300" opacity={(0.35 + 0.4 * builtin) * glow(builtin)} filter="url(#glow)" />}
+                <rect x={-6} y={-4} width={12} height={8} rx={1.5} fill="#7a6a3a" />
+                <rect x={-6} y={-4} width={12} height={8} rx={1.5} fill="#ffd54f" fillOpacity={glow(builtin)} stroke="#00000055" />
                 <text x={9} y={3} fontSize={6} fill={light ? '#1f2937cc' : '#ffffffcc'} fontWeight={700}>L (built-in LED)</text>
               </g>
             )}

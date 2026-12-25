@@ -5,6 +5,7 @@ import { LED_HEX, compDef } from '../../circuit/library';
 import type { StudioPart } from '../../circuit/project';
 import type { PartResult } from '../../circuit/solver';
 import type { OledOp } from '../../sim/runtime';
+import { glow, lightOf, pixelLight } from '../light';
 import { AdvancedGraphic } from './PartGraphics2';
 
 const BAND = ['#111', '#7b3f00', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#9e9e9e', '#fafafa'];
@@ -121,7 +122,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           {leg(-6, 10, -6, 35)}
           {leg(6, 10, 6, 30)}
           {leg(6, 30, 6, 35)}
-          {b > 0.02 && <circle cx={0} cy={-6} r={18 + 14 * b} fill={col} opacity={0.22 + 0.4 * b} filter="url(#glow)" />}
+          {b > 0.02 && <circle cx={0} cy={-6} r={18 + 14 * b} fill={col} opacity={(0.22 + 0.4 * b) * glow(b)} filter="url(#glow)" />}
           <path className={live.burnt ? 'pg-black' : undefined} d="M-12 10 V-6 a12 12 0 0 1 24 0 V10 Z" fill={live.burnt ? '#3a3a3a' : col} opacity={live.burnt ? 1 : 0.55 + 0.45 * b} stroke={live.burnt ? '#111' : '#00000040'} />
           <rect x={-14} y={8} width={28} height={4} rx={1} fill={live.burnt ? '#2a2a2a' : col} opacity={0.8} />
           {!live.burnt && <ellipse cx={-5} cy={-10} rx={3} ry={6} fill="#fff" opacity={0.45} />}
@@ -130,14 +131,14 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
       );
     }
     case 'rgbled': {
-      const [cr, cg, cb] = r.rgb ?? [0, 0, 0];
-      const lit = Math.max(cr, cg, cb);
-      const mix = `rgb(${Math.round(255 * Math.min(1, cr * 1.2))}, ${Math.round(255 * Math.min(1, cg * 1.2))}, ${Math.round(255 * Math.min(1, cb * 1.2))})`;
+      const { hue, level } = lightOf(...(r.rgb ?? [0, 0, 0]));
+      const dome = 'M-16 10 V-6 a16 16 0 0 1 32 0 V10 Z';
       return (
         <g>
           {[-18, -6, 6, 18].map((x) => leg(x, 10, x, 35))}
-          {lit > 0.02 && <circle cx={0} cy={-6} r={20 + 12 * lit} fill={mix} opacity={0.3 + 0.4 * lit} filter="url(#glow)" />}
-          <path d="M-16 10 V-6 a16 16 0 0 1 32 0 V10 Z" fill={lit > 0.02 ? mix : '#f1f1f1'} stroke="#00000033" />
+          {level > 0.02 && <circle cx={0} cy={-6} r={20 + 12 * level} fill={hue} opacity={(0.3 + 0.4 * level) * glow(level)} filter="url(#glow)" />}
+          <path d={dome} fill="#f1f1f1" />
+          <path d={dome} fill={hue} fillOpacity={glow(level)} stroke="#00000033" />
           <text x={0} y={2} fontSize={7} textAnchor="middle" fill="#555">RGB</text>
         </g>
       );
@@ -325,21 +326,20 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
       return (
         <g>
           <ModuleBoard type={part.type} w={44} h={34} />
-          {b > 0.02 && <circle cx={0} cy={-6} r={14 + 12 * b} fill={col} opacity={0.25 + 0.4 * b} filter="url(#glow)" />}
+          {b > 0.02 && <circle cx={0} cy={-6} r={14 + 12 * b} fill={col} opacity={(0.25 + 0.4 * b) * glow(b)} filter="url(#glow)" />}
           <circle cx={0} cy={-6} r={8} fill={col} opacity={0.5 + 0.5 * b} stroke="#00000033" />
           <ellipse cx={-3} cy={-9} rx={2} ry={3} fill="#fff" opacity={0.5} />
         </g>
       );
     }
     case 'rgbmod': {
-      const [cr, cg, cb] = r.rgb ?? [0, 0, 0];
-      const lit = Math.max(cr, cg, cb);
-      const mix = `rgb(${Math.round(255 * Math.min(1, cr * 1.2))}, ${Math.round(255 * Math.min(1, cg * 1.2))}, ${Math.round(255 * Math.min(1, cb * 1.2))})`;
+      const { hue, level } = lightOf(...(r.rgb ?? [0, 0, 0]));
       return (
         <g>
           <ModuleBoard type={part.type} w={54} h={34} />
-          {lit > 0.02 && <circle cx={0} cy={-6} r={14 + 12 * lit} fill={mix} opacity={0.3 + 0.4 * lit} filter="url(#glow)" />}
-          <circle cx={0} cy={-6} r={9} fill={lit > 0.02 ? mix : '#f1f1f1'} stroke="#00000033" />
+          {level > 0.02 && <circle cx={0} cy={-6} r={14 + 12 * level} fill={hue} opacity={(0.3 + 0.4 * level) * glow(level)} filter="url(#glow)" />}
+          <circle cx={0} cy={-6} r={9} fill="#f1f1f1" />
+          <circle cx={0} cy={-6} r={9} fill={hue} fillOpacity={glow(level)} stroke="#00000033" />
         </g>
       );
     }
@@ -416,33 +416,43 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
       );
     case 'neopixel': {
       const n = Number(P.count);
-      const cols = live.pixels ?? [];
+      const lights = Array.from({ length: n }, (_, i) => {
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        return { x: Math.cos(a) * 26, y: Math.sin(a) * 26, ...pixelLight(live.pixels?.[i] ?? 0) };
+      });
       return (
         <g>
           {[-12, 0, 12].map((x) => leg(x, 30, x, 46))}
           <circle className="pg-black" r={32} fill="#1d1d1f" />
           <circle r={20} fill="#f4f0e6" />
-          {Array.from({ length: n }, (_, i) => {
-            const a = (i / n) * Math.PI * 2 - Math.PI / 2;
-            const c = cols[i] ?? 0;
-            const hex = `#${c.toString(16).padStart(6, '0')}`;
-            const lit = c > 0x050505;
-            return (
-              <g key={i} transform={`translate(${Math.cos(a) * 26} ${Math.sin(a) * 26})`}>
-                {lit && <circle r={8} fill={hex} opacity={0.6} filter="url(#glow)" />}
-                <rect x={-3.5} y={-3.5} width={7} height={7} rx={1} fill={lit ? hex : '#f5f5f5'} stroke="#999" strokeWidth={0.5} />
-              </g>
-            );
-          })}
+          {/* one blur for all of them is faster than one for each */}
+          {lights.some((l) => l.level > 0.02) && (
+            <g filter="url(#glow)">
+              {lights.map((l, i) => (
+                <circle key={i} cx={l.x} cy={l.y} r={8} fill={l.hue} opacity={0.6 * l.level} />
+              ))}
+            </g>
+          )}
+          {lights.map((l, i) => (
+            <g key={i} transform={`translate(${l.x} ${l.y})`}>
+              <rect x={-3.5} y={-3.5} width={7} height={7} rx={1} fill="#f5f5f5" />
+              <rect x={-3.5} y={-3.5} width={7} height={7} rx={1} fill={l.hue} fillOpacity={glow(l.level)} stroke="#999" strokeWidth={0.5} />
+            </g>
+          ))}
         </g>
       );
     }
     case 'seg7': {
-      const s = r.segs ?? [];
-      const on = (i: number) => (s[i] ?? 0) > 0.05;
-      const col = (i: number) => (on(i) ? '#ff3b30' : '#3a1414');
-      const H = (i: number, y: number) => <rect key={i} x={-11} y={y - 2.2} width={22} height={4.4} rx={2} fill={col(i)} />;
-      const V = (i: number, x: number, y: number) => <rect key={i} x={x - 2.2} y={y} width={4.4} height={19} rx={2} fill={col(i)} />;
+      /** The light of segment i, to put over the dark segment. */
+      const light = (i: number) => ({ fill: '#ff3b30', fillOpacity: glow(r.segs?.[i] ?? 0) });
+      const bar = (i: number, x: number, y: number, width: number, height: number) => (
+        <g key={i}>
+          <rect x={x} y={y} width={width} height={height} rx={2} fill="#3a1414" />
+          <rect x={x} y={y} width={width} height={height} rx={2} {...light(i)} />
+        </g>
+      );
+      const H = (i: number, y: number) => bar(i, -11, y - 2.2, 22, 4.4);
+      const V = (i: number, x: number, y: number) => bar(i, x - 2.2, y, 4.4, 19);
       return (
         <g>
           {compDef('seg7').terminals.map((t) => leg(t.x, 30, t.x, 46))}
@@ -456,7 +466,8 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
             {V(5, -12, -22)}
             {H(6, 0)}
           </g>
-          <circle cx={18} cy={24} r={2.6} fill={col(7)} />
+          <circle cx={18} cy={24} r={2.6} fill="#3a1414" />
+          <circle cx={18} cy={24} r={2.6} {...light(7)} />
         </g>
       );
     }

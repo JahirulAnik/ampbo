@@ -2,7 +2,7 @@
   "name": "ampbo",
   "displayName": "Ampbo",
   "description": "Build Arduino-style circuits beside Claude or ChatGPT: see the board, the parts and the wires, run the code, and watch the circuit change while you chat.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "jahirulanik",
   "author": { "name": "Md Jahirul Islam Anik" },
   "license": "SEE LICENSE IN LICENSE.txt",

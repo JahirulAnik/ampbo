@@ -4,7 +4,7 @@ import { Simulation, SimError } from '../sim';
 import { memoryStore, type EepromStore } from '../sim/eeprom';
 import type { PinIO } from '../sim/runtime';
 import { localNow, MatrixObj, TmObj, type I2CRegs, type Motion } from '../sim/devices';
-import { compDef } from './library';
+import { compDef, looks } from './library';
 import { withBreadboards } from './breadboard';
 import type { StudioProject, TermRef } from './project';
 import { solveSettled, type BoardDrive, type PinDrive, type SolveResult } from './solver';
@@ -150,7 +150,7 @@ export class StudioEngine {
     if (rt) {
       for (const [id, s] of rt.pins) {
         if (id.startsWith('@')) continue;
-        // tone() is a square wave: on average the pin is HIGH half the time.
+        // tone() is a square wave: the pin is HIGH half the time.
         pins.set(id, { mode: s.mode, level: s.mode === 'OUTPUT' ? (s.tone ? 0.5 : s.pwm !== null ? s.pwm / 255 : s.value) : 0 });
       }
     }
@@ -524,7 +524,7 @@ export class StudioEngine {
     return rt.oleds.find((o) => o.started && o.address === Number(part.props.address))?.shown ?? [];
   }
 
-  /** Brightness 0..1 of the board's own LED (LED_BUILTIN), or null when the board has none. */
+  /** How bright the board's own LED (LED_BUILTIN) looks, 0..1, or null when the board has none. */
   builtinLevel(): number | null {
     const rt = this.sim?.rt;
     const b = rt?.profile.builtin;
@@ -533,7 +533,7 @@ export class StudioEngine {
     const s = rt.pins.get(id);
     if (!s || s.mode !== 'OUTPUT') return 0;
     const lvl = s.pwm !== null ? s.pwm / 255 : s.value;
-    return b.activeLow ? 1 - lvl : lvl;
+    return looks(b.activeLow ? 1 - lvl : lvl);
   }
 
   /** Servo angle for a servo part (from the sketch's Servo object on the same net), or undefined. */

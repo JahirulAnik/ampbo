@@ -46,10 +46,13 @@ export function checkCircuit(project: StudioProject, board: Board, res: SolveRes
     const r = res.parts[part.id] ?? {};
     switch (part.type) {
       case 'led':
-      case 'rgbled':
+      case 'rgbled': {
+        // analogWrite() makes pulses: the average can be small while each pulse is too strong
+        const i = r.peak ?? 0;
         if (burnt.has(part.id)) add({ severity: 'error', message: `${part.id} burnt out: too much current flowed through it. Add a resistor (220 Ω is a good start), then press "Repair burnt parts".`, part: part.id });
-        else if ((r.i ?? 0) > 0.022) add({ severity: 'warning', message: `${part.id} gets ${mA(r.i!)}: it will not last long. Use a bigger resistor (aim for 10–20 mA).`, part: part.id });
+        else if (i > 0.022) add({ severity: 'warning', message: `${part.id} gets ${i > 1.1 * (r.i ?? 0) ? 'pulses of ' : ''}${mA(i)}: it will not last long. Use a bigger resistor (aim for 10–20 mA).`, part: part.id });
         break;
+      }
       case 'resistor':
         if (Math.abs(r.power ?? 0) > 0.25) add({ severity: 'error', message: `${part.id} (${ohms(Number(part.props.ohms))}) turns ${(r.power! * 1000).toFixed(0)} mW into heat, more than a normal ¼ W resistor can take. It will burn.`, part: part.id });
         break;

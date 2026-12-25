@@ -305,6 +305,90 @@ describe('switching boards', () => {
   });
 });
 
+describe('dimming with analogWrite()', () => {
+  const led = (color = 'red', ohms = 220) => ({ parts: [part('R1', 'resistor', { ohms }), part('LED1', 'led', { color })], wires: [w(P('D9'), T('R1', 'a')), w(T('R1', 'b'), T('LED1', 'a')), w(T('LED1', 'k'), P('GND1'))] });
+  /** The circuit while analogWrite() has these values on these pins. */
+  const at = (c: { parts: StudioPart[]; wires: StudioWire[] }, values: Record<string, number>) => run(c.parts, c.wires, Object.fromEntries(Object.entries(values).map(([pin, v]) => [pin, { mode: 'OUTPUT', level: v / 255 }])));
+
+  it('an LED shines a little at small values, and gets brighter all the way', () => {
+    for (const color of ['red', 'yellow', 'green', 'blue', 'white']) {
+      const seen = [0, 1, 10, 25, 60, 128, 200, 255].map((v) => at(led(color), { D9: v }).parts.LED1.brightness!);
+      expect(seen[0], color).toBeLessThan(0.001);
+      expect(seen[2], color).toBeGreaterThan(0.1);
+      seen.slice(1).forEach((b, i) => expect(b, `${color} ${i}`).toBeGreaterThan(seen[i] + 0.02));
+    }
+  });
+
+  it('gets the full current for its share of the time', () => {
+    const on = at(led(), { D9: 255 });
+    const dim = at(led(), { D9: 51 });
+    expect(dim.parts.LED1.i!).toBeCloseTo(on.parts.LED1.i! / 5, 6);
+    expect(dim.parts.LED1.peak!).toBeCloseTo(on.parts.LED1.i!, 6);
+    expect(dim.parts.R1.power!).toBeCloseTo(on.parts.R1.power! / 5, 6);
+    // the current is the same everywhere in the loop
+    expect(dim.pins.D9.i).toBeCloseTo(dim.parts.LED1.i!, 6);
+    for (const i of Object.values(dim.wires)) expect(Math.abs(i)).toBeCloseTo(dim.parts.LED1.i!, 6);
+  });
+
+  it('an LED from 5V to the pin works the other way round: LOW is on', () => {
+    const c = { parts: led().parts, wires: [w(P('5V'), T('R1', 'a')), w(T('R1', 'b'), T('LED1', 'a')), w(T('LED1', 'k'), P('D9'))] };
+    expect(at(c, { D9: 204 }).parts.LED1.i!).toBeCloseTo(at(c, { D9: 0 }).parts.LED1.i! / 5, 5);
+  });
+
+  it('mixes colours: a little green makes red orange', () => {
+    const c = { parts: [part('RGB1', 'rgbmod')], wires: [w(P('D9'), T('RGB1', 'r')), w(P('D10'), T('RGB1', 'g')), w(P('D11'), T('RGB1', 'b')), w(T('RGB1', 'gnd'), P('GND1'))] };
+    const [r, g, b] = at(c, { D9: 255, D10: 60, D11: 0 }).parts.RGB1.rgb!;
+    expect(r).toBeCloseTo(1, 2);
+    expect(g).toBeGreaterThan(0.4);
+    expect(g).toBeLessThan(0.6);
+    expect(b).toBeLessThan(0.01);
+  });
+
+  it('LEDs on their own pins do not change each other', () => {
+    const pins = ['D3', 'D5', 'D6', 'D9', 'D10', 'D11'];
+    const c = { parts: pins.map((p) => part(`L${p}`, 'ledmod')), wires: pins.flatMap((p) => [w(P(p), T(`L${p}`, 'sig')), w(T(`L${p}`, 'gnd'), P('GND1'))]) };
+    const all = at(c, Object.fromEntries(pins.map((p, i) => [p, 20 + 40 * i])));
+    pins.forEach((p, i) => expect(all.parts[`L${p}`].i!, p).toBeCloseTo(at(c, { [p]: 20 + 40 * i }).parts[`L${p}`].i!, 7));
+  });
+
+  it('a transistor switches a motor fully on and off: the speed follows the value', () => {
+    const parts = [part('R1', 'resistor', { ohms: 1000 }), part('Q1', 'npn'), part('M1', 'motor', { volts: 6 }), part('B1', 'battery', { volts: 6 }), part('D1', 'diode')];
+    const wires = [
+      w(P('D3'), T('R1', 'a')), w(T('R1', 'b'), T('Q1', 'b')), w(T('Q1', 'e'), P('GND1')), w(T('B1', 'n'), P('GND2')),
+      w(T('B1', 'p'), T('M1', 'a')), w(T('M1', 'b'), T('Q1', 'c')), w(T('D1', 'k'), T('B1', 'p')), w(T('D1', 'a'), T('Q1', 'c')),
+    ];
+    const c = { parts, wires };
+    const slow = at(c, { D3: 102 });
+    expect(slow.parts.M1.speed!).toBeCloseTo(at(c, { D3: 255 }).parts.M1.speed! * 0.4, 3);
+    expect(slow.parts.Q1.region).toBe('saturated');
+    expect(slow.parts.Q1.power!).toBeLessThan(0.05);
+    expect(checkCircuit({ ...newProject(UNO), parts, wires }, loadBoard(UNO), slow, new Set(), true).filter((f) => f.severity !== 'info')).toEqual([]);
+  });
+
+  it('a big capacitor makes one steady voltage of the pulses', () => {
+    const c = (uf?: number) => ({
+      parts: [part('R1', 'resistor', { ohms: 1000 }), part('R2', 'resistor', { ohms: 220 }), part('LED1', 'led'), ...(uf ? [part('C1', 'capacitor', { uf })] : [])],
+      wires: [w(P('D9'), T('R1', 'a')), w(T('R1', 'b'), T('R2', 'a')), w(T('R2', 'b'), T('LED1', 'a')), w(T('LED1', 'k'), P('GND1')), w(T('R1', 'b'), P('A0')), ...(uf ? [w(T('R1', 'b'), T('C1', 'p')), w(T('C1', 'n'), P('GND1'))] : [])],
+    });
+    // 1.5 V is not enough for a red LED
+    expect(at(c(100), { D9: 76 }).parts.LED1.brightness!).toBeLessThan(0.03);
+    expect(at(c(100), { D9: 76 }).pins.A0.v).toBeCloseTo((5 * 76) / 255, 1);
+    expect(at(c(), { D9: 76 }).parts.LED1.brightness!).toBeGreaterThan(0.2);
+  });
+
+  it('an LED without a resistor is in danger at every value, and burns out at half', () => {
+    const c = { parts: [part('LED1', 'led')], wires: [w(P('D9'), T('LED1', 'a')), w(T('LED1', 'k'), P('GND1'))] };
+    const found = (v: number) => {
+      const eng = new StudioEngine({ ...newProject(UNO), ...c }, loadBoard(UNO));
+      eng.start(`void setup() { analogWrite(9, ${v}); } void loop() {}`);
+      eng.step(20);
+      return checkCircuit(eng.project, eng.board, eng.result, eng.burnt, true).filter((f) => f.part === 'LED1').map((f) => f.message).join();
+    };
+    expect(found(10)).toMatch(/gets pulses of \d\d mA/);
+    expect(found(128)).toMatch(/burnt out/);
+  });
+});
+
 describe('easy modules', () => {
   const proj = (parts: StudioPart[], wires: StudioWire[]): StudioProject => ({ ...newProject(UNO), parts, wires });
   it('LED module lights from a pin with no extra resistor, safely', () => {

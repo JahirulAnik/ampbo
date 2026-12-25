@@ -17,7 +17,8 @@ import { cableLine, routeWires } from '../../circuit/wireRoute';
 import { BB_H, BB_HOLES, BB_HOLE_BY_ID, BB_RAILS, BB_W } from '../../circuit/breadboardLayout';
 import { plugs } from '../../circuit/breadboard';
 import { AdvancedBody } from './advancedBodies';
-import { glowColor, lightOf } from './light';
+import { glow, lightOf, pixelLight } from '../light';
+import { glowColor } from './light';
 import { LedLight } from './parts';
 
 export interface BenchState {
@@ -691,8 +692,7 @@ function Body({ part, r, w, d, down, burnt, floor, angle, oled, lcd, pixels }: {
           </mesh>
           {Array.from({ length: Number(P.count) }, (_, i) => {
             const a = (i / Number(P.count)) * Math.PI * 2 - Math.PI / 2;
-            const c = pixels?.[i] ?? 0;
-            const { hue, level } = lightOf((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255);
+            const { hue, level } = pixelLight(pixels?.[i] ?? 0);
             const [px, pz] = [Math.cos(a) * w * 0.37, Math.sin(a) * w * 0.37];
             return (
               <group key={i}>
@@ -720,11 +720,11 @@ function Body({ part, r, w, d, down, burnt, floor, angle, oled, lcd, pixels }: {
             <boxGeometry args={[w * 0.9, 4, d * 0.75]} />
           </mesh>
           {pos.map(([x, z, hz], i) => {
-            const on = (segs[i] ?? 0) > 0.05;
+            const on = glow(segs[i] ?? 0);
             return (
               <mesh key={i} position={[x * w, 4.05, z * d * 0.8]}>
                 <boxGeometry args={hz ? [w * 0.32, 0.1, 0.8] : [0.8, 0.1, d * 0.26]} />
-                <meshStandardMaterial color={on ? '#ff3b30' : '#3a1414'} emissive={on ? '#ff3b30' : '#000'} emissiveIntensity={on ? 2 : 0} />
+                <meshStandardMaterial color={new THREE.Color('#3a1414').lerp(new THREE.Color('#ff3b30'), on)} emissive="#ff3b30" emissiveIntensity={2 * on} />
               </mesh>
             );
           })}
@@ -851,7 +851,7 @@ function LedShape({ radius, rim, on, children }: { radius: number; rim: boolean;
  * It is always there: making a new kind of material takes a moment, and the desk would stop when the first LED turns on.
  */
 const Shine = ({ color, level }: { color: string; level: number }) => (
-  <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.15 + 0.5 * level} toneMapped={false} transparent opacity={level > 0.02 ? Math.min(1, 0.35 + level) : 0} depthWrite={false} roughness={0.25} />
+  <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.15 + 0.5 * level} toneMapped={false} transparent opacity={glow(level)} depthWrite={false} roughness={0.25} />
 );
 
 /** An LED. When it is on, its light also falls on the surface `floor`, `pool` mm wide. */

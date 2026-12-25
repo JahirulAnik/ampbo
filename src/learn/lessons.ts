@@ -130,7 +130,7 @@ export const lessons: Lesson[] = [
     minutes: 4,
     summary: 'Fake an in-between voltage by switching very fast.',
     blocks: [
-      { kind: 'p', text: 'A digital pin can only be on or off. PWM (pulse-width modulation) switches it on and off hundreds of times a second. If the pin is on 25% of the time, an LED looks about a quarter as bright. Servos read the length of each pulse as a position.' },
+      { kind: 'p', text: 'A digital pin can only be on or off. PWM (pulse-width modulation) switches it on and off hundreds of times a second. If the pin is on 25% of the time, an LED gives a quarter of its light, which looks about half as bright to your eyes. Servos read the length of each pulse as a position.' },
       { kind: 'pins', title: 'PWM pins on this board', group: 'pwm' },
       { kind: 'code', title: 'Fade an LED', code: (b) => { const p = friendlyPin(b); if (b.language === 'python') return `from gpiozero import PWMLED\nfrom time import sleep\n\nled = PWMLED(${p.code})\n\nwhile True:\n    for level in range(101):\n        led.value = level / 100  # 0 = off, 1 = fully on\n        sleep(0.01)`; return `void setup() {\n  pinMode(${p.code}, OUTPUT);\n}\n\nvoid loop() {\n  for (int level = 0; level <= 255; level++) {\n    analogWrite(${p.code}, level); // 0 = off, 255 = fully on\n    delay(5);\n  }\n}`; } },
       { kind: 'tip', text: (b) => { const v = fiveVolt(b); return `A servo has three wires: brown/black to GND, red to ${v ? `${v.id} (5 V)` : 'a 5 V supply'}, and orange/yellow (signal) to a PWM pin. Only the signal wire goes to the pin.`; } },

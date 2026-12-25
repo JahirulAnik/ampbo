@@ -2,8 +2,9 @@
 // Modified nodal analysis with Newton-Raphson iterations, like SPICE, with Norton models for sources,
 // exponential models for diodes and LEDs, Ebers-Moll for BJTs and a square-law model for the MOSFET.
 // Wires are tiny resistors, so the current in every wire is known (for the flow animation).
+// Pins that switch very fast (PWM, tone) are worked out pulse by pulse, and the result is the average.
 import type { Board } from '../engine';
-import { LED_VF, compDef } from './library';
+import { LED_VF, compDef, looks } from './library';
 import { refKey, type StudioProject, type TermRef } from './project';
 import { withBreadboards } from './breadboard';
 
@@ -15,7 +16,7 @@ const CLOSED = 0.05;
 
 export interface PinDrive {
   mode: 'INPUT' | 'OUTPUT' | 'INPUT_PULLUP' | 'INPUT_PULLDOWN';
-  /** Output level 0..1 (PWM is averaged). */
+  /** Output level: 0 (LOW), 1 (HIGH), or between them the share of the time a fast pulse (PWM, tone) is HIGH. */
   level: number;
 }
 
@@ -43,11 +44,15 @@ export interface SolveInput {
   latches?: Map<string, number>;
 }
 
+/** Currents and voltages are the average while a pin switches very fast, as a multimeter shows them. */
 export interface PartResult {
   /** Main current in amps (LED, motor, coil, collector...). */
   i?: number;
+  /** LED: the highest current, during a pulse. */
+  peak?: number;
   /** Voltage across the part (main pair of terminals). */
   v?: number;
+  /** How bright an LED looks, 0..1. */
   brightness?: number;
   rgb?: [number, number, number];
   speed?: number;
@@ -115,6 +120,11 @@ function pnjlim(vnew: number, vold: number, vt: number, vcrit: number): number {
 
 const ex = (x: number) => Math.exp(Math.min(x, 80));
 
+/** Current of a module LED at full brightness: what it gets from a 5 V pin (25 Ω) through its own 680 Ω resistor. */
+const moduleFull = (vf: number) => (5 - vf) / (25 + 680 + 6);
+/** Forward voltages of the three LEDs in an RGB LED. */
+const RGB_VF = { r: 1.9, g: 2.1, b: 3.0 };
+
 export function solve(input: SolveInput): SolveResult {
   const { board, drive, pressed, burnt } = input;
   // legs on a breadboard and the strips inside it become hidden wires
@@ -142,7 +152,11 @@ export function solve(input: SolveInput): SolveResult {
   const t = (part: string, term: string) => T({ part, term });
   const elems: Elem[] = [];
   const R = (a: number, b: number, ohms: number, tag?: string) => elems.push({ k: 'R', a, b, g: 1 / Math.max(ohms, 1e-4), tag });
-  const S = (p: number, n: number, v: number, ohms: number, tag: string) => elems.push({ k: 'S', p, n, v, g: 1 / ohms, tag });
+  const S = (p: number, n: number, v: number, ohms: number, tag: string) => {
+    const e = { k: 'S' as const, p, n, v, g: 1 / ohms, tag };
+    elems.push(e);
+    return e;
+  };
   const D = (a: number, c: number, vf: number, n: number, tag: string) => {
     const dp = diodeParams(vf, n);
     elems.push({ k: 'D', a, c, ...dp, vd: 0, tag });
@@ -153,6 +167,9 @@ export function solve(input: SolveInput): SolveResult {
 
   // Board pins
   const logic = board.logicVoltage;
+  /** Pins that switch very fast, and the share of the time each one is HIGH. */
+  const pulsed: { pin: Elem & { k: 'S' }; share: number }[] = [];
+  const capacitors: { c: Elem & { k: 'S' }; uf: number }[] = [];
   if (drive.powered) {
     for (const p of board.pins) {
       if (p.functions.includes('gnd')) continue;
@@ -163,8 +180,10 @@ export function solve(input: SolveInput): SolveResult {
       else {
         const d = drive.pins.get(p.id);
         if (!d) continue;
-        if (d.mode === 'OUTPUT') S(n, 0, d.level * logic, 25, `pin:${p.id}`);
-        else if (d.mode === 'INPUT_PULLUP' && !p.noPullup) S(n, 0, logic, 35000, `pin:${p.id}`);
+        if (d.mode === 'OUTPUT') {
+          const pin = S(n, 0, d.level * logic, 25, `pin:${p.id}`);
+          if (d.level > 0 && d.level < 1) pulsed.push({ pin, share: d.level });
+        } else if (d.mode === 'INPUT_PULLUP' && !p.noPullup) S(n, 0, logic, 35000, `pin:${p.id}`);
         else if (d.mode === 'INPUT_PULLDOWN') R(n, 0, 35000, `pin:${p.id}`);
       }
     }
@@ -193,7 +212,7 @@ export function solve(input: SolveInput): SolveResult {
         D(t(id, 'a'), t(id, 'k'), 0.72, 1.8, id);
         break;
       case 'capacitor':
-        R(t(id, 'p'), t(id, 'n'), OPEN, id);
+        capacitors.push({ c: S(t(id, 'p'), t(id, 'n'), 0, OPEN, id), uf: Number(P.uf) });
         break;
       case 'led':
         if (burnt.has(id)) R(t(id, 'a'), t(id, 'k'), OPEN, id);
@@ -206,7 +225,7 @@ export function solve(input: SolveInput): SolveResult {
         break;
       case 'rgbled':
         if (burnt.has(id)) break;
-        for (const [term, vf] of [['r', 1.9], ['g', 2.1], ['b', 3.0]] as const) {
+        for (const [term, vf] of Object.entries(RGB_VF)) {
           const mid = node(`${id}#${term}`);
           D(t(id, term), mid, vf, 2, `${id}:${term}`);
           R(mid, t(id, 'k'), 8);
@@ -263,7 +282,7 @@ export function solve(input: SolveInput): SolveResult {
       }
       case 'ledmod':
       case 'rgbmod': {
-        const chans: [string, number][] = part.type === 'ledmod' ? [['sig', LED_VF[String(P.color)] ?? 2]] : [['r', 1.9], ['g', 2.1], ['b', 3.0]];
+        const chans: [string, number][] = part.type === 'ledmod' ? [['sig', LED_VF[String(P.color)] ?? 2]] : Object.entries(RGB_VF);
         for (const [term, vf] of chans) {
           const m1 = node(`${id}#${term}1`);
           const m2 = node(`${id}#${term}2`);
@@ -528,7 +547,7 @@ export function solve(input: SolveInput): SolveResult {
   }
 
   const N = keys.length;
-  let v = new Float64Array(N);
+  let v: Float64Array = new Float64Array(N);
   if (input.guess) keys.forEach((k, i) => (v[i] = input.guess!.get(k) ?? 0));
   v[0] = 0;
 
@@ -536,7 +555,7 @@ export function solve(input: SolveInput): SolveResult {
   const M = N - 1;
   const A = new Float64Array(M * M);
   const rhs = new Float64Array(M);
-  let converged = false;
+  let converged = true;
 
   const stampG = (a: number, b: number, g: number) => {
     if (a) A[(a - 1) * M + a - 1] += g;
@@ -648,90 +667,114 @@ export function solve(input: SolveInput): SolveResult {
     };
   };
 
-  // Circuits with no path to ground (a battery, a switch and an LED, away from the board) float:
-  // anchor one node of each such island to ground. A single tie carries no current, so the result is
+  // Islands: pieces of the circuit that meet only at ground, so they do not change each other.
+  const isle = new UnionFind(N);
+  const grounded: number[] = [];
+  for (const e of elems) {
+    const ends = e.k === 'R' ? [e.a, e.b] : e.k === 'S' ? [e.p, e.n] : e.k === 'D' ? [e.a, e.c] : e.k === 'Q' ? [e.c, e.b, e.e] : [e.d, e.g, e.s];
+    const free = ends.filter((n) => n);
+    for (const n of free) isle.union(n, free[0]);
+    if (free.length < ends.length) grounded.push(...free);
+  }
+  // An island with no path to ground (a battery, a switch and an LED, away from the board) floats:
+  // anchor one of its nodes to ground. A single tie carries no current, so the result is
   // unchanged, but Newton-Raphson then settles properly.
   const anchors: number[] = [];
-  {
-    const parent = Array.from({ length: N }, (_, i) => i);
-    const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
-    const join = (...ns: number[]) => ns.forEach((n) => (parent[find(n)] = find(ns[0])));
-    for (const e of elems) {
-      if (e.k === 'R') join(e.a, e.b);
-      else if (e.k === 'S') join(e.p, e.n);
-      else if (e.k === 'D') join(e.a, e.c);
-      else if (e.k === 'Q') join(e.c, e.b, e.e);
-      else if (e.k === 'M') join(e.d, e.g, e.s);
-    }
-    const seen = new Set<number>([find(0)]);
-    for (let i = 1; i < N; i++) {
-      const r = find(i);
-      if (!seen.has(r)) {
-        seen.add(r);
-        anchors.push(i);
-      }
-    }
+  const held = new Set(grounded.map((n) => isle.find(n)));
+  for (let i = 1; i < N; i++) {
+    const r = isle.find(i);
+    if (held.has(r)) continue;
+    held.add(r);
+    anchors.push(i);
   }
 
-  for (let iter = 0; iter < 200; iter++) {
-    // Set when a junction voltage was limited this round: the answer is not final yet.
-    let limited = false;
-    A.fill(0);
-    rhs.fill(0);
-    for (let i = 1; i < N; i++) A[(i - 1) * M + i - 1] += GMIN;
-    for (const i of anchors) A[(i - 1) * M + i - 1] += 1e-3;
-    for (const e of elems) {
-      switch (e.k) {
-        case 'R':
-          stampG(e.a, e.b, e.g);
-          break;
-        case 'S':
-          // Norton: conductance g in parallel with a current source pushing v*g from n to p.
-          stampG(e.p, e.n, e.g);
-          stampI(e.n, e.p, e.v * e.g);
-          break;
-        case 'D': {
-          const raw = v[e.a] - v[e.c];
-          const vd = pnjlim(raw, e.vd, e.nvt, e.vcrit);
-          if (Math.abs(vd - raw) > 1e-9) limited = true;
-          e.vd = vd;
-          const ev = ex(vd / e.nvt);
-          const id = e.is * (ev - 1);
-          const gd = (e.is / e.nvt) * ev + GMIN;
-          stampNL([e.a, e.c], [id, -id], [[gd, -gd], [-gd, gd]], [v[e.c] + vd, v[e.c]]);
-          break;
-        }
-        case 'Q': {
-          const r = bjt(e, v[e.b], v[e.c], v[e.e]);
-          if (r.limited) limited = true;
-          stampNL([e.c, e.b, e.e], r.I, r.J, r.V0);
-          break;
-        }
-        case 'M': {
-          const r = mosfet(e, v[e.d], v[e.g], v[e.s]);
-          stampNL([e.d, e.g, e.s], r.I, r.J, r.V0);
-          break;
+  /** The node voltages with the sources as they are now, starting from the voltages `v`. */
+  const settle = (v: Float64Array): Float64Array => {
+    for (let iter = 0; iter < 200; iter++) {
+      // Set when a junction voltage was limited this round: the answer is not final yet.
+      let limited = false;
+      A.fill(0);
+      rhs.fill(0);
+      for (let i = 1; i < N; i++) A[(i - 1) * M + i - 1] += GMIN;
+      for (const i of anchors) A[(i - 1) * M + i - 1] += 1e-3;
+      for (const e of elems) {
+        switch (e.k) {
+          case 'R':
+            stampG(e.a, e.b, e.g);
+            break;
+          case 'S':
+            // Norton: conductance g in parallel with a current source pushing v*g from n to p.
+            stampG(e.p, e.n, e.g);
+            stampI(e.n, e.p, e.v * e.g);
+            break;
+          case 'D': {
+            const raw = v[e.a] - v[e.c];
+            const vd = pnjlim(raw, e.vd, e.nvt, e.vcrit);
+            if (Math.abs(vd - raw) > 1e-9) limited = true;
+            e.vd = vd;
+            const ev = ex(vd / e.nvt);
+            const id = e.is * (ev - 1);
+            const gd = (e.is / e.nvt) * ev + GMIN;
+            stampNL([e.a, e.c], [id, -id], [[gd, -gd], [-gd, gd]], [v[e.c] + vd, v[e.c]]);
+            break;
+          }
+          case 'Q': {
+            const r = bjt(e, v[e.b], v[e.c], v[e.e]);
+            if (r.limited) limited = true;
+            stampNL([e.c, e.b, e.e], r.I, r.J, r.V0);
+            break;
+          }
+          case 'M': {
+            const r = mosfet(e, v[e.d], v[e.g], v[e.s]);
+            stampNL([e.d, e.g, e.s], r.I, r.J, r.V0);
+            break;
+          }
         }
       }
+      const x = solveLinear(A, rhs, M);
+      if (!x) break;
+      let maxDelta = 0;
+      const nv = new Float64Array(N);
+      for (let i = 1; i < N; i++) {
+        let next = x[i - 1];
+        // damp very large jumps
+        const d = next - v[i];
+        if (Math.abs(d) > 10) next = v[i] + Math.sign(d) * 10;
+        maxDelta = Math.max(maxDelta, Math.abs(next - v[i]));
+        nv[i] = next;
+      }
+      v = nv;
+      if (maxDelta < 1e-6 && iter > 1 && !limited) return v;
     }
-    const x = solveLinear(A, rhs, M);
-    if (!x) break;
-    let maxDelta = 0;
-    const nv = new Float64Array(N);
-    for (let i = 1; i < N; i++) {
-      let next = x[i - 1];
-      // damp very large jumps
-      const d = next - v[i];
-      if (Math.abs(d) > 10) next = v[i] + Math.sign(d) * 10;
-      maxDelta = Math.max(maxDelta, Math.abs(next - v[i]));
-      nv[i] = next;
-    }
-    v = nv;
-    if (maxDelta < 1e-6 && iter > 1 && !limited) {
-      converged = true;
-      break;
-    }
+    converged = false;
+    return v;
+  };
+
+  // PWM and tone() switch a pin on and off hundreds of times a second. The average voltage does not tell what an LED or
+  // a transistor does: a blue LED is dark at 2.5 V, but it shines with 5 V half of the time. So the circuit is worked out
+  // for each part of a pulse: first all these pins are HIGH, then one after the other goes LOW. Every island goes through
+  // its own pulse, so six LEDs on six pins take no longer than one.
+  if (pulsed.length && capacitors.length) {
+    // a capacitor keeps its average voltage during a pulse (2 ms), a big one more than a small one
+    v = settle(v);
+    for (const { c, uf } of capacitors) Object.assign(c, { v: v[c.p] - v[c.n], g: uf / 500 });
   }
+  const shares = new Map<number, number[]>();
+  for (const { pin, share } of pulsed) shares.set(isle.find(pin.p), [...(shares.get(isle.find(pin.p)) ?? []), share]);
+  for (const [k, list] of shares) shares.set(k, [...new Set(list)].sort((a, b) => a - b));
+  /** When part i of a pulse ends for the island of node n. */
+  const end = (n: number, i: number) => (i < 0 ? 0 : (shares.get(isle.find(n))?.[i] ?? 1));
+  const pulse = Array.from({ length: Math.max(0, ...[...shares.values()].map((list) => list.length)) + 1 }, (_, i) => {
+    for (const { pin, share } of pulsed) pin.v = share >= end(pin.p, i) ? logic : 0;
+    return (v = settle(v));
+  });
+  /** The average over a pulse of something that follows from the voltages in the island of node n. */
+  const mean = (n: number, f: (v: Float64Array) => number) => pulse.reduce((sum, x, i) => sum + (end(n, i) - end(n, i - 1)) * f(x), 0);
+  /** The voltages during the part of a pulse where it is highest. */
+  const strongest = (f: (v: Float64Array) => number) => pulse.reduce((a, b) => (f(b) > f(a) ? b : a));
+  v = v.map((_, n) => mean(n, (x) => x[n]));
+  for (const { pin, share } of pulsed) pin.v = share * logic;
+  for (const { c } of capacitors) Object.assign(c, { v: 0, g: 1 / OPEN });
 
   // ---------- results ----------
   const voltages = new Map<string, number>();
@@ -747,12 +790,14 @@ export function solve(input: SolveInput): SolveResult {
   const sources: Record<string, number> = {};
   const pins: Record<string, PinResult> = {};
   const diodeI = new Map<string, number>();
+  const diodePeak = new Map<string, number>();
   for (const e of elems) {
     if (e.k === 'R' && e.tag?.startsWith('wire:')) wires[e.tag.slice(5)] = (v[e.a] - v[e.b]) * e.g;
     if (e.k === 'S') sources[e.tag] = (e.v - (v[e.p] - v[e.n])) * e.g;
     if (e.k === 'D') {
-      const vd = v[e.a] - v[e.c];
-      diodeI.set(e.tag, e.is * (ex(vd / e.nvt) - 1));
+      const amps = (x: Float64Array) => e.is * (ex((x[e.a] - x[e.c]) / e.nvt) - 1);
+      diodeI.set(e.tag, mean(e.a, amps));
+      diodePeak.set(e.tag, Math.max(...pulse.map(amps)));
     }
   }
 
@@ -806,19 +851,22 @@ export function solve(input: SolveInput): SolveResult {
     const res: PartResult = {};
     switch (part.type) {
       case 'led': {
-        const i = burnt.has(id) ? 0 : (diodeI.get(id) ?? 0);
+        const i = diodeI.get(id) ?? 0;
         res.i = i;
+        res.peak = diodePeak.get(id) ?? 0;
         res.v = tv('a') - tv('k');
-        // eyes see light on a curve: 5 mA already looks clearly lit, 15 mA is full brightness
-        res.brightness = Math.max(0, Math.min(1, Math.sqrt(Math.max(0, i) / 0.015)));
+        // 15 mA is full brightness
+        res.brightness = looks(i / 0.015);
         res.overcurrent = i > 0.04;
         break;
       }
       case 'rgbled': {
-        const c = (k: string) => Math.max(0, Math.min(1, (diodeI.get(`${id}:${k}`) ?? 0) / 0.015));
+        const c = (k: string) => looks((diodeI.get(`${id}:${k}`) ?? 0) / 0.015);
         res.rgb = [c('r'), c('g'), c('b')];
-        const imax = Math.max(...['r', 'g', 'b'].map((k) => diodeI.get(`${id}:${k}`) ?? 0));
+        const most = (amps: Map<string, number>) => Math.max(...['r', 'g', 'b'].map((k) => amps.get(`${id}:${k}`) ?? 0));
+        const imax = most(diodeI);
         res.i = imax;
+        res.peak = most(diodePeak);
         res.overcurrent = imax > 0.04;
         break;
       }
@@ -829,7 +877,7 @@ export function solve(input: SolveInput): SolveResult {
       case 'resistor':
         res.v = tv('a') - tv('b');
         res.i = res.v / Number(P.ohms);
-        res.power = res.v * res.i;
+        res.power = mean(t(id, 'a'), (x) => (x[t(id, 'a')] - x[t(id, 'b')]) ** 2) / Number(P.ohms);
         break;
       case 'motor': {
         const vv = tv('a') - tv('b');
@@ -861,11 +909,10 @@ export function solve(input: SolveInput): SolveResult {
       }
       case 'ledmod':
         res.i = diodeI.get(id) ?? 0;
-        // Module LEDs are bright at a few mA (also from 3.3 V pins).
-        res.brightness = Math.max(0, Math.min(1, res.i / 0.003));
+        res.brightness = looks(res.i / moduleFull(LED_VF[String(P.color)] ?? 2));
         break;
       case 'rgbmod': {
-        const c = (k: string) => Math.max(0, Math.min(1, (diodeI.get(`${id}:${k}`) ?? 0) / 0.003));
+        const c = (k: 'r' | 'g' | 'b') => looks((diodeI.get(`${id}:${k}`) ?? 0) / moduleFull(RGB_VF[k]));
         res.rgb = [c('r'), c('g'), c('b')];
         break;
       }
@@ -910,8 +957,7 @@ export function solve(input: SolveInput): SolveResult {
         break;
       }
       case 'seg7': {
-        const segs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'].map((k) => Math.max(0, Math.min(1, (diodeI.get(`${id}:${k}`) ?? 0) / 0.003)));
-        res.segs = segs;
+        res.segs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'].map((k) => looks((diodeI.get(`${id}:${k}`) ?? 0) / moduleFull(1.9)));
         break;
       }
       case 'lcd1602': {
@@ -1084,30 +1130,34 @@ export function solve(input: SolveInput): SolveResult {
       case 'npn':
       case 'pnp': {
         const s = part.type === 'pnp' ? -1 : 1;
-        const vbe = s * (tv('b') - tv('e'));
-        const vce = s * (tv('c') - tv('e'));
         const is = 1e-14;
         const beta = Number(P.beta) || 150;
-        const ebe = ex(vbe / VT);
-        const ebc = ex((s * (tv('b') - tv('c'))) / VT);
-        const ic = is * (ebe - ebc) - is * (ebc - 1);
-        const ib = (is / beta) * (ebe - 1) + is * (ebc - 1);
-        res.i = s * ic;
-        res.ib = s * ib;
-        res.v = vce;
-        res.power = Math.abs(ic * vce);
-        res.region = ic < 1e-5 ? 'off' : vce < 0.3 ? 'saturated' : 'active';
+        const [b, c, e] = ['b', 'c', 'e'].map((term) => t(id, term));
+        const at = (x: Float64Array) => {
+          const ebe = ex((s * (x[b] - x[e])) / VT);
+          const ebc = ex((s * (x[b] - x[c])) / VT);
+          return { ic: is * (ebe - ebc) - is * (ebc - 1), ib: (is / beta) * (ebe - 1) + is * (ebc - 1), vce: s * (x[c] - x[e]) };
+        };
+        res.i = s * mean(b, (x) => at(x).ic);
+        res.ib = s * mean(b, (x) => at(x).ib);
+        res.v = s * (tv('c') - tv('e'));
+        res.power = mean(b, (x) => Math.abs(at(x).ic * at(x).vce));
+        const on = at(strongest((x) => at(x).ic));
+        res.region = on.ic < 1e-5 ? 'off' : on.vce < 0.3 ? 'saturated' : 'active';
         break;
       }
       case 'nmos': {
-        const vgs = tv('g') - tv('s');
-        const vds = tv('d') - tv('s');
-        const vov = vgs - 1.8;
-        const id = vov <= 0 ? 0 : vds < vov ? 8 * (vov * vds - (vds * vds) / 2) : 4 * vov * vov;
-        res.i = id;
-        res.v = vds;
-        res.power = Math.abs(id * vds);
-        res.region = id < 1e-5 ? 'off' : vds < vov ? 'on' : 'active';
+        const [g, d, s] = ['g', 'd', 's'].map((term) => t(id, term));
+        const at = (x: Float64Array) => {
+          const vds = x[d] - x[s];
+          const vov = x[g] - x[s] - 1.8;
+          return { i: vov <= 0 ? 0 : vds < vov ? 8 * (vov * vds - (vds * vds) / 2) : 4 * vov * vov, vds, vov };
+        };
+        res.i = mean(d, (x) => at(x).i);
+        res.v = tv('d') - tv('s');
+        res.power = mean(d, (x) => Math.abs(at(x).i * at(x).vds));
+        const on = at(strongest((x) => at(x).i));
+        res.region = on.i < 1e-5 ? 'off' : on.vds < on.vov ? 'on' : 'active';
         break;
       }
       case 'battery':

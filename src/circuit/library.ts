@@ -56,6 +56,8 @@ const LED_COLORS = [
 ];
 
 export const LED_VF: Record<string, number> = { red: 1.9, yellow: 2.0, green: 2.1, blue: 3.0, white: 3.0 };
+/** How bright a light looks (0..1), from its share of the full light. Eyes see on a curve: a quarter of the light looks half as bright. */
+export const looks = (light: number) => Math.min(1, Math.sqrt(Math.max(0, light)));
 export const LED_HEX: Record<string, string> = { red: '#ff3b30', yellow: '#ffd60a', green: '#30d158', blue: '#0a84ff', white: '#f5f5f7' };
 
 const RESISTOR_VALUES = [10, 47, 100, 150, 220, 330, 470, 680, 1000, 2200, 4700, 10000, 22000, 47000, 100000, 1000000];
