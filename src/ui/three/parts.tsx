@@ -1,6 +1,7 @@
 // Detailed shapes for board parts that have no vendor 3D model. Units: mm.
 // Board x -> world x, board y (toward the viewer) -> world z, height -> world y.
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import type { BoardComponent } from '../../engine';
@@ -433,24 +434,39 @@ function Button({ c, T }: { c: BoardComponent; T: number }) {
   );
 }
 
+const eye = new THREE.Vector3();
+/** The halo of a light always faces you. `near`: it comes this much (mm) towards you, so the surface under it does not cut it. */
+function Halo({ y, size, color, opacity, soft, near }: { y: number; size: number; color: string; opacity: number; soft: boolean; near: number }) {
+  const ref = useRef<THREE.Sprite>(null);
+  useFrame(({ camera }) => {
+    const s = ref.current;
+    if (!near || !s?.parent) return;
+    s.position.set(0, y, 0);
+    s.position.add(s.parent.worldToLocal(eye.copy(camera.position)).sub(s.position).setLength(near));
+  });
+  return (
+    <sprite ref={ref} position={[0, y, 0]} scale={[size, size, 1]} raycast={() => null} renderOrder={3}>
+      <spriteMaterial map={glowTexture(soft)} color={color} transparent opacity={opacity} depthWrite={false} toneMapped={false} />
+    </sprite>
+  );
+}
+
 /**
- * The light of an LED that is on while a sketch runs: light spilling onto the board around it and a bright core.
+ * The light of an LED that is on while a sketch runs: light spilling onto the surface around it and a bright core.
  * Board LEDs are only about 1.6 mm, so without it a blinking LED is almost impossible to see in the 3D view.
- * x, z: the LED's centre; floor: the top of the board it sits on.
+ * x, z: the LED's centre; floor: the surface under it; pool: how wide the light on that surface is (mm).
+ * bulb: the bigger LED of a part, with the height of its light above the surface and the width of its halo in its colour.
  */
-export function LedLight({ x, z, floor, color, level }: { x: number; z: number; floor: number; color: string; level: number }) {
-  if (level <= 0.02) return null;
-  const k = Math.min(1, level);
-  const map = glowTexture();
+export function LedLight({ x, z, floor, color, level, pool = 15, bulb }: { x: number; z: number; floor: number; color: string; level: number; pool?: number; bulb?: { up: number; halo: number } }) {
+  if (level <= 0.02 && !bulb) return null;
+  const k = level > 0.02 ? Math.min(1, level) : 0;
   return (
     <group position={[x, floor, z]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} raycast={() => null} renderOrder={2}>
-        <planeGeometry args={[15, 15]} />
-        <meshBasicMaterial map={map} color={color} transparent opacity={0.9 * k} depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-2} />
+        <planeGeometry args={[pool, pool]} />
+        <meshBasicMaterial map={glowTexture(Boolean(bulb))} color={color} transparent opacity={0.9 * k * (bulb ? Math.min(1, 6 / bulb.up) : 1)} depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-2} />
       </mesh>
-      <sprite position={[0, 2.4, 0]} scale={[6.5, 6.5, 1]} raycast={() => null} renderOrder={3}>
-        <spriteMaterial map={map} color={shade(color, 0.45)} transparent opacity={k} depthWrite={false} toneMapped={false} />
-      </sprite>
+      <Halo y={bulb?.up ?? 2.4} size={bulb?.halo ?? 6.5} color={bulb ? color : shade(color, 0.45)} opacity={k} soft={Boolean(bulb)} near={bulb ? bulb.halo / 2 : 0} />
     </group>
   );
 }

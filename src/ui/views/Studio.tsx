@@ -1211,7 +1211,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                   if (mode === 'edit' && !placing && s?.kind === 'pin') terminal3d({ pin: s.id });
                 }}
                 compact
-                bench={{ project, result: eng.result, pressed: eng.pressed, angles, oleds, lcds, pixels, bytes, onPress: press, edit: edit3d, dragging: dragging3d, setPicker: setPicker3d }}
+                bench={{ project, result: eng.result, pressed: eng.pressed, burnt: eng.burnt, angles, oleds, lcds, pixels, bytes, onPress: press, edit: edit3d, dragging: dragging3d, setPicker: setPicker3d }}
                 live={running ? live3d() : null}
                 panMode={pan3d}
               />

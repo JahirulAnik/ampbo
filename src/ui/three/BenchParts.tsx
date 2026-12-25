@@ -1,7 +1,7 @@
 // The Workbench in 3D: every part of a project on the desk around the board, with jumper cables
 // from board pins to part pins. Positions come from the 2D canvas (PX_PER_MM pixels per millimetre),
 // so the 3D bench always matches the 2D one. Coordinates here are board millimetres (like Scene).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
@@ -17,11 +17,15 @@ import { cableLine, routeWires } from '../../circuit/wireRoute';
 import { BB_H, BB_HOLES, BB_HOLE_BY_ID, BB_RAILS, BB_W } from '../../circuit/breadboardLayout';
 import { plugs } from '../../circuit/breadboard';
 import { AdvancedBody } from './advancedBodies';
+import { glowColor, lightOf } from './light';
+import { LedLight } from './parts';
 
 export interface BenchState {
   project: StudioProject;
   result: SolveResult;
   pressed: Set<string>;
+  /** LEDs that got too much current: black instead of coloured. */
+  burnt?: Set<string>;
   angles: Record<string, number | undefined>;
   oleds: Record<string, OledOp[] | null | undefined>;
   lcds?: Record<string, { rows: string[]; backlight: boolean } | null | undefined>;
@@ -616,26 +620,26 @@ function Part3D({ board, part, desk, bench, plugged, selected, onDown }: { board
       )}
       <group position={[lx, bodyY, lz]} {...press}>
         {AdvancedBody({ part, r, w, d, angle: bench.angles[part.id], bytes: bench.bytes?.[part.id], pressed: bench.pressed, onKey: onDown ? undefined : (key, isDown) => bench.onPress(`${part.id}:${key}`, isDown) }) ?? (
-          <Body part={part} r={r} w={w} d={d} down={down} angle={bench.angles[part.id]} oled={bench.oleds[part.id]} lcd={bench.lcds?.[part.id]} pixels={bench.pixels?.[part.id]} />
+          <Body part={part} r={r} w={w} d={d} down={down} burnt={bench.burnt?.has(part.id)} floor={module ? 0 : (plugged ? SINK : 0) - bodyY} angle={bench.angles[part.id]} oled={bench.oleds[part.id]} lcd={bench.lcds?.[part.id]} pixels={bench.pixels?.[part.id]} />
         )}
       </group>
     </group>
   );
 }
 
-function Body({ part, r, w, d, down, angle, oled, lcd, pixels }: { part: StudioPart; r: SolveResult['parts'][string]; w: number; d: number; down: boolean; angle?: number; oled?: OledOp[] | null; lcd?: { rows: string[]; backlight: boolean } | null; pixels?: number[] | null }) {
+/** `floor`: the height of the surface under the body, for the light that falls on it. */
+function Body({ part, r, w, d, down, burnt, floor, angle, oled, lcd, pixels }: { part: StudioPart; r: SolveResult['parts'][string]; w: number; d: number; down: boolean; burnt?: boolean; floor: number; angle?: number; oled?: OledOp[] | null; lcd?: { rows: string[]; backlight: boolean } | null; pixels?: number[] | null }) {
   const P = part.props;
   switch (part.type) {
     case 'ledmod':
     case 'led': {
       const col = LED_HEX[String(P.color)] ?? '#ff3b30';
-      return <LedDome color={col} level={r.brightness ?? 0} radius={part.type === 'led' ? 2.5 : 1.6} y={part.type === 'led' ? 6 : 0} rim={part.type === 'led'} />;
+      return <LedDome color={col} off={burnt ? '#2e2e2e' : col} level={r.brightness ?? 0} radius={part.type === 'led' ? 2.5 : 1.6} y={part.type === 'led' ? 6 : 0} rim={part.type === 'led'} floor={floor} pool={part.type === 'led' ? 26 : d} />;
     }
     case 'rgbmod':
     case 'rgbled': {
-      const [cr, cg, cb] = r.rgb ?? [0, 0, 0];
-      const col = `rgb(${Math.round(255 * Math.min(1, cr * 1.2))}, ${Math.round(255 * Math.min(1, cg * 1.2))}, ${Math.round(255 * Math.min(1, cb * 1.2))})`;
-      return <LedDome color={Math.max(cr, cg, cb) > 0.02 ? col : '#f4f4f4'} level={Math.max(cr, cg, cb)} radius={part.type === 'rgbled' ? 2.7 : 1.8} y={part.type === 'rgbled' ? 6 : 0} rim={part.type === 'rgbled'} />;
+      const { hue, level } = lightOf(...(r.rgb ?? [0, 0, 0]));
+      return <LedDome color={hue} off="#f4f4f4" level={level} radius={part.type === 'rgbled' ? 2.7 : 1.8} y={part.type === 'rgbled' ? 6 : 0} rim={part.type === 'rgbled'} floor={floor} pool={part.type === 'rgbled' ? 26 : d} />;
     }
     case 'btnmod':
     case 'button':
@@ -686,15 +690,22 @@ function Body({ part, r, w, d, down, angle, oled, lcd, pixels }: { part: StudioP
             <ringGeometry args={[w * 0.28, w * 0.46, 40]} />
           </mesh>
           {Array.from({ length: Number(P.count) }, (_, i) => {
-            const a = (i / Number(P.count)) * Math.PI * 2;
+            const a = (i / Number(P.count)) * Math.PI * 2 - Math.PI / 2;
             const c = pixels?.[i] ?? 0;
-            const hex = `#${c.toString(16).padStart(6, '0')}`;
-            const lit = c > 0x050505;
+            const { hue, level } = lightOf((c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255);
+            const [px, pz] = [Math.cos(a) * w * 0.37, Math.sin(a) * w * 0.37];
             return (
-              <mesh key={i} position={[Math.cos(a) * w * 0.37, 1, Math.sin(a) * w * 0.37]}>
-                <boxGeometry args={[1.2, 0.8, 1.2]} />
-                <meshStandardMaterial color={lit ? hex : '#f2f2f2'} emissive={lit ? hex : '#000'} emissiveIntensity={lit ? 2.5 : 0} />
-              </mesh>
+              <group key={i}>
+                <mesh position={[px, 1, pz]}>
+                  <boxGeometry args={[1.2, 0.8, 1.2]} />
+                  <meshStandardMaterial color="#f2f2f2" />
+                </mesh>
+                <mesh position={[px, 1, pz]} renderOrder={4}>
+                  <boxGeometry args={[1.22, 0.82, 1.22]} />
+                  <Shine color={hue} level={level} />
+                </mesh>
+                <LedLight x={px} z={pz} floor={0.62} color={glowColor(hue)} level={level} pool={7} bulb={{ up: 0.6, halo: 6 }} />
+              </group>
             );
           })}
         </group>
@@ -812,27 +823,51 @@ function Body({ part, r, w, d, down, angle, oled, lcd, pixels }: { part: StudioP
   }
 }
 
-function LedDome({ color, level, radius, y, rim = false }: { color: string; level: number; radius: number; y: number; rim?: boolean }) {
-  const lit = level > 0.02;
+/** The shape of an LED: a round body, and the flange at the bottom of a 5 mm one, where its legs come out. */
+function LedShape({ radius, rim, on, children }: { radius: number; rim: boolean; on?: boolean; children: ReactNode }) {
+  const as = on ? { renderOrder: 4, raycast: () => null } : { castShadow: true };
   return (
-    <group position={[0, y, 0]}>
-      {/* the flange at the bottom of a 5 mm LED, where its legs come out */}
+    <group scale={on ? 1.01 : 1}>
       {rim && (
-        <mesh position={[0, 0.25, 0]} castShadow>
+        <mesh position={[0, 0.25, 0]} {...as}>
           <cylinderGeometry args={[radius * 1.15, radius * 1.15, 0.5, 24]} />
-          <meshStandardMaterial color={color} transparent opacity={0.9} roughness={0.3} />
+          {children}
         </mesh>
       )}
-      <mesh position={[0, radius * 0.6, 0]} castShadow>
+      <mesh position={[0, radius * 0.6, 0]} {...as}>
         <cylinderGeometry args={[radius, radius, radius * 1.2, 24]} />
-        <meshStandardMaterial color={color} transparent opacity={0.85} emissive={color} emissiveIntensity={lit ? 0.6 + 2.6 * level : 0.05} roughness={0.25} />
+        {children}
       </mesh>
-      <mesh position={[0, radius * 1.2, 0]} castShadow>
+      <mesh position={[0, radius * 1.2, 0]} {...as}>
         <sphereGeometry args={[radius, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color={color} transparent opacity={0.85} emissive={color} emissiveIntensity={lit ? 0.6 + 2.6 * level : 0.05} roughness={0.25} />
+        {children}
       </mesh>
-      {lit && <pointLight position={[0, radius * 2, 0]} color={color} intensity={30 * level} distance={30} decay={2} />}
     </group>
+  );
+}
+
+/**
+ * What an LED looks like when it is on, over what it looks like when it is off (0 = off, 1 = full).
+ * It is always there: making a new kind of material takes a moment, and the desk would stop when the first LED turns on.
+ */
+const Shine = ({ color, level }: { color: string; level: number }) => (
+  <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.15 + 0.5 * level} toneMapped={false} transparent opacity={level > 0.02 ? Math.min(1, 0.35 + level) : 0} depthWrite={false} roughness={0.25} />
+);
+
+/** An LED. When it is on, its light also falls on the surface `floor`, `pool` mm wide. */
+function LedDome({ color, off = color, level, radius, y, floor, pool, rim = false }: { color: string; off?: string; level: number; radius: number; y: number; floor: number; pool: number; rim?: boolean }) {
+  return (
+    <>
+      <group position={[0, y, 0]}>
+        <LedShape radius={radius} rim={rim}>
+          <meshStandardMaterial color={off} transparent opacity={0.85} emissive={off} emissiveIntensity={0.05} roughness={0.25} />
+        </LedShape>
+        <LedShape radius={radius} rim={rim} on>
+          <Shine color={color} level={level} />
+        </LedShape>
+      </group>
+      <LedLight x={0} z={0} floor={floor} color={glowColor(color)} level={level} pool={pool} bulb={{ up: y - floor + radius * 1.1, halo: radius * 7.5 }} />
+    </>
   );
 }
 

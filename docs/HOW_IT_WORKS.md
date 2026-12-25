@@ -31,6 +31,7 @@ assets/boards/*.svg ─┘            │
 - Board SVGs are generated from the board JSON (`npm run svgs`), so pin ids always match.
 - The 3D board is built from the `model3d` section of each board JSON (React Three Fiber): PCB size, parts with their descriptions, small resistors and capacitors, and pin headers whose slots list the pin ids. The validator checks that every pin sits in exactly one header slot. Textures (solder mask, traces, silkscreen, chip markings) are drawn in the browser; lighting uses a generated studio environment, so nothing is downloaded from a CDN.
 - Where the maker publishes a 3D model under a licence that allows it, the board uses the real geometry: `scripts/convert-step.mjs` turns the STEP file into `assets/models/<board>.glb`, and `model3d.glb` plus each part's `meshes` map the model's solids to board parts. Today this is the Raspberry Pi Pico.
+- An LED that is on glows with see-through pictures of light (`LedLight` in `src/ui/three/parts.tsx`), never with a lamp of three.js. When the number of lamps changes, three.js prepares every material again, and the desk stops for about a second. `tests/light.test.ts` watches this.
 
 ## Light and dark
 

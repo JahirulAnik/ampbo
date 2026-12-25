@@ -340,22 +340,26 @@ export function antennaTexture(): THREE.CanvasTexture {
   return t;
 }
 
-/** A soft round light: white in the middle, fading to nothing at the edge (tinted by the material's colour). */
-export function glowTexture(): THREE.CanvasTexture {
-  const hit = cache.get('glow');
+/** A round light: white in the middle, fading to nothing at the edge (tinted by the material's colour). `soft`: it fades more slowly out, without an edge. */
+export function glowTexture(soft = false): THREE.CanvasTexture {
+  const key = soft ? 'glow-soft' : 'glow';
+  const hit = cache.get(key);
   if (hit) return hit;
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
   const g = cv.getContext('2d')!;
   const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0, 'rgba(255,255,255,1)');
-  grd.addColorStop(0.22, 'rgba(255,255,255,0.85)');
-  grd.addColorStop(0.5, 'rgba(255,255,255,0.32)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  if (soft) for (let i = 0; i <= 16; i++) grd.addColorStop(i / 16, `rgba(255,255,255,${((Math.cos((Math.PI * i) / 16) + 1) / 2) ** 1.7})`);
+  else {
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.22, 'rgba(255,255,255,0.85)');
+    grd.addColorStop(0.5, 'rgba(255,255,255,0.32)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+  }
   g.fillStyle = grd;
   g.fillRect(0, 0, 128, 128);
   const t = canvasTexture(cv);
-  cache.set('glow', t);
+  cache.set(key, t);
   return t;
 }
 
