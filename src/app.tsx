@@ -1,14 +1,13 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { check, type Connection, type PartProps, type PlacedPart } from './engine';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Home } from './ui/views/Home';
 import { SearchBox } from './ui/SearchBox';
-import { projectFromParts } from './circuit/fromParts';
-import { boards, partDefs } from './data';
+import { ideaProject } from './circuit/fromParts';
+import { boards } from './data';
 import { Stage } from './ui/Stage';
 import { InfoCard } from './ui/InfoCard';
 import { GuideDialog, GuideStrip } from './ui/HowTo';
-import { BoardPicker } from './ui/BoardPicker';
-import { PartsList, SpecList } from './ui/PartsList';
+import { BoardPicker, boardInShort } from './ui/BoardPicker';
+import { PartsList } from './ui/PartsList';
 import { BoardGuide } from './ui/BoardGuide';
 import { useRoute, type View } from './ui/router';
 import { AccountButton, AccountDialog } from './ui/Account';
@@ -18,8 +17,9 @@ import { hasLegalNotice } from './site';
 import { getItem, setItem, useStorageProblem } from './storage';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { ThemeButton } from './ui/ThemeButton';
+import { Icon } from './ui/icons';
 import { startFolder } from './account/folder';
-import type { PinStatus, Selection } from './ui/selection';
+import type { Selection } from './ui/selection';
 
 // Pages load when first opened, so the home page appears quickly.
 const Studio = lazy(() => import('./ui/views/Studio').then((m) => ({ default: m.Studio })));
@@ -30,45 +30,18 @@ const Learn = lazy(() => import('./ui/views/Learn').then((m) => ({ default: m.Le
 const Compare = lazy(() => import('./ui/views/Compare').then((m) => ({ default: m.Compare })));
 const AccountPage = lazy(() => import('./ui/views/AccountPage').then((m) => ({ default: m.AccountPage })));
 
-interface Saved {
-  boardId: string;
-  parts: { uid: string; partId: string; props: PartProps }[];
-  wiring: Connection[];
-}
-
 const STORAGE_KEY = 'board-explorer:v1';
 const GUIDE_KEY = 'board-explorer:guide-hidden';
 
-function load(): { boardId: string; parts: PlacedPart[]; wiring: Connection[] } {
-  const fallback = { boardId: boards.find((b) => b.id === 'arduino-uno-r3')?.id ?? boards[0].id, parts: [], wiring: [] };
+/** The board you looked at last. */
+function lastBoard(): string {
   try {
-    const raw = getItem(STORAGE_KEY);
-    if (!raw) return fallback;
-    const s: Saved = JSON.parse(raw);
-    if (!boards.some((b) => b.id === s.boardId)) return fallback;
-    const parts = s.parts.flatMap((p) => {
-      const def = partDefs.find((d) => d.id === p.partId);
-      return def ? [{ uid: p.uid, def, props: p.props }] : [];
-    });
-    const uids = new Set(parts.map((p) => p.uid));
-    return { boardId: s.boardId, parts, wiring: s.wiring.filter((c) => uids.has(c.part)) };
+    const { boardId } = JSON.parse(getItem(STORAGE_KEY) ?? '{}') as { boardId?: string };
+    if (boards.some((b) => b.id === boardId)) return boardId!;
   } catch {
-    return fallback;
+    // a broken entry: start with the Uno
   }
-}
-
-/** A new placed part with a free id and sensible default settings. */
-function newPart(partId: string, existing: PlacedPart[]): PlacedPart {
-  const def = partDefs.find((d) => d.id === partId)!;
-  let n = 1;
-  while (existing.some((p) => p.uid === `${def.prefix}${n}`)) n++;
-  const props: PartProps = {};
-  if (def.resistor) props.resistorOhms = def.resistor.default;
-  if (def.i2c) {
-    const taken = new Set(existing.filter((p) => p.def.id === def.id).map((p) => p.props.i2cAddress));
-    props.i2cAddress = def.i2c.addresses.find((a) => !taken.has(a)) ?? def.i2c.addresses[0];
-  }
-  return { uid: `${def.prefix}${n}`, def, props };
+  return 'arduino-uno-r3';
 }
 
 const NAV: { view: View; label: string }[] = [
@@ -80,39 +53,19 @@ const NAV: { view: View; label: string }[] = [
   { view: 'compare', label: 'Compare' },
 ];
 
-const HEADS: Record<View, { title: (name: string) => string; text: string } | null> = {
-  home: null,
-  boards: { title: (n) => n, text: 'Turn the board, then tap a numbered marker or any pin. Its description appears under the board.' },
-  parts: { title: () => 'Parts', text: 'Every component you can use: what it does, how to wire it and example code. Search with everyday words.' },
-  projects: { title: () => 'Projects', text: 'Example projects to study, run and copy, and every project you made yourself.' },
-  workbench: null,
-  learn: { title: () => 'Learn the basics', text: 'Short lessons that use your board. Tap any pin in a lesson to see it on the 3D board.' },
-  about: { title: () => 'About & legal', text: 'What Ampbo is, its licences and your privacy.' },
-  compare: { title: () => 'Compare boards', text: 'Every board side by side, to help you choose the right one for your project.' },
-  account: { title: () => 'Account, folder and data', text: 'Where your projects are saved: this browser, your account and a folder on this PC. Download or delete your data.' },
-};
-
 export function App() {
-  const initial = useMemo(load, []);
   const [route, go] = useRoute();
-  const [boardId, setBoardId] = useState(initial.boardId);
-  // Parts now live in Workbench projects; the Boards and Learn pages show the bare board.
-  const parts = useMemo<PlacedPart[]>(() => [], []);
-  const wiring = useMemo<Connection[]>(() => [], []);
+  const [boardId, setBoardId] = useState(lastBoard);
   const [selection, setSelection] = useState<Selection>(null);
-  const hoverPart: string | null = null;
   const [lessonPins, setLessonPins] = useState<string[]>([]);
   const [strip, setStrip] = useState(() => getItem(GUIDE_KEY) !== '1');
   const [guideOpen, setGuideOpen] = useState(false);
+  /** The page links on a small screen. */
+  const [menuOpen, setMenuOpen] = useState(false);
   const storageProblem = useStorageProblem();
 
   const board = boards.find((b) => b.id === boardId)!;
-  const findings = useMemo(() => check(board, parts, wiring), [board, parts, wiring]);
-
-  useEffect(() => {
-    const s: Saved = { boardId, parts: parts.map((p) => ({ uid: p.uid, partId: p.def.id, props: p.props })), wiring };
-    setItem(STORAGE_KEY, JSON.stringify(s));
-  }, [boardId, parts, wiring]);
+  useEffect(() => void setItem(STORAGE_KEY, JSON.stringify({ boardId })), [boardId]);
 
   // Logged in before, or coming back from a login link: load the account.
   useEffect(() => {
@@ -120,26 +73,27 @@ export function App() {
     startFolder();
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element).closest?.('.topbar')) setMenuOpen(false);
+    };
+    window.addEventListener('keydown', close);
+    window.addEventListener('pointerdown', close);
+    return () => {
+      window.removeEventListener('keydown', close);
+      window.removeEventListener('pointerdown', close);
+    };
+  }, [menuOpen]);
+
   // A new page starts with nothing selected or highlighted.
   useEffect(() => {
+    setMenuOpen(false);
     setLessonPins([]);
     if (route.view !== 'boards') setSelection(null);
   }, [route.view]);
 
-  const pinStatus = useMemo(() => {
-    const out: Record<string, PinStatus> = {};
-    for (const w of wiring) out[w.pin] = 'used';
-    for (const f of findings) {
-      if (!f.pin || f.severity === 'info') continue;
-      if (f.severity === 'error' || out[f.pin] !== 'error') out[f.pin] = f.severity;
-    }
-    return out;
-  }, [wiring, findings]);
-
-  const highlightPins = useMemo(
-    () => new Set([...lessonPins, ...(hoverPart ? wiring.filter((w) => w.part === hoverPart).map((w) => w.pin) : [])]),
-    [hoverPart, wiring, lessonPins],
-  );
+  const highlightPins = useMemo(() => new Set(lessonPins), [lessonPins]);
 
   const select = useCallback((s: Selection) => {
     setSelection(s);
@@ -160,13 +114,8 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.view, route.sub]);
 
-
   /** From a lesson or project idea: open a Workbench project with these parts, wired to safe pins. */
-  const buildWith = (ids: string[], name = 'My idea') => {
-    let next: PlacedPart[] = [];
-    for (const id of ids) next = [...next, newPart(id, next)];
-    openInWorkbench(projectFromParts(board, next, name), () => go({ view: 'workbench' }));
-  };
+  const buildWith = (ids: string[], name: string) => openInWorkbench(ideaProject(board, ids, name), () => go({ view: 'workbench' }));
 
   const consumeSub = useCallback(() => {
     if (window.location.hash === '#/workbench') return;
@@ -179,53 +128,65 @@ export function App() {
     setItem(GUIDE_KEY, '1');
   };
 
-  const boardPane = (compact: boolean, hideNames = false) => (
-    <div className="board-pane">
-      <Stage board={board} selection={selection} pinStatus={pinStatus} highlightPins={highlightPins} onSelect={select} compact={compact} hideNames={hideNames} />
-      <InfoCard board={board} selection={selection} parts={parts} wiring={wiring} findings={findings} onSelect={select} />
-    </div>
-  );
+  const stage = (compact: boolean) => <Stage board={board} selection={selection} highlightPins={highlightPins} onSelect={select} compact={compact} />;
+  const card = <InfoCard board={board} selection={selection} onSelect={select} />;
 
-  const head = HEADS[route.view];
+  // The list and the card take turns beside the board: a keyboard user stays at that place.
+  const side = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (document.activeElement === document.body) side.current?.focus({ preventScroll: true });
+  }, [selection]);
 
   return (
     <div className="app">
       <header className="topbar">
         <a className="brand" href="#/home" aria-label="Ampbo, start page">
-          <span className="logo" aria-hidden>
-            <svg viewBox="0 0 24 24" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" /><rect x="9" y="9" width="6" height="6" rx="1" style={{ fill: 'var(--logo-in)' }} />{[7, 12, 17].map((p) => (<g key={p} fill="currentColor"><rect x={p - 0.75} y="1" width="1.5" height="3" /><rect x={p - 0.75} y="20" width="1.5" height="3" /><rect x="1" y={p - 0.75} width="3" height="1.5" /><rect x="20" y={p - 0.75} width="3" height="1.5" /></g>))}</svg>
-          </span>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
+            <rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" />
+            <rect className="brand-in" x="9" y="9" width="6" height="6" rx="1" />
+            {[7, 12, 17].map((p) => (
+              <g key={p} fill="currentColor">
+                <rect x={p - 0.75} y="1" width="1.5" height="3" />
+                <rect x={p - 0.75} y="20" width="1.5" height="3" />
+                <rect x="1" y={p - 0.75} width="3" height="1.5" />
+                <rect x="20" y={p - 0.75} width="3" height="1.5" />
+              </g>
+            ))}
+          </svg>
           <span className="brand-name">Ampbo</span>
         </a>
-        <nav className="tabs" aria-label="Pages">
+        <nav className={`tabs${menuOpen ? ' open' : ''}`} aria-label="Pages" id="pages">
           {NAV.map((n) => (
-            <a key={n.view} href={`#/${n.view}`} className={route.view === n.view ? 'on' : ''} aria-current={route.view === n.view ? 'page' : undefined}>
+            <a key={n.view} href={`#/${n.view}`} className={route.view === n.view ? 'on' : ''} aria-current={route.view === n.view ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
               {n.label}
             </a>
           ))}
+          <a
+            className="only-menu"
+            href="#help"
+            onClick={(e) => {
+              e.preventDefault();
+              setMenuOpen(false);
+              setGuideOpen(true);
+            }}
+          >
+            Help
+          </a>
         </nav>
         <SearchBox />
         <div className="top-actions">
           <ThemeButton />
-          <button className="ghost help" onClick={() => setGuideOpen(true)}>
+          <button className="help-btn" onClick={() => setGuideOpen(true)}>
             Help
           </button>
           <AccountButton />
+          <button className="icon menu-btn" onClick={() => setMenuOpen((o) => !o)} aria-label="Pages" aria-expanded={menuOpen} aria-controls="pages">
+            <Icon name={menuOpen ? 'close' : 'menu'} size={20} />
+          </button>
         </div>
       </header>
 
-      <main className={`page${route.view === 'workbench' ? ' wide' : ''}`}>
-        {head && (
-          <div className="view-head">
-            <div>
-              <h1>{head.title(board.name)}</h1>
-              <p>{head.text}</p>
-            </div>
-          </div>
-        )}
-
-        {['boards', 'learn'].includes(route.view) && <BoardPicker boardId={boardId} onChange={changeBoard} />}
-
+      <main className={`page${route.view === 'workbench' ? ' wide' : route.view === 'home' ? ' home-page' : ''}`}>
         {storageProblem && (
           <div className="storage-full" role="alert">
             <span>
@@ -249,7 +210,7 @@ export function App() {
           />
         )}
 
-        {route.view === 'parts' && <Parts sub={route.sub} boardId={boardId} go={(sub) => go({ view: 'parts', sub })} openWorkbench={() => go({ view: 'workbench' })} />}
+        {route.view === 'parts' && <Parts sub={route.sub} boardId={boardId} openWorkbench={() => go({ view: 'workbench' })} />}
 
         {route.view === 'projects' && <Projects sub={route.sub} boardId={boardId} go={(sub) => go({ view: 'projects', sub })} openWorkbench={() => go({ view: 'workbench' })} />}
 
@@ -257,15 +218,20 @@ export function App() {
 
         {route.view === 'boards' && (
           <>
-            {strip && <GuideStrip onOpen={() => setGuideOpen(true)} onClose={hideStrip} />}
-            <div className="explore-grid">
-              {boardPane(false)}
-              <aside className="side">
-                <PartsList board={board} selection={selection} onSelect={select} />
-                <SpecList board={board} />
+            <BoardPicker boardId={boardId} onChange={changeBoard} />
+            <div className="view-head">
+              <h1>
+                {board.name} <span>{boardInShort(board)}</span>
+              </h1>
+              {strip && <GuideStrip onOpen={() => setGuideOpen(true)} onClose={hideStrip} />}
+            </div>
+            <div className="explore">
+              {stage(false)}
+              <aside ref={side} tabIndex={-1}>
+                {selection ? card : <PartsList board={board} onSelect={select} />}
               </aside>
             </div>
-            <BoardGuide board={board} onBuild={(ids) => buildWith(ids, 'Project idea')} />
+            <BoardGuide board={board} onBuild={buildWith} />
           </>
         )}
 
@@ -273,7 +239,9 @@ export function App() {
           <Learn
             board={board}
             lessonId={route.sub}
-            boardPane={boardPane(true)}
+            stage={stage(true)}
+            card={card}
+            onBoard={changeBoard}
             onLesson={(id) => go({ view: 'learn', sub: id })}
             onSelect={select}
             onHighlight={(pins) => {
@@ -283,7 +251,6 @@ export function App() {
             onBuild={buildWith}
           />
         )}
-
 
         {route.view === 'about' && <About section={route.sub} />}
 
@@ -304,10 +271,11 @@ export function App() {
 
       <footer className="footer">
         <p>
-          © 2026 Ampbo. Free to use; all rights reserved. Arduino® is a trademark of Arduino S.r.l. Ampbo is not affiliated with Arduino, Espressif or
-          Raspberry Pi.
+          © 2026 Ampbo. Free to use, all rights reserved.
+          <br />
+          Arduino® is a trademark of Arduino S.r.l. Ampbo is not affiliated with Arduino, Espressif or Raspberry Pi.
         </p>
-        <nav className="footer-links" aria-label="About">
+        <nav aria-label="About">
           <a href="#/about">About</a>
           <a href="#/about/claude">Use in Claude</a>
           <a href="#/about/privacy">Privacy</a>

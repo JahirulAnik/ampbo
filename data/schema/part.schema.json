@@ -12,8 +12,7 @@
     "sources",
     "supply",
     "pins",
-    "shortName",
-    "icon"
+    "shortName"
   ],
   "properties": {
     "id": {
@@ -149,11 +148,6 @@
     "shortName": {
       "type": "string",
       "maxLength": 14
-    },
-    "icon": {
-      "type": "string",
-      "maxLength": 4,
-      "description": "One emoji shown on the part button"
     }
   }
 }

@@ -23,8 +23,7 @@ This should take one evening.
    - `callout`: optional `[x, y]` offset in mm for a part's number marker, when markers of neighbouring parts overlap.
    - `glb`: only if the maker publishes a 3D model under a licence that allows redistribution. Convert it with `node scripts/convert-step.mjs <board-id> <file.step>` (add a transform for the board in that script first), set `glb.pcbNode` to the solid that is the PCB, and list each part's solids in its `meshes`. Record the licence in the README.
 5. Add the `specs` section (chip, speed, memory, wireless, USB, power input, size, "best for", source link). It feeds the Compare page.
-6. Run `npm run svgs` to generate `assets/boards/<id>.svg`.
-7. Run `npm run validate`, `npm test` and `npm run dev`, then click through every pin.
-8. Keep photos or links that show the pinout you used, and check every pin against them before setting `verified`.
+6. Run `npm run validate`, `npm test` and `npm run dev`, then click through every pin.
+7. Keep photos or links that show the pinout you used, and check every pin against them before setting `verified`.
 
 The test `autoWire ... with no errors or warnings` runs for the listed boards only. Add your board to it in `tests/engine.test.ts` if every part fits.

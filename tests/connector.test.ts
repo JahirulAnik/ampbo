@@ -79,6 +79,9 @@ describe('Ampbo connector', () => {
     expect(textOf(await c.callTool({ name: 'list_boards', arguments: {} }))).toContain('stm32-blue-pill');
     expect(textOf(await c.callTool({ name: 'get_board', arguments: { board_id: 'arduino-uno-r3' } }))).toContain('D9 (in code: 9)');
     expect(textOf(await c.callTool({ name: 'list_parts', arguments: { category: 'Basics' } }))).toContain('resistor: Resistor');
-    expect(textOf(await c.callTool({ name: 'list_examples', arguments: {} }))).toContain('https://example.test/#/workbench/');
+    const examples = textOf(await c.callTool({ name: 'list_examples', arguments: {} }));
+    expect(examples).toContain('https://example.test/#/workbench/');
+    expect(examples).toContain('Traffic light (Raspberry Pi Pico,');
+    expect(textOf(await c.callTool({ name: 'list_examples', arguments: { board_id: 'arduino-uno-r3' } }))).toContain('Traffic light (Arduino Uno R3,');
   });
 });

@@ -2,7 +2,6 @@
   "id": "relay",
   "name": "Relay module (5 V, 1 channel)",
   "shortName": "Relay",
-  "icon": "🔌",
   "prefix": "RELAY",
   "description": "A 1-channel 5 V relay module with an on-board transistor. Many are active-LOW: the relay clicks on when IN is LOW.",
   "sources": [

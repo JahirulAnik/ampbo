@@ -146,7 +146,7 @@ export const lessons: Lesson[] = [
       { kind: 'p', text: (b) => `Every board has a logic voltage. The ${b.name} uses ${b.logicVoltage} V: its outputs go up to ${b.logicVoltage} V, and its inputs must stay below ${b.maxInputV} V.` },
       { kind: 'warn', text: (b) => (b.logicVoltage === 5 ? 'This is a 5 V board, so 5 V sensors are fine. A 3.3 V-only part (such as many small sensor chips) can be damaged by its 5 V outputs: check the part before you connect it.' : 'This is a 3.3 V board. A 5 V signal on one of its pins can damage the chip. Use a level shifter, or a voltage divider (two resistors), to bring 5 V signals down.') },
       { kind: 'pins', title: 'Power pins on this board', group: 'power' },
-      { kind: 'p', text: 'Power pins and signal pins are different things. A part can be powered from 5 V and still have to send only 3.3 V signals. The wiring checker in Build tells you when a part and a pin do not match.' },
+      { kind: 'p', text: 'Power pins and signal pins are different things. A part can be powered from 5 V and still have to send only 3.3 V signals. The Workbench warns you when a pin gets too much voltage.' },
     ],
   },
   {
@@ -183,7 +183,7 @@ export const lessons: Lesson[] = [
     blocks: [
       { kind: 'p', text: 'Some pins have a second job. The serial pins carry the USB upload, so anything connected to them can stop uploads. On the ESP32, some "strapping" pins are read at power-on to decide how the chip starts.' },
       { kind: 'pins', title: 'Pins with a second job on this board', group: 'careful' },
-      { kind: 'tip', text: 'Tap a pin above to read exactly what can go wrong. The wiring checker warns you when one of your parts uses one of these pins.' },
+      { kind: 'tip', text: 'Tap a pin above to read exactly what can go wrong. Keep these pins free while you have other pins left.' },
     ],
   },
 ];

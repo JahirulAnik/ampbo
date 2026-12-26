@@ -22,7 +22,29 @@ export function wireHint(type: string, term: string): string {
 }
 
 /** Terminals whose right place is not a board pin, or not obvious from their name. */
+const VCC = '5V, or 3V3 on a 3.3 V board';
+/** The contacts of a relay: a switch in another circuit. */
+const CONTACTS = { com: 'the + of the supply it switches', no: 'the motor or lamp (on while the relay is on)', nc: 'the motor or lamp, if it should be on while the relay is off' };
 const SPECIAL_HINTS: Record<string, Record<string, string>> = {
+  led: { a: 'a digital pin, through a resistor (220 Ω)' },
+  rgbled: { r: 'a PWM pin (~), through a resistor', g: 'a PWM pin (~), through a resistor', b: 'a PWM pin (~), through a resistor' },
+  rgbmod: { r: 'a PWM pin (~)', g: 'a PWM pin (~)', b: 'a PWM pin (~)' },
+  resistor: { a: 'a digital pin', b: 'the LED, or the base of the transistor' },
+  diode: { a: 'the transistor side of the motor or relay coil', k: 'the + side of the motor or relay coil' },
+  button: { a: 'a digital pin (read it with INPUT_PULLUP)', b: 'GND' },
+  tilt: { a: 'a digital pin (read it with INPUT_PULLUP)', b: 'GND' },
+  switch: { a: 'GND', com: 'a digital pin (read it with INPUT_PULLUP)', b: 'leave open' },
+  pot: { a: VCC, b: 'GND' },
+  ldr: { a: VCC, b: 'an analog pin (A0 to A5), and GND through a 10 kΩ resistor' },
+  ntc: { a: VCC, b: 'an analog pin (A0 to A5), and GND through a 10 kΩ resistor' },
+  npn: { e: 'GND', b: 'a digital pin, through a 1 kΩ resistor', c: 'the − side of the motor, relay or lamp' },
+  pnp: { e: 'the + of the supply', b: 'a digital pin, through a 1 kΩ resistor', c: 'the + side of the motor, relay or lamp' },
+  nmos: { g: 'a digital pin, and GND through a 10 kΩ resistor', d: 'the − side of the motor or lamp', s: 'GND' },
+  motor: { a: 'the + of its supply', b: 'a transistor (its collector or drain), never straight to a pin' },
+  relaymod: { gnd: 'GND', ...CONTACTS },
+  relay: { c1: '5V', c2: 'a transistor (its collector), never straight to a pin', ...CONTACTS },
+  l298n: { vs: 'the + of the motor battery' },
+  reg7805: { in: 'a 7–25 V supply', out: 'the 5 V parts or board' },
   mpu6050: { xda: 'leave unconnected', xcl: 'leave unconnected', ad0: 'leave open (address 0x68), or VCC for 0x69', int: 'leave unconnected (or an interrupt pin)' },
   ds3231: { k32: 'leave unconnected', sqw: 'leave unconnected (or a pin, for alarms)' },
   hc595: { mr: '5V (VCC), so it never resets', oe: 'GND, so the outputs are on', q7s: 'DS of the next 74HC595, or nothing', ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((k) => [`q${k}`, 'an LED (with its resistor) or another part'])) },
@@ -84,7 +106,7 @@ void loop() {
 }`,
   relaymod: `void setup() { pinMode(7, OUTPUT); }
 void loop() {
-  digitalWrite(7, HIGH);   // relay on: COM ↔ NO
+  digitalWrite(7, HIGH);   // relay on: COM joins NO
   delay(2000);
   digitalWrite(7, LOW);
   delay(2000);

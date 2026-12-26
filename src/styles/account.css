@@ -1,0 +1,74 @@
+/* The account: its menu, the login window and its page. And the About page. */
+
+/* ---------- menu under the initials ---------- */
+.acc-anchor { position: relative; margin-left: 4px; }
+.avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #0c4a47; font: 600 14px/1 var(--sans); }
+.topbar .avatar-btn { position: relative; width: 36px; padding: 0; border: none; border-radius: 50%; }
+.avatar-btn .dot { position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border: 2px solid var(--head); }
+.acc-menu { position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; display: grid; gap: 4px; width: min(350px, calc(100vw - 24px)); padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: var(--float); font-size: 15px; line-height: 20px; }
+.topbar .acc-menu button { border-color: var(--line-2); color: var(--ink); }
+.topbar .acc-menu button:hover:not(:disabled) { background: var(--well); color: var(--ink); }
+.topbar .acc-menu :focus-visible { outline-color: var(--brand); }
+.am-head { display: flex; align-items: center; gap: 12px; padding: 8px 8px 12px; border-bottom: 1px solid var(--line); }
+.am-head .avatar, .account-page .avatar { background: var(--brand-fill); color: var(--brand-ink); }
+.am-head > span:last-child { display: grid; min-width: 0; }
+.am-head > span:last-child > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-row { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; }
+.am-row > svg { color: var(--ink-2); }
+.am-links { display: grid; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--line); }
+.am-links a, .topbar .acc-menu .am-links button { display: flex; justify-content: flex-start; min-height: 0; padding: 10px 8px; border: none; border-radius: 8px; color: var(--ink); font: 400 15px/20px var(--sans); text-decoration: none; }
+.am-links a:hover { background: var(--well); }
+
+/* ---------- login ---------- */
+.account { max-width: 480px; }
+.acc-github { min-height: 48px; border-color: transparent; background: #1f2328; color: #fff; font-size: 16px; }
+.acc-github:hover:not(:disabled) { background: #000; }
+/* GitHub's own button for dark pages */
+:where([data-theme='dark']) .acc-github { background: #f0f3f6; color: #1f2328; }
+:where([data-theme='dark']) .acc-github:hover:not(:disabled) { background: #fff; }
+.acc-or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+.acc-or::before, .acc-or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.acc-form { display: grid; gap: 8px; }
+.acc-form .primary { justify-self: stretch; }
+.acc-code { width: 150px; letter-spacing: 0.2em; font-family: var(--mono) !important; }
+.acc-instead { display: grid; justify-items: start; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line); }
+.acc-instead button { max-width: 100%; white-space: normal; text-align: left; }
+.acc-sent { display: grid; justify-items: start; gap: 12px; overflow-wrap: anywhere; }
+.acc-toast { position: fixed; z-index: 80; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(560px, calc(100vw - 32px)); padding: 10px 10px 10px 18px; border-radius: 10px; background: var(--tip); color: #fff; box-shadow: var(--float); }
+.acc-toast .icon { color: #fff; }
+.acc-toast .icon:hover:not(:disabled) { background: #ffffff1f; color: #fff; }
+
+/* ---------- account page ---------- */
+.account-page { display: grid; gap: 40px; width: min(800px, 100%); }
+.account-page h2 { font-size: 20px; line-height: 28px; letter-spacing: 0; }
+.account-page h3 { font-size: 16px; }
+.account-page section > h2 { margin-bottom: 12px; }
+.save-row { display: flex; align-items: flex-start; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+section.save-row { align-items: center; padding: 0 0 24px; }
+.save-row > svg { margin-top: 2px; color: var(--ink-2); }
+.save-row > div { flex: 1; min-width: 0; }
+.save-row + p { margin-top: 16px; }
+.folder-ctl { display: grid; gap: 12px; margin-top: 4px; }
+.folder-ctl code { padding: 1px 5px; border-radius: 4px; background: var(--well); }
+
+/* ---------- about ---------- */
+.about { display: grid; grid-template-columns: 180px minmax(0, 720px); gap: 56px; }
+.about > div { display: grid; gap: 64px; }
+.about nav { position: sticky; top: 92px; align-self: start; display: grid; gap: 4px; margin-top: 8px; }
+.about nav a { padding: 6px 0; color: var(--ink-2); text-decoration: none; }
+.about nav a:hover { color: var(--brand); text-decoration: underline; }
+.about section { display: grid; gap: 12px; }
+.about section + section { padding-top: 40px; border-top: 1.5px solid var(--trace); }
+.about h3, .about section:first-child h2 { margin-top: 20px; font-size: 18px; line-height: 24px; letter-spacing: 0; }
+.about ul, .about ol { gap: 8px; }
+.about address { font-style: normal; }
+.connector-url { padding: 2px 6px; border-radius: 4px; background: var(--well); word-break: break-all; }
+
+@media (max-width: 960px) {
+  .about { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .about nav { position: static; display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; }
+}
+@media (max-width: 760px) {
+  .save-row { flex-wrap: wrap; }
+  .save-row > div { flex: 1 1 200px; }
+}

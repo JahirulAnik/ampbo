@@ -72,7 +72,7 @@ export const MISSIONS: Mission[] = [
     summary: 'Make the LED that is already on the board blink. No parts, no wires: just your first code.',
     needs: [],
     available: (b) => simProfile(b).builtin !== null,
-    goal: 'Press ▶ Run and watch the small "L" LED on the board blink.',
+    goal: 'Press Run and watch the small "L" LED on the board blink.',
     learn: [
       'Every Arduino program has setup(), which runs once, and loop(), which repeats forever.',
       'pinMode(LED_BUILTIN, OUTPUT) makes the LED pin an output. digitalWrite(..., HIGH) puts out voltage: the LED turns on.',
@@ -133,7 +133,7 @@ void loop() {
     minutes: 4,
     summary: 'Read a button module and light an LED while it is pressed.',
     needs: ['btnmod', 'ledmod'],
-    goal: 'Press ▶ Run, then press and hold the button on the bench a few times: the LED should follow it.',
+    goal: 'Press Run, then press and hold the button on the bench a few times: the LED should follow it.',
     learn: ['digitalRead(pin) tells you if a pin is HIGH or LOW. The button module gives HIGH while pressed.', 'if (...) { } else { } lets your code decide what to do.'],
     build: (b) => {
       const { x0, y0 } = frame(b);
@@ -293,7 +293,7 @@ void loop() {
     minutes: 6,
     summary: 'Use an ultrasonic sensor to measure how far away something is, like a bat.',
     needs: ['hcsr04'],
-    goal: 'The Serial Monitor (💻 Code page) shows the distance. Click the sensor and move its distance slider.',
+    goal: 'The Serial Monitor (on the Code page) shows the distance. Click the sensor and move its distance slider.',
     learn: [
       'The HC-SR04 sends a click of sound when TRIG gets a 10 µs pulse, then holds ECHO HIGH until the echo comes back.',
       'pulseIn(ECHO, HIGH) measures that time in microseconds. Sound needs 58 µs per centimetre there and back.',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { boards } from '../../data';
 import { CATEGORIES, LIBRARY, compDef, defaultProps } from '../../circuit/library';
 import { checkCircuit } from '../../circuit/checks';
@@ -20,29 +20,28 @@ import { simProfile, SimError } from '../../sim';
 import { CodeEditor } from '../bench/CodeEditor';
 import { SerialMonitor } from '../bench/SerialMonitor';
 import { Sound } from '../bench/sound';
-import { SeverityIcon } from '../CheckPanel';
+import { Icon, SeverityIcon } from '../icons';
 import { ConfirmButton } from '../ConfirmButton';
 import { autoBreadboard } from '../../circuit/autoBreadboard';
 import { aiQuestion } from '../../circuit/describe';
 import { AskAI } from '../studio/AskAI';
-import { Canvas, clearOfBoard, fitView, removePart, rotatePart, snap, type StudioSelection, type View } from '../studio/Canvas';
+import { Canvas, clearOfBoard, fitView, freeWidth, removePart, rotatePart, snap, type StudioSelection, type View } from '../studio/Canvas';
 import { PART_3D, spreadParts } from '../../circuit/arrange';
 import { autoColor, freeSpot, nextId } from '../../circuit/place';
-import { CATEGORY_COLOR } from '../three/BenchParts';
 import { magnet, partsOn } from '../../circuit/breadboard';
 import type { BenchEdit } from '../three/BenchParts';
 import { Inspector } from '../studio/Inspector';
 import { autoWirePart, canAutoWire } from '../../circuit/autowire';
 import { Stage } from '../Stage';
 import { simProfile as profileOf } from '../../sim';
-import { PartGraphic } from '../studio/PartGraphics';
+import { PartPicture } from '../PartPicture';
+import { ProjectPicture, useBuilt } from '../pictures';
 import { MissionPanel, hasWire } from '../studio/MissionPanel';
 import { LEVELS, MISSIONS, Observer, missionById, type Mission } from '../../circuit/missions';
 import { newProject } from '../../circuit/project';
 
 /** The starter projects: a blinking LED, and a button that lights an LED (Arduino Uno). A guest has room for one. */
 export function beginnerProjects(): StudioProject[] {
-  const uno = boards.find((b) => b.id === 'arduino-uno-r3')!;
   const led = TEMPLATES.find((t) => t.id === 'led')!.build(uno);
   const button = TEMPLATES.find((t) => t.id === 'button')!.build(uno);
   return [
@@ -63,8 +62,34 @@ function openingProjects(): StudioProject[] {
   const own = list.filter((p) => !isUntouchedStarter(p));
   return own.length ? own : [list.find((p) => p.id === selectedProject()) ?? list[0]];
 }
-/** A picture for each lesson in the lessons strip. */
-const LESSON_ICON: Record<string, string> = { 'blink-builtin': '💡', 'first-led': '🔴', 'button-led': '🔘', dimmer: '🎛️', alarm: '🔔', 'servo-sweep': '🦾', distance: '📏', oled: '🖥️', traffic: '🚦' };
+const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
+
+function CloseCard({ onClick, label = 'Close' }: { onClick: () => void; label?: string }) {
+  return (
+    <button className="icon small-btn card-close" onClick={onClick} aria-label={label} title={label}>
+      <Icon name="close" />
+    </button>
+  );
+}
+
+const uno = boards.find((b) => b.id === 'arduino-uno-r3')!;
+
+/** A mission in the strip under the work area: a picture of what you build. */
+function MissionCard({ mission: m, open, done, onClick }: { mission: Mission; open: boolean; done: boolean; onClick: () => void }) {
+  const project = useBuilt(m.build, uno);
+  return (
+    <button className={`mission-card${open ? ' on' : ''}`} onClick={onClick} title={m.summary} aria-current={open || undefined}>
+      <ProjectPicture project={project} board={uno} shape={1.5} />
+      <span>
+        <strong>{m.title}</strong>
+        <span>
+          {m.level}, {m.minutes} min
+        </span>
+      </span>
+      <i className={`pad${done ? ' on' : ''}`} role="img" aria-label={done ? 'Done' : 'Not done yet'} />
+    </button>
+  );
+}
 
 /** Share links already imported in this page visit. */
 const importedLinks = new Set<string>();
@@ -93,9 +118,9 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   }, [showStart]);
   const [mode, setMode] = useState<'edit' | 'use'>('edit');
   const [showPalette, setShowPalette] = useState(() => getItem('board-explorer:hide-palette') !== '1');
-  // the bottom panel: parts to add, or the lessons (guided missions)
-  const [dockTab, setDockTab] = useState<'parts' | 'lessons'>(() => (getItem('board-explorer:dock-tab') === 'lessons' ? 'lessons' : 'parts'));
-  const lessons = !host && dockTab === 'lessons';
+  // the bottom panel: parts to add, or the missions
+  const [dockTab, setDockTab] = useState<'parts' | 'missions'>(() => (['missions', 'lessons'].includes(getItem('board-explorer:dock-tab') ?? '') ? 'missions' : 'parts'));
+  const missions = !host && dockTab === 'missions';
   useEffect(() => void setItem('board-explorer:dock-tab', dockTab), [dockTab]);
   useEffect(() => void setItem('board-explorer:hide-palette', showPalette ? '0' : '1'), [showPalette]);
   // Full screen: the Workbench covers the whole window (works everywhere), and also asks the browser
@@ -132,13 +157,13 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const [view3d, setView3d] = useState(() => getItem('board-explorer:bench-3d') === '1');
   // refit the canvas when the work area changes size
   useEffect(() => {
-    const t = setTimeout(() => setView(fitView(project, board, canvasWrap.current?.querySelector('svg') ?? null)), 120);
+    const t = setTimeout(() => setView(fitView(project, board, desk())), 120);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showPalette, full, view3d]);
   // and when the window changes size (rotating a tablet, resizing the browser)
   const refitLatest = useRef<() => void>(() => undefined);
-  refitLatest.current = () => setView(fitView(project, board, canvasWrap.current?.querySelector('svg') ?? null));
+  refitLatest.current = () => setView(fitView(project, board, desk()));
   useEffect(() => {
     let t = 0;
     const on = () => {
@@ -172,18 +197,34 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   const [speed, setSpeed] = useState(1);
   const [muted, setMuted] = useState(false);
   const [menu, setMenu] = useState<'file' | 'projects' | 'new' | 'missions' | null>(null);
+  // the menu closes with a click beside it, or with Esc
+  const menuWrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menuWrap.current?.contains(e.target as Node)) setMenu(null);
+    };
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', close);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', close);
+    };
+  }, [menu]);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
-    if (!host || !toast) return;
+    if (!toast) return;
     const t = setTimeout(() => setToast(null), 12_000);
     return () => clearTimeout(t);
-  }, [host, toast]);
+  }, [toast]);
   const [search, setSearch] = useState('');
   const [serialFrom, setSerialFrom] = useState(0);
   const canvasWrap = useRef<HTMLDivElement>(null);
+  /** The drawing of the 2D work area. */
+  const desk = () => canvasWrap.current?.querySelector('.studio-canvas > svg') ?? null;
   // the circuit is drawn in a different-sized box on each page: fit it again
   useEffect(() => {
-    const t = setTimeout(() => setView(fitView(project, board, canvasWrap.current?.querySelector('svg') ?? null)), 80);
+    const t = setTimeout(() => setView(fitView(project, board, desk())), 80);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
@@ -382,10 +423,10 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     setTimeout(() => {
       const p = latest.current.find((x) => x.id === project.id);
       const part = p?.parts.find((q) => q.id === id);
-      const el = canvasWrap.current?.querySelector('svg');
+      const el = desk();
       if (!p || !part || !el) return;
       const d = compDef(part.type);
-      const W = el.clientWidth;
+      const W = freeWidth(el);
       const H = el.clientHeight;
       setView((v) => {
         const x0 = (part.x - d.w / 2) * v.k + v.x;
@@ -543,7 +584,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     setSelection(null);
     setSerialFrom(0);
     // show the whole board and every part when a project opens
-    const t = setTimeout(() => setView(fitView(project, board, canvasWrap.current?.querySelector('svg') ?? null)), 80);
+    const t = setTimeout(() => setView(fitView(project, board, desk())), 80);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id]);
@@ -702,7 +743,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       const b = existing ? boards.find((x) => x.id === existing.boardId)! : boards.find((x) => x.id === (usable ? board.id : 'arduino-uno-r3'))!;
       const show = () => {
         setCard('steps');
-        setTimeout(() => setView(fitView(m.build(b), b, canvasWrap.current?.querySelector('svg') ?? null)), 60);
+        setTimeout(() => setView(fitView(m.build(b), b, desk())), 60);
       };
       if (existing) {
         setCurrentId(existing.id);
@@ -750,7 +791,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     withRoom(p, latest.current, (gone) => {
       stop();
       put(p, gone);
-      setTimeout(() => setView(fitView(p, boards.find((b) => b.id === p.boardId)!, canvasWrap.current?.querySelector('svg') ?? null)), 50);
+      setTimeout(() => setView(fitView(p, boards.find((b) => b.id === p.boardId)!, desk())), 50);
       done?.();
     });
   };
@@ -759,7 +800,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     const r = switchBoard(project, board, nb);
     stop();
     update(() => r.project);
-    setTimeout(() => setView(fitView(r.project, nb, canvasWrap.current?.querySelector('svg') ?? null)), 60);
+    setTimeout(() => setView(fitView(r.project, nb, desk())), 60);
     const parts = [
       `Moved to the ${nb.name}.`,
       r.moved.length ? `Wires moved to matching pins: ${r.moved.join(', ')} (the code was updated too).` : 'Every wire kept its pin.',
@@ -794,6 +835,15 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
   };
 
   const selPart = selection?.kind === 'part' ? project.parts.find((p) => p.id === selection.id) : undefined;
+  // the card of a part opens on the side where it covers neither the part nor another card
+  const [cardLeft, setCardLeft] = useState(false);
+  useLayoutEffect(() => {
+    if (!cardOpen || !selPart) return;
+    const right = (selPart.x + compDef(selPart.type).w / 2) * view.k + view.x;
+    setCardLeft(card !== null || (!view3d && right > (canvasWrap.current?.clientWidth ?? 0) - 370));
+    // only when it opens: it stays there while the part is moved
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardOpen, selPart?.id, card, view3d]);
   const lib = LIBRARY.filter((d) => !search || `${d.name} ${d.category} ${d.description}`.toLowerCase().includes(search.toLowerCase()));
   const editorError = runError ?? compileErr;
   // "Ask AI": the question plus a full description of the project, as the user will paste it
@@ -877,7 +927,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       onSetupAll={() => {
         stop();
         update((p) => ({ ...p, parts: reference.parts, wires: reference.wires, code: reference.code }));
-        setTimeout(() => setView(fitView(reference, board, canvasWrap.current?.querySelector('svg') ?? null)), 60);
+        setTimeout(() => setView(fitView(reference, board, desk())), 60);
       }}
       onResetCode={() => update((p) => ({ ...p, code: reference.code }))}
       onRun={run}
@@ -937,7 +987,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
         (r.beside.length ? ` Beside it: ${r.beside.join('; ')}.` : '') +
         ' Press Undo to go back.',
     );
-    setTimeout(() => setView(fitView(r.project, board, canvasWrap.current?.querySelector('svg') ?? null)), 60);
+    setTimeout(() => setView(fitView(r.project, board, desk())), 60);
   };
   const pickPart = (type: string) => {
     if (running) stop();
@@ -952,73 +1002,99 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
     setPlacing(placing === type ? null : type);
   };
   const shownParts = lib.filter((d) => palCat === 'all' || d.category === palCat);
-  const lessonsDone = MISSIONS.filter((m) => doneMissions.includes(m.id)).length;
+  const missionCount = `${MISSIONS.filter((m) => doneMissions.includes(m.id)).length}/${MISSIONS.length}`;
   const dockTabs = host ? (
     <strong className="dock-title">Add parts</strong>
   ) : (
-    <div className="seg dock-tabs" role="tablist" aria-label="Bottom panel">
+    <div className="seg" role="tablist" aria-label="Bottom panel">
       <button role="tab" aria-selected={dockTab === 'parts'} className={dockTab === 'parts' ? 'on' : ''} onClick={() => setDockTab('parts')}>
         Add parts
       </button>
-      <button role="tab" aria-selected={dockTab === 'lessons'} className={dockTab === 'lessons' ? 'on' : ''} onClick={() => setDockTab('lessons')}>
-        Lessons {lessonsDone}/{MISSIONS.length}
+      <button role="tab" aria-selected={dockTab === 'missions'} className={dockTab === 'missions' ? 'on' : ''} onClick={() => setDockTab('missions')}>
+        Missions
       </button>
     </div>
+  );
+
+  const hideDock = (
+    <button className="quiet small-btn hide-dock" onClick={() => setShowPalette(false)} title="More room for the work area">
+      Hide
+    </button>
   );
 
   return (
     <div className={`studio${full ? ' full' : ''}`} ref={studioRef}>
       <div className="studio-bar">
-        <div className="menu-wrap">
+        <div className="menu-wrap" ref={menuWrap}>
           <button className="proj-btn" onClick={() => setMenu(menu ? null : 'file')} aria-expanded={menu !== null} title="Your project: rename it, open another, start a new one, share it">
-            <span aria-hidden>☰</span> <span className="proj-title">{project.name || 'Untitled'}</span> <span aria-hidden className="caret">▾</span>
+            <Icon name="menu" />
+            <span className="proj-title">{project.name || 'Untitled'}</span>
+            <Icon name="down" size={16} />
           </button>
           {menu === 'file' && (
-            <div className="menu wide file-menu" role="menu">
+            <div className="menu" role="menu">
               <label className="prop-row col">
                 <span>Project name</span>
                 <input value={project.name} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} />
               </label>
-              {!host && <><button className="tmpl" onClick={() => setMenu('new')}>
-                <strong>＋ New project</strong>
-                <span className="muted small">Start blank, from a template or from an example</span>
-              </button>
-              {(!guest || projects.length > 1) && (
-                <button className="tmpl" onClick={() => setMenu('projects')}>
-                  <strong>📁 Your projects ({projects.length})</strong>
-                  <span className="muted small">Open or delete a project</span>
-                </button>
+              {!host && (
+                <div className="menu-list">
+                  <button className="tmpl sub" onClick={() => setMenu('new')}>
+                    <strong>New project</strong>
+                    <Icon name="right" size={16} />
+                    <span>Blank, from a template or from an example</span>
+                  </button>
+                  {(!guest || projects.length > 1) && (
+                    <button className="tmpl sub" onClick={() => setMenu('projects')}>
+                      <strong>My projects</strong>
+                      <Icon name="right" size={16} />
+                      <span>Open or delete one of {projects.length}</span>
+                    </button>
+                  )}
+                  <button className="tmpl sub" onClick={() => setMenu('missions')}>
+                    <strong>Missions</strong>
+                    <Icon name="right" size={16} />
+                    <span>Small projects that guide you step by step</span>
+                  </button>
+                </div>
               )}
-              <button className="tmpl" onClick={() => setMenu('missions')}>
-                <strong>🎯 Missions</strong>
-                <span className="muted small">Short lessons that guide you step by step</span>
-              </button></>}
               <label className="prop-row col">
                 <span>Notes: what it does, how to use it</span>
                 <textarea rows={3} value={project.description} onChange={(e) => update((p) => ({ ...p, description: e.target.value }))} />
               </label>
-              {!host && <div className="row-gap">
-                <button className="small-btn" onClick={() => forMembers('share', () => void share())} title={guest ? 'Log in to share your project' : 'Copy a link that opens a copy of this project'}>
-                  {guest ? '🔒' : '🔗'} Copy share link
-                </button>
-                <button className="small-btn" onClick={exportFile} title={guest ? 'Log in to save it on your computer' : 'Save this project as a .ampbo file'}>
-                  {guest ? '🔒' : '💾'} Save to computer
-                </button>
-                <button className="small-btn" onClick={exportCode} title={guest ? 'Log in to save the code as a file' : 'Save the code as a file for the Arduino IDE'}>
-                  {guest ? '🔒' : '⬇'} Code file
-                </button>
-                <label className="small-btn file-btn">
-                  📂 Open from computer
-                  <input type="file" accept={PROJECT_FILE_TYPES} onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = '';
-                      if (f) importFile(f);
-                    }} hidden />
-                </label>
-                {!guest && <button className="small-btn" onClick={() => addProject({ ...project, id: `p${Date.now().toString(36)}`, name: `${project.name} (copy)`, created: Date.now() })}>Duplicate</button>}
-              </div>}
+              {!host && (
+                <div className="row-gap">
+                  <button className="small-btn" onClick={() => forMembers('share', () => void share())} title={guest ? 'Log in to share your project' : 'Copy a link that opens a copy of this project'}>
+                    Copy share link
+                  </button>
+                  <button className="small-btn" onClick={exportFile} title={guest ? 'Log in to save it on your computer' : 'Save this project as a .ampbo file'}>
+                    Save to computer
+                  </button>
+                  <button className="small-btn" onClick={exportCode} title={guest ? 'Log in to save the code as a file' : 'Save the code as a file for the Arduino IDE'}>
+                    Save the code file
+                  </button>
+                  <label className="btn small-btn">
+                    Open from computer
+                    <input
+                      type="file"
+                      accept={PROJECT_FILE_TYPES}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        if (f) importFile(f);
+                      }}
+                      hidden
+                    />
+                  </label>
+                  {!guest && (
+                    <button className="small-btn" onClick={() => addProject({ ...project, id: `p${Date.now().toString(36)}`, name: `${project.name} (copy)`, created: Date.now() })}>
+                      Duplicate
+                    </button>
+                  )}
+                </div>
+              )}
               <p className="muted small">
-                {project.parts.length} parts · {project.wires.length} wires ·{' '}
+                {count(project.parts.length, 'part')} and {count(project.wires.length, 'wire')},{' '}
                 {host ? (
                   'saved in this file'
                 ) : account.status === 'in' ? (
@@ -1038,19 +1114,15 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             </div>
           )}
           {menu === 'missions' && (
-            <div className="menu wide" role="menu">
+            <div className="menu" role="menu">
               {LEVELS.map((lvl) => (
-                <div key={lvl} className="mgroup">
-                  <p className="eyebrow">{lvl}</p>
+                <div key={lvl} className="menu-list">
+                  <p className="menu-title">{lvl}</p>
                   {MISSIONS.filter((m) => m.level === lvl).map((m) => (
-                    <button key={m.id} className={`tmpl${project.mission === m.id ? ' on' : ''}`} onClick={() => startMission(m)}>
-                      <strong>
-                        {doneMissions.includes(m.id) ? '✅ ' : ''}
-                        {m.title}
-                      </strong>
-                      <span className="muted small">
-                        {m.summary} · {m.minutes} min
-                      </span>
+                    <button key={m.id} className={`tmpl padded${project.mission === m.id ? ' on' : ''}`} onClick={() => startMission(m)}>
+                      <i className={`pad${doneMissions.includes(m.id) ? ' on' : ''}`} role="img" aria-label={doneMissions.includes(m.id) ? 'Done' : 'Not done yet'} />
+                      <strong>{m.title}</strong>
+                      <span>{m.summary}</span>
                     </button>
                   ))}
                 </div>
@@ -1061,12 +1133,14 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             <div className="menu" role="menu">
               {projects.map((p) => (
                 <div key={p.id} className={`menu-item${p.id === project.id ? ' on' : ''}`}>
-                  <button className="link-like" onClick={() => { setCurrentId(p.id); setMenu(null); }}>
+                  <button className="tmpl" onClick={() => { setCurrentId(p.id); setMenu(null); }}>
                     <strong>{p.name}</strong>
-                    <span className="muted small"> · {boards.find((b) => b.id === p.boardId)?.name} · {p.parts.length} parts</span>
+                    <span>
+                      {boards.find((b) => b.id === p.boardId)?.name}, {count(p.parts.length, 'part')}
+                    </span>
                   </button>
                   <ConfirmButton
-                    className="icon small"
+                    className="icon small-btn"
                     label={`Delete ${p.name}`}
                     yesText="Delete"
                     onConfirm={() => {
@@ -1078,67 +1152,68 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                       setToast(`Deleted “${p.name}”.`);
                     }}
                   >
-                    🗑
+                    <Icon name="trash" />
                   </ConfirmButton>
                 </div>
               ))}
             </div>
           )}
           {menu === 'new' && (
-            <div className="menu wide" role="menu">
-              <a className="tmpl gallery-link" href="#/projects">
-                <strong>📚 Browse 17 example projects →</strong>
-                <span className="muted small">See how each one works, then make your own copy.</span>
+            <div className="menu" role="menu">
+              <a className="tmpl" href="#/projects">
+                <strong>Start from an example</strong>
+                <span>See how each one works, then make your own copy</span>
               </a>
-              <p className="muted small">Or start from a template, for the {board.name}:</p>
-              {TEMPLATES.filter((t) => t.id !== 'night' || hasAnalog(board)).map((t) => (
-                <button key={t.id} className="tmpl" onClick={() => addProject(t.build(board))}>
-                  <strong>{t.name}</strong>
-                  <span className="muted small">{t.summary}</span>
-                </button>
-              ))}
+              <div className="menu-list">
+                <p className="menu-title">Templates for the {board.name}</p>
+                {TEMPLATES.filter((t) => t.id !== 'night' || hasAnalog(board)).map((t) => (
+                  <button key={t.id} className="tmpl" onClick={() => addProject(t.build(board))}>
+                    <strong>{t.name}</strong>
+                    <span>{t.summary}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
-        <div className="seg page-switch" role="tablist" aria-label="Workbench page">
+        <div className="seg" role="tablist" aria-label="Workbench page">
           <button role="tab" aria-selected={page === 'build'} className={page === 'build' ? 'on' : ''} onClick={() => setPage('build')} title="Build the circuit: add parts and wires">
-            {host ? 'Build' : '🔧 Build'}
+            Build
           </button>
-          <button role="tab" aria-selected={page === 'code'} className={page === 'code' ? 'on' : ''} onClick={() => setPage('code')} title="Write the code that runs on the board">
-            {host ? 'Code' : '💻 Code'}{compileErr ? ' ⚠' : ''}
+          <button role="tab" aria-selected={page === 'code'} className={page === 'code' ? 'on' : ''} onClick={() => setPage('code')} title={compileErr ? 'There is a mistake in the code' : 'Write the code that runs on the board'}>
+            Code
+            {compileErr && <Icon name="problem" size={16} />}
           </button>
         </div>
         {host ? (
-          <div className="seg chat-switch" role="group" aria-label="Chat beside the Workbench">
+          <div className="chat-switch" role="group" aria-label="Chat beside the Workbench">
             <button onClick={() => host.chat('claude')} title="Open Claude beside your circuit. It can change your project, and you see it at once.">
-              💬 Claude
+              <Icon name="ask" />
+              Claude
             </button>
             <button onClick={() => host.chat('chatgpt')} title="Open ChatGPT (Codex) beside your circuit. It can change your project, and you see it at once.">
               ChatGPT
             </button>
           </div>
         ) : (
-        <button className="ask-ai-btn" onClick={() => setAskOpen(true)} title="Get help from Claude or ChatGPT with your own account">
-          🤖 Ask AI
-        </button>
+          <button onClick={() => setAskOpen(true)} title="Get help from Claude or ChatGPT with your own account">
+            <Icon name="ask" />
+            Ask AI
+          </button>
         )}
-        {!host && <button
-          className={`lessons-pill${showPalette && dockTab === 'lessons' ? ' on' : ''}`}
-          onClick={() => {
-            setShowPalette(true);
-            setDockTab('lessons');
-          }}
-          title="Lessons: step-by-step projects that check themselves"
-        >
-          <span aria-hidden>📘</span>
-          <span className="lessons-word">Lessons</span>
-          <span className="lessons-bar" aria-hidden>
-            <i style={{ width: `${(100 * lessonsDone) / MISSIONS.length}%` }} />
-          </span>
-          <span className="lessons-count">
-            {lessonsDone}/{MISSIONS.length}
-          </span>
-        </button>}
+        {!host && (
+          <button
+            className="missions-btn"
+            onClick={() => {
+              setShowPalette(true);
+              setDockTab('missions');
+            }}
+            title="Small projects that guide you step by step and check themselves"
+          >
+            <Icon name="lessons" />
+            Missions <span className="muted">{missionCount}</span>
+          </button>
+        )}
         <span className="spacer" />
         <select className="board-pick" value={board.id} onChange={(e) => changeBoard(e.target.value)} aria-label="Board" title="The board in your project">
           {boards.map((b) => (
@@ -1147,9 +1222,15 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             </option>
           ))}
         </select>
-        <button className="icon" onClick={undo} disabled={!host && !hist(project.id).past.length} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-        <button className="icon" onClick={redo} disabled={!host && !hist(project.id).future.length} title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
-        <button className="icon" onClick={() => setMuted(!muted)} aria-label={muted ? 'Sound off' : 'Sound on'} title={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? '🔇' : '🔊'}</button>
+        <button className="icon" onClick={undo} disabled={!host && !hist(project.id).past.length} title="Undo (Ctrl+Z)" aria-label="Undo">
+          <Icon name="undo" />
+        </button>
+        <button className="icon" onClick={redo} disabled={!host && !hist(project.id).future.length} title="Redo (Ctrl+Y)" aria-label="Redo">
+          <Icon name="redo" />
+        </button>
+        <button className="icon" onClick={() => setMuted(!muted)} aria-label={muted ? 'Sound off' : 'Sound on'} title={muted ? 'Turn sound on' : 'Turn sound off'}>
+          <Icon name={muted ? 'mute' : 'sound'} />
+        </button>
         {!host && <PcLinkButton onClick={() => setLinkOpen(true)} />}
         <select className="speed-pick" value={speed} onChange={(e) => setSpeed(Number(e.target.value))} aria-label="Speed" title="Simulation speed">
           <option value={0.25}>¼×</option>
@@ -1157,10 +1238,14 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
           <option value={4}>4×</option>
         </select>
         {running ? (
-          <button className="stop" onClick={stop}>■ Stop</button>
+          <button className="stop" onClick={stop}>
+            <Icon name="stop" size={16} />
+            Stop
+          </button>
         ) : (
-          <button className="run" onClick={run} disabled={Boolean(compileErr) || board.language === 'python'} title={board.language === 'python' ? 'The simulator runs Arduino code' : compileErr ? 'Fix the code error first (Code page)' : 'Power the board and run the code'}>
-            ▶ Run
+          <button className="run primary" onClick={run} disabled={Boolean(compileErr) || board.language === 'python'} title={board.language === 'python' ? 'The simulator runs Arduino code' : compileErr ? 'Fix the code error first (Code page)' : 'Power the board and run the code'}>
+            <Icon name="run" size={16} />
+            Run
           </button>
         )}
       </div>
@@ -1169,12 +1254,14 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       {toast && (
         <div className="toast" role="status">
           {toast}
-          <button className="icon" onClick={() => setToast(null)} aria-label="Close">✕</button>
+          <button className="icon small-btn" onClick={() => setToast(null)} aria-label="Close">
+            <Icon name="close" />
+          </button>
         </div>
       )}
 
       {page === 'build' ? (
-      <div className={`studio-grid${showPalette ? '' : ' no-pal'}`}>
+      <div className="studio-grid">
         <div className="canvas-wrap" ref={canvasWrap}>
           <div className="seg view-toggle" role="group" aria-label="View">
             <button className={!view3d ? 'on' : ''} onClick={() => setView3d(false)} title="Flat view: place parts and draw wires">2D</button>
@@ -1205,7 +1292,6 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
               <Stage
                 board={board}
                 selection={wire3d && 'pin' in wire3d ? { kind: 'pin', id: wire3d.pin } : null}
-                pinStatus={{}}
                 highlightPins={new Set()}
                 onSelect={(s) => {
                   if (mode === 'edit' && !placing && s?.kind === 'pin') terminal3d({ pin: s.id });
@@ -1214,25 +1300,28 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                 bench={{ project, result: eng.result, pressed: eng.pressed, burnt: eng.burnt, angles, oleds, lcds, pixels, bytes, onPress: press, edit: edit3d, dragging: dragging3d, setPicker: setPicker3d }}
                 live={running ? live3d() : null}
                 panMode={pan3d}
+                tools={
+                  <div className="drag-does">
+                    <span className="muted small">Drag to</span>
+                    <div className="seg" role="group" aria-label="Dragging the desk">
+                      <button className={!pan3d ? 'on' : ''} aria-pressed={!pan3d} onClick={() => setPan3d(false)} title="Drag the desk to turn the view">
+                        Turn
+                      </button>
+                      <button className={pan3d ? 'on' : ''} aria-pressed={pan3d} onClick={() => setPan3d(true)} title="Drag the desk to move the whole project around (Shift + drag works too)">
+                        Move
+                      </button>
+                    </div>
+                  </div>
+                }
               />
-              <div className="seg view-drag" role="group" aria-label="Dragging the desk">
-                <button className={!pan3d ? 'on' : ''} onClick={() => setPan3d(false)} title="Drag the desk to turn the view">
-                  ↻ Turn
-                </button>
-                <button className={pan3d ? 'on' : ''} onClick={() => setPan3d(true)} title="Drag the desk to move the whole project around (Shift + drag works too)">
-                  ✥ Move
-                </button>
-              </div>
-              <p className={`bench3d-hint${wire3d || placing ? ' wiring' : ''}`}>
+              <p className={`work-hint${wire3d || placing ? ' now' : ''}`}>
                 {placing
-                  ? `Click on the desk or a breadboard to put the ${compDef(placing).name} there · Esc cancels`
+                  ? `Click on the desk or a breadboard to put the ${compDef(placing).name} there. Esc cancels.`
                   : wire3d
-                  ? `Wire from ${termName(wire3d)}: now click a pin, leg or breadboard hole to connect it · Esc cancels`
-                  : mode === 'edit'
-                    ? `Click a part for its tools (Remove, Turn, Wire it) · drag it to move it · click a pin, then another, to add a wire · drag the desk to ${pan3d ? 'move the view' : 'turn'}`
-                    : clickable
-                      ? 'Running: click buttons to press them · press ■ Stop to change the circuit'
-                      : 'Running · press ■ Stop to change the circuit'}
+                    ? `Wire from ${termName(wire3d)}: click a pin, leg or breadboard hole to connect it. Esc cancels.`
+                    : mode === 'edit'
+                      ? 'Click a part to turn, wire or remove it. Click a pin, then another, to add a wire.'
+                      : 'Press Stop to change the circuit.'}
               </p>
             </div>
           ) : (
@@ -1240,21 +1329,23 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
           )}
           <div className="float-tools">
             {problems > 0 && (
-              <button className={`float-btn warn${card === 'checks' ? ' on' : ''}`} onClick={() => setCard(card === 'checks' ? null : 'checks')} title="Problems found in the circuit">
-                ⚠ {problems}
+              <button className={`problems${card === 'checks' ? ' on' : ''}`} aria-expanded={card === 'checks'} onClick={() => setCard(card === 'checks' ? null : 'checks')} title="Problems found in the circuit">
+                <Icon name="warning" />
+                {count(problems, 'problem')}
               </button>
             )}
             {missionCard && (
-              <button className={`float-btn${card === 'steps' ? ' on' : ''}`} onClick={() => setCard(card === 'steps' ? null : 'steps')}>
-                🎯 Steps
+              <button aria-expanded={card === 'steps'} onClick={() => setCard(card === 'steps' ? null : 'steps')}>
+                Steps
               </button>
             )}
-            <button className={`float-btn${card === 'help' ? ' on' : ''}`} onClick={() => setCard(card === 'help' ? null : 'help')}>
-              ? Help
+            <button aria-expanded={card === 'help'} onClick={() => setCard(card === 'help' ? null : 'help')}>
+              <Icon name="help" />
+              Help
             </button>
             {!host && (
-              <button className="float-btn" onClick={toggleFull} title={full ? 'Exit full screen' : 'Use the whole screen'} aria-label={full ? 'Exit full screen' : 'Full screen'}>
-                {full ? '✕' : '⛶'}
+              <button className="square" onClick={toggleFull} title={full ? 'Exit full screen' : 'Use the whole screen'} aria-label={full ? 'Exit full screen' : 'Full screen'}>
+                <Icon name={full ? 'close' : 'full'} />
               </button>
             )}
           </div>
@@ -1264,52 +1355,49 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
             const open = eng.unconnected().filter((u) => u.part === selPart.id).length;
             const total = d.terminals.length;
             return (
-              <div className="part-info" role="note" aria-label={`About ${selPart.id}`}>
-                <button className="icon card-close" onClick={() => setSelection(null)} aria-label="Close">
-                  ✕
-                </button>
-                <span className="part-info-cat">
-                  <i style={{ background: CATEGORY_COLOR[d.category] }} aria-hidden /> {d.category}
-                </span>
-                <h4>
-                  {selPart.id} · {d.name}
-                </h4>
+              <div className="float-card part-info" role="note" aria-label={`About ${selPart.id}`}>
+                <CloseCard onClick={() => setSelection(null)} />
+                <h3>
+                  {selPart.id} <span className="muted">{d.name}</span>
+                </h3>
                 <p>{d.description}</p>
                 {selPart.type !== 'breadboard' && (
-                  <p className={`part-info-pins${open === 0 ? ' ok' : ''}`}>{open === 0 ? `All ${total} pins connected` : open === total ? `Not connected yet: ${total} pins to wire` : `${total - open} of ${total} pins connected`}</p>
+                  <p className={open === 0 ? 'fine' : 'loose'}>{open === 0 ? `All ${total} pins connected` : open === total ? `Not connected yet: ${total} pins to wire` : `${total - open} of ${total} pins connected`}</p>
                 )}
-                <button className="link" onClick={() => setCardOpen(true)}>
-                  Settings and connections →
+                <button className="small-btn" onClick={() => setCardOpen(true)}>
+                  Settings and connections
                 </button>
               </div>
             );
           })()}
+          {selection && cardOpen && (
+            <div className={`float-cards${cardLeft && selPart ? ' left' : ''}`}>
+              <div className="float-card">
+                <CloseCard onClick={() => setCardOpen(false)} />
+                {partCard}
+              </div>
+            </div>
+          )}
           <div className="float-cards">
             {card === 'steps' && missionCard && (
               <div className="float-card">
-                <button className="icon card-close" onClick={() => setCard(null)} aria-label="Close">✕</button>
+                <CloseCard onClick={() => setCard(null)} />
                 {missionCard}
               </div>
             )}
-            {selection && cardOpen && (
-              <div className="float-card">
-                <button className="icon card-close" onClick={() => setCardOpen(false)} aria-label="Close">✕</button>
-                {partCard}
-              </div>
-            )}
             {card === 'checks' && (
-              <div className="float-card insp">
-                <button className="icon card-close" onClick={() => setCard(null)} aria-label="Close">✕</button>
-                <p className="eyebrow">Safety checks</p>
-                {!findings.length && <p className="status ok">✓ No problems found{running ? '' : '. Press Run to check the circuit with the board powered'}.</p>}
+              <div className="float-card">
+                <CloseCard onClick={() => setCard(null)} />
+                <h3>Safety checks</h3>
+                {!findings.length && <p>{running ? 'No problems found.' : 'No problems found. Press Run to check the circuit with the board powered.'}</p>}
                 <ul className="findings">
                   {findings.map((f, i) => (
-                    <li key={i} className={f.severity}>
+                    <li key={i}>
                       <SeverityIcon severity={f.severity} />
                       <div>
                         <p>{f.message}</p>
                         {f.part && (
-                          <button className="link small" onClick={() => { setSelection({ kind: 'part', id: f.part! }); setCardOpen(true); setCard(null); }}>
+                          <button className="link" onClick={() => { setSelection({ kind: 'part', id: f.part! }); setCardOpen(true); setCard(null); }}>
                             Show {f.part}
                           </button>
                         )}
@@ -1323,61 +1411,75 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
               </div>
             )}
             {card === 'help' && (
-              <div className="float-card insp help-card">
-                <button className="icon card-close" onClick={() => setCard(null)} aria-label="Close">✕</button>
-                <p className="eyebrow">How to build</p>
-                <ol>
-                  <li><strong>Add a part:</strong> {view3d ? <>click it in <em>Add parts</em> below and it goes onto the desk, or drag it to a spot.</> : <>drag it from <em>Add parts</em> below onto the work area, or click it and then click where it goes.</>}</li>
-                  <li><strong>Wire it:</strong> click the part, then <strong>⚡ Wire it for me</strong>. Or click a dot on the part, then a pin on the board.</li>
-                  <li><strong>Move it:</strong> drag it. {view3d ? <>Click it for its toolbar: <em>Remove</em>, <em>Turn</em>, <em>Wire it</em>. </> : null}<kbd>R</kbd> turns it, <kbd>Delete</kbd> removes it, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li>
-                  <li><strong>Code it:</strong> open the <strong>💻 Code</strong> page.</li>
-                  <li><strong>Run it:</strong> press <strong>▶ Run</strong>. While it runs, click buttons and switches to use them. Press <strong>■ Stop</strong> to change the circuit again.</li>
-                </ol>
-                <p className="muted small">Breadboard: drop parts onto its holes, or press <strong>🍞 Put on breadboard</strong> in Add parts to do it for you.</p>
+              <div className="float-card">
+                <CloseCard onClick={() => setCard(null)} />
+                <h3>How to build</h3>
+                <dl className="how-build">
+                  <dt>Add a part</dt>
+                  <dd>{view3d ? 'Click it in Add parts below and it goes onto the desk, or drag it to a spot.' : 'Drag it from Add parts below onto the work area, or click it and then click where it goes.'}</dd>
+                  <dt>Wire it</dt>
+                  <dd>
+                    Click the part, then <strong>Wire it for me</strong>. Or click a dot on the part, then a pin on the board.
+                  </dd>
+                  <dt>Move it</dt>
+                  <dd>
+                    Drag it. <kbd>R</kbd> turns it, <kbd>Delete</kbd> removes it, <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes.
+                  </dd>
+                  <dt>Run it</dt>
+                  <dd>
+                    Write the code on the <strong>Code</strong> page and press <strong>Run</strong>. While it runs, click buttons and switches to use them. Press <strong>Stop</strong> to change the
+                    circuit again.
+                  </dd>
+                  <dt>Use a breadboard</dt>
+                  <dd>
+                    Drop parts onto its holes, or press <strong>Put on breadboard</strong> in Add parts.
+                  </dd>
+                </dl>
               </div>
             )}
           </div>
           {showStart && !project.parts.length && !project.wires.length && !project.mission && (
-            <div className="quickstart" role="note">
-              <button className="icon qs-close" onClick={() => setShowStart(false)} aria-label="Close and don't show again" title="Close (it will not come back)">
-                ✕
-              </button>
+            <div className="float-card quickstart" role="note">
+              <CloseCard label="Close and don't show again" onClick={() => setShowStart(false)} />
               <h3>Start in 3 steps</h3>
-              <ol>
+              <ol className="bullets">
+                <li>Drag a part from Add parts below onto the {view3d ? 'desk' : 'work area'}.</li>
                 <li>
-                  <strong>Drag a part</strong> from <em>Add parts</em> below onto the {view3d ? 'desk' : 'work area'}.
+                  Click it and press <strong>Wire it for me</strong>.
                 </li>
                 <li>
-                  Click it and press <strong>⚡ Wire it for me</strong>.
-                </li>
-                <li>
-                  Write code on the <strong>💻 Code</strong> page, then press <strong>▶ Run</strong>.
+                  Write code on the <strong>Code</strong> page, then press <strong>Run</strong>.
                 </li>
               </ol>
               {host ? (
-                <p className="muted">
-                  Or press <strong>💬 Claude</strong> above and say what you want to build.
+                <p className="muted small">
+                  Or press <strong>Claude</strong> above and say what you want to build.
                 </p>
               ) : (
                 <div className="row-gap">
-                  <button className="small-btn" onClick={() => setMenu('missions')}>🎯 Follow a mission</button>
-                  <a className="small-btn btn" href="#/projects">📚 Open an example</a>
+                  <button className="small-btn" onClick={() => setMenu('missions')}>
+                    Follow a mission
+                  </button>
+                  <a className="small-btn btn" href="#/projects">
+                    Open an example
+                  </a>
                 </div>
               )}
             </div>
           )}
           <div className={`float-status${running ? ' on' : ''}`}>
-            <span className={`dot ${running ? 'on' : ''}`} />{' '}
+            <i className="dot" />
             {running ? (
               <>
-                Running · {((eng.sim?.rt.now ?? 0) / 1000).toFixed(1)} s{pcLink.status === 'on' && <span className="st-pc"> · 🔌 PC</span>}
-                {clickable && <span className="st-more"> · click buttons to use them</span>}
+                <span>Running {((eng.sim?.rt.now ?? 0) / 1000).toFixed(1)} s</span>
+                {pcLink.status === 'on' && <span>Linked to your PC</span>}
+                {clickable && <span className="st-more">Click buttons to use them</span>}
               </>
             ) : (
               'Board off'
             )}
             {guest && !running && !eng.burnt.size && (
-              <button className="link st-login" onClick={openAccount} title="Without an account, this project is only in this browser, and there is room for one.">
+              <button className="link" onClick={openAccount} title="Without an account, this project is only in this browser, and there is room for one.">
                 Log in to save
               </button>
             )}
@@ -1389,58 +1491,41 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
           </div>
           {!showPalette && (
             <button
-              className="float-add"
+              className="float-add primary"
               onClick={() => {
                 setShowPalette(true);
                 setDockTab('parts');
               }}
             >
-              ＋ Add parts
+              <Icon name="plus" />
+              Add parts
             </button>
           )}
         </div>
         {showPalette && (
-          <section className="parts-dock" aria-label={lessons ? 'Lessons' : 'Add parts'}>
-            {lessons ? (
+          <section className="parts-dock" aria-label={missions ? 'Missions' : 'Add parts'}>
+            {missions ? (
               <>
                 <div className="dock-head">
                   {dockTabs}
-                  <span className="pal-hint">Pick a lesson: it sets up the board, gives you starter code and checks your work as you go.</span>
+                  <span className="dock-hint">A mission gives you starter code and checks your work as you go.</span>
                   <span className="spacer" />
-                  <button className="ghost small-btn" onClick={() => setShowPalette(false)} title="Hide the panel for more room">
-                    Hide ▾
-                  </button>
+                  {hideDock}
                 </div>
-                <div className="dock-items lessons-strip">
-                  {MISSIONS.map((m, i) => {
-                    const done = doneMissions.includes(m.id);
-                    const on = project.mission === m.id;
-                    return (
-                      <button key={m.id} className={`lesson-card${on ? ' on' : ''}${done ? ' done' : ''}`} onClick={() => startMission(m)} title={m.summary}>
-                        <span className="lesson-card-icon" aria-hidden>
-                          {LESSON_ICON[m.id] ?? '⭐'}
-                        </span>
-                        <span className="lesson-card-text">
-                          <strong>
-                            {i + 1}. {m.title}
-                          </strong>
-                          <span>
-                            {m.level} · {m.minutes} min
-                          </span>
-                        </span>
-                        <span className={`lesson-card-check${done ? ' on' : ''}`} aria-label={done ? 'Done' : 'Not done yet'}>
-                          {done ? '✓' : ''}
-                        </span>
-                      </button>
-                    );
-                  })}
+                <div className="dock-items">
+                  {MISSIONS.map((m) => (
+                    <MissionCard key={m.id} mission={m} open={project.mission === m.id} done={doneMissions.includes(m.id)} onClick={() => startMission(m)} />
+                  ))}
                 </div>
               </>
             ) : (
             <>
             <div className="dock-head">
               {dockTabs}
-              <input className="pal-search" placeholder="Search parts…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search parts" />
+              <label className="find">
+                <Icon name="search" />
+                <input placeholder="Search parts" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search parts" />
+              </label>
               <select value={palCat} onChange={(e) => setPalCat(e.target.value)} aria-label="Part group">
                 <option value="all">All parts</option>
                 {CATEGORIES.map((c) => (
@@ -1449,14 +1534,13 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                   </option>
                 ))}
               </select>
-              <span className="pal-hint">{placing ? `Now click where the ${compDef(placing).name} goes · Esc cancels` : view3d ? 'Click a part to put it on the desk, or drag it to the spot you want.' : 'Drag a part onto the work area, or click it and then click where it goes.'}</span>
+              <span className="dock-hint">{placing ? `Now click where the ${compDef(placing).name} goes. Esc cancels.` : view3d ? 'Click a part to put it on the desk, or drag it to a spot.' : 'Drag a part onto the work area, or click it and then click where it goes.'}</span>
               <span className="spacer" />
-              <button className="ghost small-btn" disabled={running || !project.parts.some((p) => p.type !== 'breadboard')} title={running ? 'Stop the simulation first' : 'Move your parts onto a breadboard and wire them like on a real one. You can undo it.'} onClick={putOnBreadboard}>
-                🍞 Put on breadboard
+              <button className="quiet small-btn" disabled={running || !project.parts.some((p) => p.type !== 'breadboard')} title={running ? 'Stop the simulation first' : 'Move your parts onto a breadboard and wire them like on a real one. You can undo it.'} onClick={putOnBreadboard}>
+                <Icon name="breadboard" />
+                Put on breadboard
               </button>
-              <button className="ghost small-btn" onClick={() => setShowPalette(false)} title="Hide the parts for more room">
-                Hide ▾
-              </button>
+              {hideDock}
             </div>
             <div className="dock-items">
               {shownParts.map((d) => (
@@ -1464,7 +1548,7 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                   key={d.type}
                   className={`pal-item${placing === d.type ? ' on' : ''}`}
                   onClick={() => pickPart(d.type)}
-                  title={d.description}
+                  title={`${d.name}. ${d.description}`}
                   draggable
                   onDragStart={(e) => {
                     if (running) stop();
@@ -1472,13 +1556,11 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
                     e.dataTransfer.effectAllowed = 'copy';
                   }}
                 >
-                  <svg viewBox={d.w > 90 || d.h > 100 ? `${-d.w / 2 - 4} ${-d.h / 2 - 4} ${d.w + 8} ${d.h + 8}` : '-45 -55 90 100'} width="46" height="46" aria-hidden>
-                    <PartGraphic part={{ id: '', type: d.type, x: 0, y: 0, rot: 0, props: defaultProps(d.type) }} live={{ burnt: false, pressed: false, running: false }} />
-                  </svg>
+                  <PartPicture type={d.type} size={50} />
                   <span>{d.name}</span>
                 </button>
               ))}
-              {!shownParts.length && <span className="muted small">No part matches “{search}”.</span>}
+              {!shownParts.length && <p className="muted">No part matches “{search}”.</p>}
             </div>
             </>
             )}
@@ -1488,28 +1570,33 @@ export function Studio({ defaultBoardId, sub, onConsumedSub }: { defaultBoardId:
       ) : (
         <div className="code-page">
           <div className="code-main">
-            <div className="code-head">
-              <strong>Code for the {board.name}</strong>
-              <span className="muted small">Press ▶ Run to try it. {host ? 'The small circuit shows what it does.' : 'The circuit on the right runs as you code.'}</span>
-            </div>
-                {board.language === 'python' && <p className="note warning">The {board.name} runs Python, which the simulator cannot run yet. The circuit still works with batteries.</p>}
+            <h2>Code for the {board.name}</h2>
+                {board.language === 'python' && <p className="note warning"><SeverityIcon severity="warning" /> <span>The {board.name} runs Python, which the simulator cannot run yet. The circuit still works with batteries.</span></p>}
                 <CodeEditor value={project.code} onChange={(code) => update((p) => ({ ...p, code }))} errorLine={editorError?.line || null} activeLine={running ? (eng.sim?.rt.line ?? null) : null} label="Project code" />
                 {editorError && (
-                  <p className="note error small">
-                    <SeverityIcon severity="error" /> {editorError.line ? `Line ${editorError.line}: ` : ''}
-                    {editorError.message}
+                  <p className="note error" role="status">
+                    <SeverityIcon severity="error" />
+                    <span>
+                      {editorError.line ? `Line ${editorError.line}: ` : ''}
+                      {editorError.message}
+                    </span>
                   </p>
                 )}
                 {notes.map((n, i) => (
-                  <p key={i} className="note warning small">
-                    <SeverityIcon severity="warning" /> Line {n.line}: {n.message}
+                  <p key={i} className="note warning">
+                    <SeverityIcon severity="warning" />
+                    <span>
+                      Line {n.line}: {n.message}
+                    </span>
                   </p>
                 ))}
           </div>
           <div className="code-side">
             <div className="canvas-wrap code-preview" ref={canvasWrap}>
               {canvas2d}
-              <button className="small-btn code-open-build" onClick={() => setPage('build')}>🔧 Edit the circuit</button>
+              <button className="small-btn code-open-build" onClick={() => setPage('build')}>
+                Edit the circuit
+              </button>
             </div>
                 <SerialMonitor text={(eng.sim?.rt.serialOut ?? '').slice(serialFrom)} baud={eng.sim?.rt.baud ?? 0} running={running} onSend={(t) => eng.sim && [...t, '\n'].forEach((c) => eng.sim!.rt.serialIn.push(c.charCodeAt(0)))} onClear={() => setSerialFrom(eng.sim?.rt.serialOut.length ?? 0)} extra={host ? null : <PcLinkLine onOpen={() => setLinkOpen(true)} />} />
           </div>

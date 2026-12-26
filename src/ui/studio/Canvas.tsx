@@ -3,6 +3,7 @@ import type { Board } from '../../engine';
 import { compDef, defaultProps } from '../../circuit/library';
 import { refKey, sameRef, type StudioPart, type StudioProject, type StudioWire, type TermRef } from '../../circuit/project';
 import type { SolveResult } from '../../circuit/solver';
+import { Icon } from '../icons';
 import { glow } from '../light';
 import { PartGraphic } from './PartGraphics';
 import { keypadKeyAt } from './PartGraphics2';
@@ -250,7 +251,7 @@ export function Canvas(props: Props) {
   }
   const holeTip = (bb: string, hole: string, label: string) => {
     const rep = stripHole.get(`${bb}|${stripOf(hole)}`);
-    return `${bb} · ${label}${rep ? ` · ${result.termV({ part: bb, term: rep }).toFixed(2)} V` : ''}`;
+    return `${bb}, ${label}${rep ? `: ${result.termV({ part: bb, term: rep }).toFixed(2)} V` : ''}`;
   };
 
   /** One part. A breadboard is drawn in two layers: its body under the wires, its holes above them. */
@@ -308,7 +309,7 @@ export function Canvas(props: Props) {
               };
             }}
             onPointerUp={() => interactive && pressable && part.type !== 'keypad' && onPress(part.id, false)}
-            onPointerMove={(e) => showTip(e, `${part.id} · ${def.name}${res?.i !== undefined && Math.abs(res.i) > 1e-5 ? ` · ${(Math.abs(res.i) * 1000).toFixed(1)} mA` : ''}`)}
+            onPointerMove={(e) => showTip(e, `${part.id} ${def.name}${res?.i !== undefined && Math.abs(res.i) > 1e-5 ? `: ${(Math.abs(res.i) * 1000).toFixed(1)} mA` : ''}`)}
             onPointerLeave={() => setTip(null)}
           >
             <rect x={-def.w / 2 - 6} y={-def.h / 2 - 6} width={def.w + 12} height={def.h + 12} fill="transparent" />
@@ -333,7 +334,7 @@ export function Canvas(props: Props) {
                   e.stopPropagation();
                   clickTerminal(ref);
                 }}
-                onPointerMove={(e) => showTip(e, hole ? holeTip(part.id, t.id, t.label) : loose ? `${part.id} · ${t.label} · not in a hole: drag the part a little to click it in` : `${part.id} · ${t.label} · ${volts(ref)}`)}
+                onPointerMove={(e) => showTip(e, hole ? holeTip(part.id, t.id, t.label) : loose ? `${part.id} ${t.label} is not in a hole: drag the part a little to click it in` : `${part.id} ${t.label}: ${volts(ref)}`)}
                 onPointerLeave={() => setTip(null)}
               />
             );
@@ -387,7 +388,7 @@ export function Canvas(props: Props) {
             <circle cx={1} cy={1} r={1} style={{ fill: 'var(--canvas-dot)' }} />
           </pattern>
           <filter id="drop" x="-15%" y="-15%" width="140%" height="140%">
-            <feDropShadow dx="1.5" dy="3" stdDeviation="2.5" floodColor="#3f3a30" floodOpacity="0.25" />
+            <feDropShadow dx="1.5" dy="3" stdDeviation="2.5" floodColor="#1f2b27" floodOpacity="0.25" />
           </filter>
           <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="6" />
@@ -439,7 +440,7 @@ export function Canvas(props: Props) {
                       e.stopPropagation();
                       clickTerminal(ref);
                     }}
-                    onPointerMove={(e) => showTip(e, `${p.id} · ${p.label}${pr ? ` · ${pr.v.toFixed(2)} V` : ''}`)}
+                    onPointerMove={(e) => showTip(e, `${p.id} ${p.label === p.id ? '' : p.label}${pr ? `: ${pr.v.toFixed(2)} V` : ''}`)}
                     onPointerLeave={() => setTip(null)}
                   />
                 </g>
@@ -466,12 +467,12 @@ export function Canvas(props: Props) {
                   e.stopPropagation();
                   onSelect({ kind: 'wire', id: w.id });
                 }}
-                onPointerMove={(e) => showTip(e, `${ai >= 0.0005 ? `${(ai * 1000).toFixed(ai < 0.01 ? 1 : 0)} mA` : 'no current'} · ${volts(w.a)}`)}
+                onPointerMove={(e) => showTip(e, `${ai >= 0.0005 ? `${(ai * 1000).toFixed(ai < 0.01 ? 1 : 0)} mA` : 'No current'} at ${volts(w.a)}`)}
                 onPointerLeave={() => setTip(null)}
               >
                 <path d={path} stroke="transparent" strokeWidth={12} fill="none" />
                 {sel && <path d={path} style={{ stroke: 'var(--select)' }} strokeWidth={9} fill="none" opacity={0.35} />}
-                <path d={path} stroke="#3f3a3022" strokeWidth={4.5} fill="none" strokeLinecap="round" transform="translate(1.5 3)" />
+                <path d={path} stroke="#1f2b2722" strokeWidth={4.5} fill="none" strokeLinecap="round" transform="translate(1.5 3)" />
                 <path d={path} style={{ stroke: 'var(--wire-edge)' }} strokeWidth={5.5} fill="none" strokeLinecap="round" />
                 <path d={path} stroke={w.color} strokeWidth={3.6} fill="none" strokeLinecap="round" />
                 <path d={path} stroke="#ffffff38" strokeWidth={1.1} fill="none" strokeLinecap="round" transform="translate(-0.6 -0.8)" />
@@ -510,12 +511,18 @@ export function Canvas(props: Props) {
           {tip.text}
         </div>
       )}
-      {wireFrom && <div className="sc-hint">Now click the other end of the wire · Esc to cancel</div>}
-      {placing && <div className="sc-hint">Click on the canvas to place the {compDef(placing).name}</div>}
+      {wireFrom && <div className="work-hint now">Now click the other end of the wire. Esc cancels.</div>}
+      {placing && <div className="work-hint now">Click where the {compDef(placing).name} goes. Esc cancels.</div>}
       <div className="sc-zoom">
-        <button className="icon" onClick={() => onView({ ...view, k: Math.min(3, view.k * 1.2) })} aria-label="Zoom in">＋</button>
-        <button className="icon" onClick={() => onView({ ...view, k: Math.max(0.2, view.k / 1.2) })} aria-label="Zoom out">－</button>
-        <button className="icon" onClick={() => onView(fitView(project, board, svg.current))} aria-label="Fit everything">⤢</button>
+        <button className="icon" onClick={() => onView({ ...view, k: Math.min(3, view.k * 1.2) })} aria-label="Zoom in" title="Zoom in">
+          <Icon name="plus" />
+        </button>
+        <button className="icon" onClick={() => onView({ ...view, k: Math.max(0.2, view.k / 1.2) })} aria-label="Zoom out" title="Zoom out">
+          <Icon name="minus" />
+        </button>
+        <button className="icon" onClick={() => onView(fitView(project, board, svg.current))} aria-label="Fit everything" title="Show everything">
+          <Icon name="fit" />
+        </button>
       </div>
     </div>
   );
@@ -577,9 +584,17 @@ export function rotatePart(p: StudioProject, id: string): StudioProject {
   return { ...p, parts: p.parts.map((x) => (x.id === id ? turn(x) : x)) };
 }
 
+/** The width of the work area that no card covers: the steps of a mission lie over its right side. */
+export function freeWidth(el: Element | null): number {
+  if (!el) return 800;
+  const card = el.closest('.canvas-wrap')?.querySelector('.float-cards:not(.left) > .float-card');
+  const free = card ? card.getBoundingClientRect().left - el.getBoundingClientRect().left : el.clientWidth;
+  return free > 420 ? free : el.clientWidth;
+}
+
 /** A view that shows the board and every part. */
 export function fitView(project: StudioProject, board: Board, el: Element | null): View {
-  const w = el?.clientWidth ?? 800;
+  const w = freeWidth(el);
   const h = el?.clientHeight ?? 560;
   const body = bodyBox(board);
   let x0 = body.x - 30;

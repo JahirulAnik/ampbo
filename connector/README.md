@@ -17,7 +17,7 @@ request is worked out on its own, and projects travel inside the link.
 | `list_parts` | The parts, their terminals and settings |
 | `build_project` | Builds a project from parts, wires and code, tests it for a few seconds in the simulator, and returns a link plus what the simulator saw (readings, what blinked, serial output, problems) |
 | `check_project` | Reads an Ampbo share link (project menu → Copy share link), runs it and describes it |
-| `list_examples` | The example projects, with a link to each |
+| `list_examples` | The example projects, each on its own board, with a link to open it |
 
 ## Build it
 

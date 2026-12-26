@@ -1,7 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { search, type Item, type Kind } from '../search';
+import { boards } from '../data';
+import { exampleBoard, exampleById } from '../circuit/examples';
+import { missionById } from '../circuit/missions';
+import { search, type Item } from '../search';
+import { BoardPicture } from './BoardArt';
+import { Icon } from './icons';
+import { PartPic } from './PartPic';
+import { ProjectPicture, useBuilt } from './pictures';
 
-const KIND_LABEL: Record<Kind, string> = { part: 'Part', board: 'Board', example: 'Project', mission: 'Mission', lesson: 'Lesson', page: 'Page' };
+const uno = boards.find((b) => b.id === 'arduino-uno-r3')!;
+
+function CircuitOf({ item }: { item: Item }) {
+  const example = item.kind === 'example' ? exampleById(item.id)! : null;
+  const board = example ? exampleBoard(example) : uno;
+  const project = useBuilt((example ?? missionById(item.id)!).build, board);
+  return <ProjectPicture project={project} board={board} shape={4 / 3} still />;
+}
+
+/** What was found, as a small picture. */
+function ItemPicture({ item }: { item: Item }) {
+  if (item.kind === 'part') return <PartPic type={item.id} />;
+  if (item.kind === 'board') return <BoardPicture board={boards.find((b) => b.id === item.id)!} />;
+  if (item.kind === 'lesson') return <Icon name="lessons" size={20} />;
+  if (item.kind === 'page') return <Icon name="right" size={20} />;
+  return <CircuitOf item={item} />;
+}
 
 /** Search box in the top bar: finds parts, boards, projects, missions, lessons and pages. Ctrl+K or / opens it. */
 export function SearchBox() {
@@ -34,21 +57,20 @@ export function SearchBox() {
 
   const go = (item: Item) => {
     window.location.hash = item.href;
+    window.scrollTo({ top: 0 });
     setOpen(false);
     setQ('');
     input.current?.blur();
   };
 
   return (
-    <div className="searchbox" role="search">
-      <span className="sb-icon" aria-hidden>
-        🔍
-      </span>
+    <div className="searchbox find" role="search">
+      <Icon name="search" />
       <input
         ref={input}
         value={q}
-        placeholder="Search parts, boards, projects…"
-        aria-label="Search everything"
+        placeholder="Search"
+        aria-label="Search parts, boards, projects and lessons"
         aria-expanded={open && results.length > 0}
         aria-controls="search-results"
         onChange={(e) => {
@@ -72,12 +94,10 @@ export function SearchBox() {
           }
         }}
       />
-      <kbd className="sb-kbd" aria-hidden>
-        Ctrl K
-      </kbd>
+      <kbd aria-hidden>Ctrl K</kbd>
       {open && q.trim() && (
         <div className="sb-results" id="search-results" role="listbox">
-          {!results.length && <p className="muted small sb-empty">Nothing found for “{q}”. Try a simpler word like “led”, “sensor” or “motor”.</p>}
+          {!results.length && <p className="muted sb-empty">Nothing found for “{q}”. Try a simpler word, like “led” or “motor”.</p>}
           {results.map((r, i) => (
             <button
               key={`${r.kind}:${r.id}`}
@@ -88,19 +108,18 @@ export function SearchBox() {
               onClick={() => go(r)}
               onMouseEnter={() => setActive(i)}
             >
-              <span className="sb-ico" aria-hidden>
-                {r.icon}
+              <span className="sb-pic" aria-hidden>
+                <ItemPicture item={r} />
               </span>
-              <span className="sb-text">
+              <span>
                 <strong>{r.title}</strong>
-                <span className="muted small">{r.subtitle}</span>
+                <span className="small">{r.subtitle}</span>
               </span>
-              <span className={`sb-kind k-${r.kind}`}>{KIND_LABEL[r.kind]}</span>
             </button>
           ))}
           {results.some((r) => r.kind === 'part') && (
             <a className="sb-more small" href="#/parts" onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(false)}>
-              See all parts →
+              See all parts
             </a>
           )}
         </div>

@@ -1,0 +1,118 @@
+/* Colours and type. Dark has the same names with its own values. */
+:root {
+  /* the page, what lies on it, and quiet areas in that */
+  --bg: #f4f6f5;
+  --paper: #ffffff;
+  --paper-2: #f4f6f5;
+  --well: #e6ebe9;
+  --raised: #ffffff;
+  --field: #ffffff;
+  /* text: first, second, third */
+  --ink: #14201c;
+  --ink-2: #44514c;
+  --muted: #5d6a65;
+  /* lines: around things, around controls */
+  --line: #dde3e0;
+  --line-2: #c5cecb;
+  /* the header and the start page: solder mask green */
+  --head: #0c4a47;
+  --head-2: #115652;
+  --head-ink: #ffffff;
+  --head-ink-2: #c1dcd7;
+  --head-line: #2f7a75;
+  /* a solder pad on a trace shows where you are, and what is done */
+  --pad: #d3a02c;
+  --trace: #c3cdc9;
+  /* the one accent: links, the main button, what is chosen */
+  --brand: #0f5f5c;
+  --brand-2: #0b4846;
+  --brand-ink: #ffffff;
+  --brand-soft: #dcebe8;
+  --brand-fill: #0f5f5c;
+  /* states */
+  --error: #b3261e;
+  --error-bg: #fbeae8;
+  --error-line: #eebbb6;
+  --error-fill: #c62828;
+  --warning: #875000;
+  --warning-bg: #fbf1df;
+  --warning-line: #ead6ae;
+  --ok: #1b6e3c;
+  --ok-bg: #e5f3ea;
+  --info: #35566e;
+  --info-bg: #e8eff4;
+  /* the work area in 2D, the stage around the 3D desk (its own colours: src/ui/three), pictures of parts */
+  --canvas: #fbfcfb;
+  --canvas-dot: #ccd6d1;
+  --canvas-ink: #2d3a35;
+  --canvas-ink-2: #55625c;
+  --wire-edge: #00000066;
+  --board-edge: #00000033;
+  --select: #2563eb;
+  --stage-1: #f3f5f4;
+  --stage-2: #e4eae7;
+  --picture: #ffffff;
+  /* small signs over the work area */
+  --label: #ffffffee;
+  --label-line: #14201c22;
+  --tip: #14201c;
+  --code: #17211e;
+  --code-ink: #e6eeea;
+  --code-gutter: #101816;
+  --float: 0 8px 24px rgba(15, 31, 26, 0.12);
+  --radius: 12px;
+  --sans: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --mono: 'Atkinson Hyperlegible Mono Variable', 'Cascadia Code', ui-monospace, Consolas, monospace;
+}
+
+:root[data-theme='dark'] {
+  --bg: #121715;
+  --paper: #1a211f;
+  --paper-2: #222a27;
+  --well: #29322f;
+  --raised: #3a4541;
+  --field: #141a18;
+  --ink: #e9efec;
+  --ink-2: #b6c2bd;
+  --muted: #94a19b;
+  --line: #2b3532;
+  --line-2: #44514c;
+  --head: #0b3a37;
+  --head-2: #114743;
+  --head-ink: #f0f7f5;
+  --head-ink-2: #a9cbc5;
+  --head-line: #265f5a;
+  --pad: #d8ab45;
+  --trace: #3b4844;
+  --brand: #6ccabf;
+  --brand-2: #1c7f79;
+  --brand-soft: #1d3936;
+  --brand-fill: #17706b;
+  --error: #ff9388;
+  --error-bg: #3a201f;
+  --error-line: #74413c;
+  --error-fill: #c93a33;
+  --warning: #f0b95e;
+  --warning-bg: #33280f;
+  --warning-line: #65512a;
+  --ok: #78d493;
+  --ok-bg: #1a3224;
+  --info: #a5c4da;
+  --info-bg: #1f2c35;
+  --canvas: #161c1a;
+  --canvas-dot: #35403b;
+  --canvas-ink: #d5dcd8;
+  --canvas-ink-2: #a5b0ab;
+  --wire-edge: #ffffff47;
+  --board-edge: #ffffff38;
+  --select: #7aa9f5;
+  --stage-1: #262e2b;
+  --stage-2: #161b19;
+  --picture: #222a27;
+  --label: #29312eee;
+  --label-line: #ffffff26;
+  --tip: #3f4a45;
+  --code: #0f1413;
+  --code-gutter: #0b0f0e;
+  --float: 0 8px 24px rgba(0, 0, 0, 0.45);
+}

@@ -138,7 +138,7 @@ export const ADVANCED_PARTS: CompDef[] = [
   {
     type: 'stepper', name: 'Stepper motor (28BYJ-48 + ULN2003)', category: 'Motion & sound', prefix: 'STEP', w: 116, h: 84,
     description: 'A small geared motor that turns in exact steps, 2048 for one full turn, so it can point to any angle and stay there. The ULN2003 board switches its four coils from four pins; its LEDs show which coils are on. Use the Stepper library, or switch IN1–IN4 in turn yourself.',
-    tip: 'Power the driver from 5V (about 240 mA). In code: Stepper motor(2048, IN1, IN3, IN2, IN4); — the two middle pins are swapped on purpose. It turns at most about 15 rpm.',
+    tip: 'Power the driver from 5V (about 240 mA). In code: Stepper motor(2048, IN1, IN3, IN2, IN4); the two middle pins are swapped on purpose. It turns at most about 15 rpm.',
     keywords: 'stepper motor 28byj-48 uln2003 step angle position clock hand gauge pointer robot',
     terminals: [...row([['in1', 'IN1'], ['in2', 'IN2'], ['in3', 'IN3'], ['in4', 'IN4']], -42, 48), { id: 'gnd', label: '− (GND)', x: 18, y: 48 }, { id: 'vcc', label: '+ (5–12 V)', x: 30, y: 48 }],
     props: [],

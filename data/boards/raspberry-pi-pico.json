@@ -738,10 +738,10 @@
         }
       ],
       "title": {
-        "text": "Raspberry Pi Pico",
-        "x": 42.3,
-        "y": 11.2,
-        "size": 1.2
+        "text": "Pico",
+        "x": 41.5,
+        "y": 11.5,
+        "size": 2.4
       }
     },
     "components": [

@@ -63,6 +63,16 @@ export const LED_HEX: Record<string, string> = { red: '#ff3b30', yellow: '#ffd60
 const RESISTOR_VALUES = [10, 47, 100, 150, 220, 330, 470, 680, 1000, 2200, 4700, 10000, 22000, 47000, 100000, 1000000];
 export const ohms = (v: number) => (v >= 1e6 ? `${v / 1e6} MΩ` : v >= 1000 ? `${v / 1000} kΩ` : `${v} Ω`);
 
+const BAND = ['#111', '#7b3f00', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#9e9e9e', '#fafafa'];
+/** Colour bands of a resistor value: two digits, multiplier, gold tolerance. */
+export function resistorBands(ohmsValue: number): string[] {
+  const exp = Math.floor(Math.log10(ohmsValue)) - 1;
+  const digits = Math.round(ohmsValue / 10 ** exp);
+  const d1 = Math.floor(digits / 10) % 10;
+  const d2 = digits % 10;
+  return [BAND[d1], BAND[d2], BAND[Math.max(0, exp)] ?? '#111', '#c9a227'];
+}
+
 const BASE_PARTS: CompDef[] = [
   // ---------------- Easy modules: plug-and-play boards with the resistor and parts built in
   {
@@ -81,7 +91,7 @@ const BASE_PARTS: CompDef[] = [
   {
     type: 'btnmod', keywords: 'button push press click input switch', name: 'Button module', category: 'Easy modules', prefix: 'BTN', w: 44, h: 40,
     description: 'A push button with its resistor built in. Press it and OUT goes HIGH; let go and it goes LOW. Read it with digitalRead().',
-    tip: 'Press ▶ Run, then click and hold the button to press it.',
+    tip: 'Press Run, then click and hold the button to press it.',
     terminals: [{ id: 'vcc', label: 'VCC (+)', x: -12, y: 30 }, { id: 'out', label: 'OUT', x: 0, y: 30 }, { id: 'gnd', label: 'GND', x: 12, y: 30 }],
     props: [],
   },
@@ -204,7 +214,7 @@ const BASE_PARTS: CompDef[] = [
   {
     type: 'npn', keywords: 'transistor npn switch amplifier 2n2222', name: 'NPN transistor (2N2222)', category: 'Transistors', prefix: 'Q', w: 40, h: 50,
     description: 'A current-controlled switch. A small current into the base (B) lets a much bigger current flow from collector (C) to emitter (E). Emitter goes to GND.',
-    tip: 'Typical use: pin → 1 kΩ → base; load (motor, relay, LED strip) between + and collector; emitter to GND.',
+    tip: 'Typical use: a pin through 1 kΩ to the base, the load (motor, relay, LED strip) between + and the collector, the emitter to GND.',
     terminals: [{ id: 'e', label: 'Emitter (E)', x: -12, y: 35 }, { id: 'b', label: 'Base (B)', x: 0, y: 35 }, { id: 'c', label: 'Collector (C)', x: 12, y: 35 }],
     props: [{ key: 'beta', label: 'Gain (β)', kind: 'number', value: 150, min: 20, max: 500, step: 10 }],
   },

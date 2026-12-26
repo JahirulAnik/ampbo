@@ -1,6 +1,6 @@
-// Validates every board and part file: JSON Schema, unique pin ids, matching SVG pins,
+// Validates every board and part file: JSON Schema, unique pin ids, a place on the 3D board for every pin,
 // and that sources are present. Exit code 1 on any problem (used by CI).
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv from 'ajv';
@@ -60,15 +60,6 @@ export function validateAll() {
     }
     const partIds = new Set(readdirSync(join(root, 'data/parts')).map((f) => f.replace(/\.json$/, '')));
     for (const pr of board.guide?.projects ?? []) for (const id of pr.parts) if (!partIds.has(id)) errors.push(`${where}: project "${pr.title}" uses unknown part ${id}`);
-    const svgPath = join(root, 'assets/boards', `${board.id}.svg`);
-    if (!existsSync(svgPath)) {
-      errors.push(`${where}: missing assets/boards/${board.id}.svg (run npm run svgs)`);
-    } else {
-      const svg = readFileSync(svgPath, 'utf8');
-      const svgPins = new Set([...svg.matchAll(/data-pin="([^"]+)"/g)].map((m) => m[1]));
-      for (const id of ids) if (!svgPins.has(id)) errors.push(`${where}: pin ${id} is not in the SVG`);
-      for (const id of svgPins) if (!ids.has(id)) errors.push(`assets/boards/${board.id}.svg: pin ${id} is not in the JSON`);
-    }
   }
 
   const partDir = join(root, 'data/parts');

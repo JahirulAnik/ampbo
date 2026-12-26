@@ -1,38 +1,38 @@
 /* The Workbench fills the editor of VS Code. */
 /* scroll bars and form fields go with the page (VS Code gives them its own colours) */
-html { color-scheme: light; scrollbar-color: #cfc6b4 transparent; }
-html[data-theme='dark'] { color-scheme: dark; scrollbar-color: #56615b transparent; }
+html { color-scheme: light; scrollbar-color: var(--line-2) transparent; }
+html[data-theme='dark'] { color-scheme: dark; }
 html, body { height: 100%; padding: 0; margin: 0; }
-body { font-size: 16px; color: var(--ink); background: var(--bg); font-family: var(--sans); overflow: hidden; }
+body { overflow: hidden; background: var(--bg); color: var(--ink); font: 400 16px/24px var(--sans); }
 #root { height: 100%; }
-.in-vscode { height: 100%; padding: 0.5rem; }
-.in-vscode .studio { height: 100%; gap: 0.5rem; }
-.in-vscode .studio-grid, .in-vscode .code-page { flex: 1; height: auto; min-height: 0; }
-.in-vscode .studio-grid > .canvas-wrap { height: auto; }
-.in-vscode .studio-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-.in-vscode .studio-bar { flex: none; }
+.in-vscode { height: 100%; padding: 8px; }
+.in-vscode .studio { height: 100%; gap: 8px; }
+.in-vscode .studio-grid, .in-vscode .code-page { flex: 1; height: auto; min-height: 0; gap: 8px; }
+.in-vscode .studio-grid { grid-template-rows: minmax(0, 1fr) auto; }
+.in-vscode .studio-grid > .canvas-wrap { height: auto; min-height: 0; }
 /* a slim bar: one row beside a chat, two rows when it gets narrow */
-.in-vscode .studio-bar { gap: 0.3rem; padding: 0.3rem 0.4rem; font-size: 0.88rem; }
-.in-vscode .studio-bar button { padding: 0.28rem 0.6rem; font-size: 0.88rem; }
-.in-vscode .studio-bar button.icon { padding: 0.2rem 0.4rem; }
-.in-vscode .studio-bar > select { padding: 0.28rem 0.3rem; font-size: 0.85rem; }
-.in-vscode .studio-bar .run, .in-vscode .studio-bar .stop { padding-inline: 0.9rem; }
-.in-vscode .proj-btn { max-width: 170px; }
-.in-vscode .proj-title { font-size: 0.95rem; }
-.in-vscode .board-pick { max-width: 160px; }
-@media (max-width: 860px) {
+.in-vscode .studio-bar { flex: none; gap: 6px; }
+.in-vscode .studio-bar > button, .in-vscode .studio-bar > select, .in-vscode .proj-btn, .in-vscode .chat-switch button { min-height: 32px; padding: 5px 10px; font-size: 14px; }
+.in-vscode .studio-bar > button.icon { width: 32px; padding: 0; }
+.in-vscode .studio-bar > .seg button { min-height: 26px; padding: 3px 10px; font-size: 14px; }
+.in-vscode .proj-btn { max-width: 170px; margin-left: 0; }
+.in-vscode .proj-title { font-size: 15px; }
+.in-vscode .menu { left: 0; }
+.in-vscode .board-pick { width: 160px; }
+.in-vscode .run, .in-vscode .stop { min-width: 76px; }
+@media (max-width: 960px) {
+  .in-vscode .studio-bar > * { order: 0; flex: none; }
   .in-vscode .studio-bar .spacer { display: none; }
   .in-vscode .proj-btn { max-width: 130px; }
-  .in-vscode .run, .in-vscode .stop { margin-left: auto; }
+  .in-vscode .studio-bar > .run, .in-vscode .studio-bar > .stop { margin-left: auto; }
   .in-vscode .chat-switch, .in-vscode .board-pick, .in-vscode .studio-bar > .icon, .in-vscode .speed-pick { order: 1; }
-  .in-vscode .board-pick { flex: 1 1 90px; max-width: none; width: 90px; }
+  .in-vscode .studio-bar > .board-pick { flex: 1 1 90px; width: 90px; }
 }
 @media (max-width: 640px) {
-  .in-vscode .dock-head .dock-title { display: none; }
+  .in-vscode .dock-title { display: none; }
+  .in-vscode .dock-head > .hide-dock { order: 3; }
 }
-/* messages lie over the parts for a moment, so the desk does not jump */
-.in-vscode .toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 90; width: max-content; max-width: calc(100% - 2rem); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.18); }
-/* beside a chat there is less room: the bar wraps, and the code page puts its parts below each other */
+/* beside a chat there is less room: the code page puts its parts below each other */
 @media (max-width: 1080px) {
   .in-vscode .code-page { grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
   .in-vscode .code-side { flex-direction: row; }
@@ -40,7 +40,7 @@ body { font-size: 16px; color: var(--ink); background: var(--bg); font-family: v
   .in-vscode .code-main .editor { min-height: 0; }
   .in-vscode .code-preview { height: auto; min-height: 0; }
 }
-.file-broken { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 1rem; background: color-mix(in srgb, var(--bg) 70%, transparent); }
-.file-broken .panel { max-width: 560px; display: flex; flex-direction: column; gap: 0.7rem; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18); }
-.file-broken .row-gap { flex-wrap: wrap; }
-.page-loading { padding: 3rem 1rem; }
+.in-vscode .code-side .serial { grid-template-rows: auto minmax(0, 1fr) auto; }
+.file-broken { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.file-broken .panel { display: grid; gap: 12px; max-width: 560px; box-shadow: var(--float); }
+.page-loading { padding: 48px 16px; }

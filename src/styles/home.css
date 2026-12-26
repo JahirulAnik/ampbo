@@ -1,0 +1,97 @@
+/* The start page. */
+.home { display: grid; gap: 88px; }
+.home > section:not(.hero) { width: min(1280px, 100% - 64px); margin-inline: auto; }
+
+/* ---------- a running program on our own 3D desk ---------- */
+.hero { position: relative; overflow: hidden; display: grid; align-items: center; min-height: clamp(560px, calc(100vh - 60px), 720px); background: var(--head); color: var(--head-ink); }
+.hero-text { position: relative; z-index: 1; width: 470px; margin-left: max(32px, (100vw - 1280px) / 2); padding: 40px 0 72px; }
+.hero h1 { font-size: 60px; line-height: 62px; letter-spacing: -0.03em; }
+.hero-text p { max-width: 440px; margin-top: 24px; font-size: 20px; line-height: 30px; color: var(--head-ink-2); }
+.hero-text .hero-note { margin-top: 20px; font-size: 15px; line-height: 22px; }
+.hero-go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.hero-go .btn { background: none; border-color: #ffffff52; color: var(--head-ink); }
+.hero-go .btn:hover { background: var(--head-2); }
+.hero-go .btn.primary { background: #fff; border-color: #fff; color: #0c4a47; }
+.hero-go .btn.primary:hover { background: #e3efec; border-color: #e3efec; }
+.hero-go :focus-visible { outline-color: #fff; }
+.hero-scene { position: absolute; right: 0; bottom: 0; width: min(60vw, 1040px); }
+.hero-pic { position: relative; }
+.hero-pic img { display: block; width: 100%; height: auto; }
+/* the cable comes out of the green */
+.hero-pic img:first-child { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%); mask-image: linear-gradient(90deg, transparent, #000 9%); }
+.hero-pic .lit { position: absolute; left: 75.556%; top: 28.736%; width: 24.444%; opacity: 0; transition: opacity 0.06s linear; }
+.hero-pic .lit.on { opacity: 1; }
+.hero-code { position: absolute; left: 7%; bottom: 40px; width: 330px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: var(--float); }
+.hero-code > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.hero-code pre { margin: 0; padding: 10px 12px 12px; font-size: 14px; line-height: 26px; }
+.hero-line { position: relative; display: block; padding-left: 24px; border-radius: 6px; }
+.hero-line .pad { position: absolute; left: 6px; top: 7px; visibility: hidden; background: var(--brand-soft); }
+.hero-line.now { background: var(--brand-soft); }
+.hero-line.now .pad { visibility: visible; }
+.hero-code input:not([type='checkbox']) { width: 62px; min-height: 0; height: 24px; padding: 0 2px 0 6px; border-radius: 5px; font: inherit; line-height: 22px; vertical-align: baseline; }
+
+/* ---------- where to start ---------- */
+.ways { display: grid; grid-template-columns: 7fr 5fr; gap: 32px; }
+.ways > div { display: grid; gap: 32px; }
+.way { display: block; color: inherit; text-decoration: none; }
+.way h2 { font-size: 20px; line-height: 26px; letter-spacing: 0; transition: color 0.15s; }
+.way p { margin-top: 4px; color: var(--ink-2); text-wrap: pretty; }
+.way:hover h2 { color: var(--brand); }
+.way:hover .pic { border-color: var(--brand); }
+.way.big .pic { aspect-ratio: 1.75; margin-bottom: 16px; }
+.ways > div .way { display: grid; grid-template-columns: 210px 1fr; gap: 24px; align-items: center; }
+.ways > div .pic { aspect-ratio: 1.12; padding: 18px; }
+.ways > div .way-parts { padding: 0 10px; }
+.way-parts { display: grid !important; grid-template-columns: 1fr 1fr; align-items: center; }
+
+/* ---------- missions ---------- */
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 24px; }
+.levels h3 { padding-bottom: 10px; border-bottom: 1.5px solid var(--trace); font-size: 16px; font-weight: 500; color: var(--ink-2); }
+.levels ul { padding: 0; list-style: none; }
+.levels a { display: grid; grid-template-columns: 12px 1fr auto; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.levels .pad { margin-top: 6px; }
+.levels strong { display: block; font-size: 17px; font-weight: 500; transition: color 0.15s; }
+.levels a:hover strong { color: var(--brand); }
+.levels .small { display: block; color: var(--muted); font-variant-numeric: tabular-nums; }
+.levels a > .small { margin-top: 2px; }
+
+/* ---------- every board in its real size ---------- */
+.lineup { --mm: 1.62px; }
+.lineup > div { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 32px 28px; margin-top: 28px; }
+.lineup button { display: grid; justify-items: center; align-content: start; gap: 10px; min-height: 0; padding: 0; border: none; border-radius: 4px; background: none; color: var(--ink-2); font: 400 14px/18px var(--sans); white-space: normal; }
+.lineup button { grid-template-rows: auto 36px; max-width: 180px; text-align: center; }
+.lineup button:hover:not(:disabled) { background: none; color: var(--brand); }
+.lineup .art-hole { fill: var(--bg); }
+
+@media (max-width: 1240px) {
+  .hero h1 { font-size: 50px; line-height: 52px; }
+  .hero-text { width: 400px; }
+  .hero-text p { font-size: 18px; line-height: 28px; }
+  .hero-scene { width: 62vw; }
+  .hero-code { left: 4%; bottom: 24px; }
+}
+@media (max-width: 960px) {
+  .home { gap: 64px; }
+  .home > section:not(.hero) { width: calc(100% - 48px); }
+  .hero { display: block; min-height: 0; }
+  .hero-text { width: auto; margin: 0; padding: 48px 24px 0; }
+  .hero-text p { max-width: 560px; }
+  .hero-scene { position: relative; width: 100%; margin-top: 8px; }
+  .hero-pic { width: 112%; margin-left: -12%; }
+  .ways { grid-template-columns: 1fr; }
+  .levels { gap: 28px; }
+}
+@media (max-width: 760px) {
+  .home > section:not(.hero) { width: calc(100% - 32px); }
+  .hero h1 { font-size: 40px; line-height: 43px; }
+  .hero-text { padding: 36px 16px 0; }
+  .hero-go .btn { flex: 1 1 auto; }
+  .hero-code { position: relative; left: 0; bottom: 0; width: auto; margin: -24px 16px 24px; }
+  .levels { grid-template-columns: 1fr; }
+  .ways > div .way { grid-template-columns: 132px 1fr; gap: 16px; }
+  .ways > div .pic { padding: 12px; }
+  .lineup { --mm: 1.18px; }
+  .lineup > div { gap: 24px 16px; }
+  .lineup button { max-width: 104px; }
+  .lineup button:nth-child(2) { max-width: 130px; }
+}

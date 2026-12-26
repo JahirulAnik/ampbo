@@ -1,6 +1,7 @@
 // The example project library: finished projects anyone can study, run, and copy to change.
-// Each example is built for whichever board the learner picks.
+// Each example has a board of its own, and can be built for every other board too.
 import type { Board } from '../engine';
+import { boards } from '../data';
 import { MISSIONS, digitalPins, i2cPins } from './missions';
 import type { StudioProject } from './project';
 import { BLACK, P, RED, SIG, T, TEMPLATES, frame, gnd, make, part, pwmPins, rail5, railLogic, wire } from './templates';
@@ -11,11 +12,12 @@ export type Difficulty = 'Beginner' | 'Intermediate' | 'Advanced';
 export interface Example {
   id: string;
   title: string;
-  icon: string;
   category: Category;
   difficulty: Difficulty;
   minutes: number;
   summary: string;
+  /** The board it is shown with. Distance sensors (HC-SR04) answer with 5 V, so these examples have a 5 V board. */
+  board: string;
   /** What you learn from it. */
   learn: string[];
   /** How it works, step by step, in plain words. */
@@ -69,10 +71,10 @@ export const EXAMPLES: Example[] = [
   {
     id: 'blink',
     title: 'Blinking LED',
-    icon: '💡',
     category: 'Lights',
     difficulty: 'Beginner',
     minutes: 2,
+    board: 'arduino-uno-r3',
     summary: 'An LED module that blinks once a second: the "hello world" of electronics.',
     learn: ['pinMode() and digitalWrite()', 'delay() for timing', 'How setup() and loop() work'],
     how: ['setup() makes the LED pin an output, once.', 'loop() switches the pin HIGH (LED on), waits a second, switches it LOW (off), waits again, forever.'],
@@ -82,10 +84,10 @@ export const EXAMPLES: Example[] = [
   {
     id: 'traffic',
     title: 'Traffic light',
-    icon: '🚦',
     category: 'Lights',
     difficulty: 'Beginner',
     minutes: 5,
+    board: 'raspberry-pi-pico',
     summary: 'Green, yellow and red LEDs that change like a real traffic light.',
     learn: ['Controlling several outputs', 'Writing your own function'],
     how: ['Three LED modules each have their own pin.', 'The light() function turns all three off, then the chosen one on, and waits.', 'loop() calls light() for green, yellow and red in turn.'],
@@ -95,10 +97,10 @@ export const EXAMPLES: Example[] = [
   {
     id: 'rgb',
     title: 'Colour mixer',
-    icon: '🌈',
     category: 'Lights',
     difficulty: 'Intermediate',
     minutes: 6,
+    board: 'stm32-blue-pill',
     summary: 'An RGB LED fades smoothly through every colour.',
     learn: ['PWM with analogWrite()', 'Mixing light: red + green = yellow', 'for loops'],
     how: ['Each colour of the RGB LED has its own resistor and PWM pin.', 'analogWrite() sets how bright each colour is, from 0 to 255.', 'Three for loops shift the brightness from one colour to the next.'],
@@ -108,10 +110,10 @@ export const EXAMPLES: Example[] = [
   {
     id: 'night',
     title: 'Night light',
-    icon: '🌙',
     category: 'Sensors',
     difficulty: 'Intermediate',
     minutes: 6,
+    board: 'wemos-d1-mini',
     summary: 'A light sensor makes an LED brighter as the room gets darker.',
     learn: ['Voltage dividers', 'analogRead() and map()', 'Light sensors (LDR)'],
     how: ['The light sensor and a 10 kΩ resistor make a voltage divider: the darker it is, the lower the voltage.', 'analogRead() measures that voltage.', 'map() turns "dark" into "bright LED", and analogWrite() sets the LED.'],
@@ -121,10 +123,10 @@ export const EXAMPLES: Example[] = [
   {
     id: 'button-led',
     title: 'Button and LED',
-    icon: '🔘',
     category: 'Buttons & knobs',
     difficulty: 'Beginner',
     minutes: 4,
+    board: 'stm32-nucleo-f401re',
     summary: 'The LED lights while you hold the button.',
     learn: ['digitalRead()', 'if / else decisions'],
     how: ['The button module gives HIGH on OUT while it is pressed.', 'loop() reads the button and copies it to the LED, many times a second.'],
@@ -134,10 +136,10 @@ export const EXAMPLES: Example[] = [
   {
     id: 'dimmer',
     title: 'Dimmer knob',
-    icon: '🎚️',
     category: 'Buttons & knobs',
     difficulty: 'Beginner',
     minutes: 5,
+    board: 'xiao-esp32c3',
     summary: 'Turn a knob to set the brightness of an LED.',
     learn: ['analogRead()', 'analogWrite() and PWM', 'map()'],
     how: ['The knob gives a voltage between 0 V and VCC.', 'analogRead() turns it into a number, map() scales it to 0–255.', 'analogWrite() dims the LED by switching it on and off very fast.'],
@@ -147,10 +149,10 @@ export const EXAMPLES: Example[] = [
   {
     id: 'doorbell',
     title: 'Doorbell',
-    icon: '🔔',
     category: 'Sound',
     difficulty: 'Beginner',
     minutes: 4,
+    board: 'raspberry-pi-pico-2',
     summary: 'Press the button and the buzzer plays "ding-dong".',
     learn: ['tone() and noTone()', 'Musical notes are frequencies'],
     how: ['When the button is pressed, tone() plays 880 Hz, then 660 Hz.', 'noTone() stops the sound.'],
@@ -160,10 +162,10 @@ export const EXAMPLES: Example[] = [
   {
     id: 'reaction',
     title: 'Reaction game',
-    icon: '⚡',
     category: 'Buttons & knobs',
     difficulty: 'Intermediate',
     minutes: 8,
+    board: 'esp32-s3-devkitc-1',
     summary: 'The LED lights at a random moment: press the button as fast as you can. Your time appears in the Serial Monitor.',
     learn: ['random()', 'Measuring time with millis()', 'while loops that wait for something'],
     how: [
@@ -232,10 +234,10 @@ void loop() {
   {
     id: 'servo',
     title: 'Servo sweep',
-    icon: '🦾',
     category: 'Motion',
     difficulty: 'Beginner',
     minutes: 4,
+    board: 'arduino-uno-r3',
     summary: 'A servo arm sweeps from 0° to 180° and back, like a robot arm joint.',
     learn: ['The Servo library', 'for loops that count up and down'],
     how: ['attach() connects the Servo object to a PWM pin.', 'write(angle) turns the arm; small steps with short delays make a smooth sweep.'],
@@ -245,10 +247,10 @@ void loop() {
   {
     id: 'motor',
     title: 'Motor with a transistor',
-    icon: '⚙️',
     category: 'Motion',
     difficulty: 'Advanced',
     minutes: 10,
+    board: 'arduino-mega-2560',
     summary: 'A button runs a 6 V motor through an NPN transistor, with a flyback diode, the way real robots switch motors.',
     learn: ['Why a pin cannot drive a motor', 'Transistors as switches', 'Flyback diodes', 'Separate power supplies with a shared GND'],
     how: [
@@ -263,10 +265,10 @@ void loop() {
   {
     id: 'relay',
     title: 'Relay switch',
-    icon: '🔌',
     category: 'Electronics',
     difficulty: 'Advanced',
     minutes: 8,
+    board: 'nodemcu-esp8266',
     summary: 'The board switches a relay through a transistor; the relay switches a motor on its own battery.',
     learn: ['How relays work', 'Keeping high-power circuits separate'],
     how: ['The pin switches the transistor, which powers the relay coil.', 'The coil pulls the contact over: COM connects to NO and the motor runs from its own battery.'],
@@ -276,23 +278,23 @@ void loop() {
   {
     id: 'battery-light',
     title: 'Battery light (no code)',
-    icon: '🔋',
     category: 'Electronics',
     difficulty: 'Beginner',
     minutes: 3,
+    board: 'arduino-uno-r3',
     summary: 'A battery, a switch, a resistor and an LED: a complete circuit without any board.',
     learn: ['What a closed circuit is', 'Why an LED needs a resistor', "Ohm's law"],
-    how: ['Current flows from the battery\'s +, through the switch, the resistor and the LED, back to −.', 'Press ▶ Run, then click the switch to open or close the loop.', '9 V − 2 V for the LED = 7 V across 470 Ω ≈ 15 mA: just right.'],
+    how: ['Current flows from the battery\'s +, through the switch, the resistor and the LED, back to −.', 'Press Run, then click the switch to open or close the loop.', '9 V − 2 V for the LED = 7 V across 470 Ω ≈ 15 mA: just right.'],
     ideas: ['Try a smaller resistor and watch the current (and the LED!)', 'Add a second LED in series'],
     build: fromTemplate('battery'),
   },
   {
     id: 'distance',
     title: 'Distance meter',
-    icon: '📏',
     category: 'Sensors',
     difficulty: 'Intermediate',
     minutes: 6,
+    board: 'arduino-uno-r4-wifi',
     summary: 'An ultrasonic sensor measures how far away something is and prints it.',
     learn: ['Ultrasonic sensors', 'pulseIn()', 'Speed of sound maths'],
     how: ['A 10 µs pulse on TRIG sends a click of sound.', 'ECHO stays HIGH until the echo returns; pulseIn() measures that time.', 'Sound travels 1 cm and back in about 58 µs.'],
@@ -302,10 +304,10 @@ void loop() {
   {
     id: 'parking',
     title: 'Parking sensor',
-    icon: '🚗',
     category: 'Sensors',
     difficulty: 'Intermediate',
     minutes: 8,
+    board: 'arduino-leonardo',
     summary: 'Beeps faster as you get closer, like a car\'s parking sensor. A red LED lights when you are too close.',
     learn: ['Using a measurement to control timing', 'if / else if / else'],
     how: ['readCm() measures the distance.', 'Closer means a shorter pause between beeps: the pause is the distance × 10 ms.', 'Below 10 cm the beep is continuous and the LED lights.'],
@@ -362,10 +364,10 @@ void loop() {
   {
     id: 'oled-hello',
     title: 'Hello, screen',
-    icon: '🖥️',
     category: 'Screens',
     difficulty: 'Intermediate',
     minutes: 6,
+    board: 'raspberry-pi-pico-w',
     summary: 'Text, a counter and a progress bar on a small OLED display.',
     learn: ['I2C (SDA and SCL)', 'Drawing text and shapes', 'Why you call display.display()'],
     how: ['The display is wired to the board\'s two I2C pins.', 'Every loop clears the picture, draws text and a bar, then display() shows it at once.'],
@@ -375,10 +377,10 @@ void loop() {
   {
     id: 'distance-screen',
     title: 'Distance on a screen',
-    icon: '📟',
     category: 'Screens',
     difficulty: 'Advanced',
     minutes: 10,
+    board: 'arduino-nano',
     summary: 'An ultrasonic sensor and an OLED make a pocket distance meter with a big number and a bar graph.',
     learn: ['Combining a sensor and a display', 'constrain() and map() for a bar graph'],
     how: ['readCm() measures the distance.', 'The number is printed large; map() turns 0–200 cm into a bar 0–128 pixels wide.'],
@@ -423,10 +425,10 @@ void loop() {
   {
     id: 'weather',
     title: 'Weather station',
-    icon: '🌡️',
     category: 'Screens',
     difficulty: 'Advanced',
     minutes: 10,
+    board: 'esp32-devkit-v1',
     summary: 'A DHT22 sensor shows the temperature and humidity on an OLED display.',
     learn: ['The DHT library', 'Showing decimal numbers', 'Using two libraries together'],
     how: ['Every 2 seconds the DHT22 is read (it cannot be read faster).', 'The values are drawn on the OLED, with a warning above 30 °C.'],
@@ -482,4 +484,6 @@ void loop() {
 
 export const CATEGORIES: Category[] = ['Lights', 'Buttons & knobs', 'Sound', 'Motion', 'Sensors', 'Screens', 'Electronics'];
 export const DIFFICULTIES: Difficulty[] = ['Beginner', 'Intermediate', 'Advanced'];
+/** The board an example is shown with. */
+export const exampleBoard = (e: Example): Board => boards.find((b) => b.id === e.board)!;
 export const exampleById = (id: string | undefined) => EXAMPLES.find((e) => e.id === id);

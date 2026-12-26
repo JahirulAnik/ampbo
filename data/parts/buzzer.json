@@ -2,7 +2,6 @@
   "id": "buzzer",
   "name": "Active buzzer module",
   "shortName": "Buzzer",
-  "icon": "🔊",
   "prefix": "BUZ",
   "description": "A 3-pin active buzzer module: it beeps when the signal pin is HIGH.",
   "sources": [

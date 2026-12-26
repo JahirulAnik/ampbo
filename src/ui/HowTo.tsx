@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { SITE } from '../site';
+import { Icon } from './icons';
 
 const STEPS = [
-  { title: 'Pick your board', text: 'Choose the board you own from the cards at the top. Everything on the site follows that choice.' },
-  { title: 'Explore it in 3D', text: 'Drag to turn the board. Tap a numbered marker or a single pin, and its description appears right under the board.' },
-  { title: 'Build on the Workbench', text: 'Open the Workbench and start a 🎯 mission. Each step ticks itself off: place the parts, wire them, read the code, press ▶ Run.' },
-  { title: 'Build your own idea', text: 'Add parts from the list below the work area, click a dot and then another dot to draw a wire, and write your code. Switch to 3D to build on a desk.' },
-  { title: 'Test it, then build it for real', text: 'The ⚠ button warns about anything that could damage a real board. When it works here, copy the code into the Arduino IDE.' },
+  { title: 'Pick your board', text: 'Choose the board you own on the Boards page. The lessons and the Workbench use it too.' },
+  { title: 'Look at it in 3D', text: 'Drag to turn the board. Tap a number or a pin to read what it does.' },
+  { title: 'Build a mission on the Workbench', text: 'Each mission shows you what to place and wire. A step gets its gold mark when it is done. Then press Run.' },
+  { title: 'Build your own idea', text: 'Add parts from the list below the work area. Click a dot and then another dot to draw a wire, and write your code.' },
+  { title: 'Test it, then build it for real', text: 'The Workbench warns you about anything that could damage a real board. When your project works, copy the code into the Arduino IDE.' },
 ];
 
 /** Short onboarding strip, shown until the user closes it. */
@@ -14,20 +15,19 @@ export function GuideStrip({ onOpen, onClose }: { onOpen: () => void; onClose: (
   return (
     <section className="guide-strip" aria-label="Getting started">
       <ol>
-        {STEPS.slice(0, 3).map((s, i) => (
+        {STEPS.slice(0, 3).map((s) => (
           <li key={s.title}>
-            <span className="gs-no">{i + 1}</span>
-            <span>
-              <strong>{s.title}.</strong>
-              <span className="gs-text"> {s.text.split('.')[0]}.</span>
-            </span>
+            <i className="pad" />
+            {s.title}
           </li>
         ))}
       </ol>
-      <div className="gs-actions">
-        <button className="ghost" onClick={onOpen}>Full guide</button>
-        <button className="icon" onClick={onClose} aria-label="Hide the getting started tips">✕</button>
-      </div>
+      <button className="small-btn" onClick={onOpen}>
+        Read the guide
+      </button>
+      <button className="icon small-btn" onClick={onClose} aria-label="Hide the getting started tips">
+        <Icon name="close" />
+      </button>
     </section>
   );
 }
@@ -46,12 +46,14 @@ export function GuideDialog({ open, onClose }: { open: boolean; onClose: () => v
       <div className="guide-body">
         <div className="row-between">
           <h2 id="guide-title">How to use Ampbo</h2>
-          <button className="icon" onClick={onClose} aria-label="Close">✕</button>
+          <button className="icon" onClick={onClose} aria-label="Close">
+            <Icon name="close" />
+          </button>
         </div>
         <ol className="guide-steps">
-          {STEPS.map((s, i) => (
+          {STEPS.map((s) => (
             <li key={s.title}>
-              <span className="gs-no">{i + 1}</span>
+              <i className="pad" />
               <div>
                 <strong>{s.title}</strong>
                 <p>{s.text}</p>
@@ -59,36 +61,38 @@ export function GuideDialog({ open, onClose }: { open: boolean; onClose: () => v
             </li>
           ))}
         </ol>
-        <h3>The other pages</h3>
+        <h3>The pages</h3>
         <dl className="facts">
           <dt>Boards</dt>
-          <dd>Every board in 3D: tap any part or pin to learn what it does. Below: strengths, safety notes and project ideas.</dd>
-          <dt>Workbench</dt>
-          <dd>Missions step by step, or your own project: easy modules, transistors, motors, sensors and screens, code that runs, real voltages and currents, in 2D or 3D.</dd>
-          <dt>Learn</dt>
-          <dd>Short lessons on pins, voltage, LEDs, buttons and sensors, using your board.</dd>
+          <dd>Every board in 3D, with its strengths, safety notes and project ideas.</dd>
           <dt>Parts</dt>
-          <dd>Every component: what it does, how to wire it, example code. Search with everyday words like "light" or "distance".</dd>
+          <dd>What each component does, how to wire it, and example code. You can search with everyday words like “light” or “distance”.</dd>
           <dt>Projects</dt>
-          <dd>Finished example projects to study, run and copy, and all your own projects.</dd>
+          <dd>Finished examples to run and copy, and all your own projects.</dd>
+          <dt>Workbench</dt>
+          <dd>Build a circuit in 2D or 3D, write its code and run it with real voltages and currents.</dd>
+          <dt>Learn</dt>
+          <dd>Short lessons about pins, voltage, LEDs, buttons and sensors, on your board.</dd>
           <dt>Compare</dt>
-          <dd>All boards side by side, to choose the right one for a project.</dd>
+          <dd>All boards side by side.</dd>
         </dl>
         <h3>Your account</h3>
         <p>
           You can look at everything and build one project without an account. Log in (free, with GitHub{SITE.emailLogin && ' or your email'}) to keep all your projects, open them on any computer,
           share them, and save them as files on your PC.
         </p>
-        <h3>Mouse and touch</h3>
+        <h3>Mouse and touch in 3D</h3>
         <dl className="facts">
           <dt>Turn</dt>
           <dd>Drag with one finger or the left mouse button</dd>
           <dt>Zoom</dt>
-          <dd>Pinch, or hold Ctrl (⌘ on Mac) and scroll</dd>
+          <dd>Pinch, or hold Ctrl (Cmd on a Mac) and scroll</dd>
           <dt>Move</dt>
           <dd>Drag with two fingers or the right mouse button</dd>
         </dl>
-        <button className="primary" onClick={onClose}>Got it</button>
+        <button className="primary" onClick={onClose}>
+          Close
+        </button>
       </div>
     </dialog>
   );

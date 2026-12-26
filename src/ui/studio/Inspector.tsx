@@ -9,10 +9,10 @@ const fmtA = (a?: number) => (a === undefined ? '–' : Math.abs(a) < 0.0001 ? '
 const fmtV = (v?: number) => (v === undefined ? '–' : `${v.toFixed(2)} V`);
 
 export function refLabel(project: StudioProject, _board: Board, r: TermRef): string {
-  if ('pin' in r) return `${r.pin} (board)`;
+  if ('pin' in r) return `pin ${r.pin}`;
   const part = project.parts.find((p) => p.id === r.part);
   const t = part && compDef(part.type).terminals.find((x) => x.id === r.term);
-  return `${r.part} · ${t?.label ?? r.term}`;
+  return `${r.part} ${t?.label ?? r.term}`;
 }
 
 interface Props {
@@ -40,9 +40,8 @@ export function Inspector(p: Props) {
     const i = result.wires[w.id] ?? 0;
     return (
       <div className="insp">
-        <p className="eyebrow">Wire</p>
         <h3>
-          {refLabel(project, board, w.a)} → {refLabel(project, board, w.b)}
+          Wire from {refLabel(project, board, w.a)} to {refLabel(project, board, w.b)}
         </h3>
         <dl className="facts">
           <dt>Current</dt>
@@ -56,7 +55,7 @@ export function Inspector(p: Props) {
           ))}
         </div>
         <p className="muted small">Red for +, black for GND and bright colours for signals make circuits easier to follow.</p>
-        <button className="danger small-btn" onClick={p.onDelete}>
+        <button className="danger" onClick={p.onDelete}>
           Delete wire
         </button>
       </div>
@@ -74,28 +73,27 @@ export function Inspector(p: Props) {
     if (r.region) readings.push(['State', { off: 'off', active: 'half on (active)', saturated: 'fully on (saturated)', on: 'fully on' }[r.region]]);
     if (r.brightness !== undefined) readings.push(['Brightness', p.burnt.has(part.id) ? 'burnt out' : `${Math.round(r.brightness * 100)}%`]);
     if (r.speed !== undefined) readings.push(['Speed', `${Math.round(Math.abs(r.speed) * 100)}%${r.speed < -0.02 ? ' (reverse)' : ''}`]);
-    if (r.on !== undefined) readings.push([part.type === 'relay' ? 'Contact' : 'Sound', part.type === 'relay' ? (r.on ? 'COM ↔ NO (on)' : 'COM ↔ NC (off)') : r.on ? 'beeping' : 'quiet']);
+    if (r.on !== undefined) readings.push([part.type === 'relay' ? 'Contact' : 'Sound', part.type === 'relay' ? (r.on ? 'COM joined to NO (on)' : 'COM joined to NC (off)') : r.on ? 'beeping' : 'quiet']);
     if (r.power !== undefined && Math.abs(r.power) > 0.001) readings.push(['Heat', `${(Math.abs(r.power) * 1000).toFixed(0)} mW`]);
     if (r.powered !== undefined) readings.push(['Power', r.powered ? 'OK' : 'not powered']);
     if (part.type === 'servo') readings.push(['Angle', p.angle === undefined ? 'no signal' : `${p.angle}°`]);
     return (
       <div className="insp">
-        <p className="eyebrow">{def.category}</p>
         <h3>
           {part.id} <span className="muted">{def.name}</span>
         </h3>
-        <p className="small">{def.description}</p>
+        <p>{def.description}</p>
         {p.canAutoWire(part.type) && def.terminals.some((t) => !project.wires.some((w) => sameRef(w.a, { part: part.id, term: t.id }) || sameRef(w.b, { part: part.id, term: t.id }))) && (
-          <button className="primary wire-me" onClick={() => p.onAutoWire(part.id)}>
-            ⚡ Wire it for me
+          <button className="primary" onClick={() => p.onAutoWire(part.id)}>
+            Wire it for me
           </button>
         )}
-        {def.tip && <p className="tip small">{def.tip}</p>}
+        {def.tip && <p className="note">{def.tip}</p>}
         {def.props.map((pd) => (
           <PropEditor key={pd.key} def={pd} value={part.props[pd.key]} onChange={(v) => p.onProp(part.id, pd.key, v)} />
         ))}
         {readings.length > 0 && (
-          <dl className="facts readings">
+          <dl className="facts">
             {readings.map(([k, v]) => (
               <div key={k} style={{ display: 'contents' }}>
                 <dt>{k}</dt>
@@ -106,7 +104,7 @@ export function Inspector(p: Props) {
         )}
         <h4>Connections</h4>
         {part.type === 'breadboard' ? (
-          <p className="small">
+          <p>
             {partsOn(project, part.id).length
               ? `Parts on it: ${partsOn(project, part.id).join(', ')}. `
               : 'Nothing is plugged in yet. '}
@@ -127,26 +125,16 @@ export function Inspector(p: Props) {
         </ul>
         )}
         <div className="row-gap">
-          <button className="small-btn" onClick={() => p.onRotate(part.id)}>⟳ Rotate (R)</button>
+          <button className="small-btn" onClick={() => p.onRotate(part.id)} title="Turn it a quarter (R)">
+            Rotate
+          </button>
           <button className="small-btn" onClick={() => p.onDuplicate(part.id)}>Duplicate</button>
           <button className="danger small-btn" onClick={p.onDelete}>Delete</button>
         </div>
       </div>
     );
   }
-  return (
-    <div className="insp">
-      <p className="eyebrow">How to build</p>
-      <ol className="howbuild">
-        <li><strong>Add parts:</strong> drag one up from the parts below, or click it and then click where it goes.</li>
-        <li><strong>Wire:</strong> click a terminal (a small dot), then the dot it connects to. Board pins work the same.</li>
-        <li><strong>Move:</strong> drag a part. <strong>R</strong> rotates the selected part, <strong>Delete</strong> removes it.</li>
-        <li><strong>Run:</strong> press ▶ Run. Current flows along the wires, and hovering any dot shows its voltage.</li>
-        <li><strong>Use:</strong> while it runs, click buttons and switches to use them.</li>
-      </ol>
-      <p className="muted small">Select a part to change its value and see its live readings.</p>
-    </div>
-  );
+  return null;
 }
 
 function PropEditor({ def, value, onChange }: { def: PropDef; value: number | string; onChange: (v: number | string) => void }) {

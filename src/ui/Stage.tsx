@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Board } from '../engine';
 import { BoardView } from './BoardView';
-import type { PinStatus, Selection, ViewName } from './selection';
+import { Icon } from './icons';
+import type { Selection, ViewName } from './selection';
 
 const Board3D = lazy(() => import('./three/Board3D'));
 export interface LiveState {
@@ -19,28 +20,31 @@ function hasWebGL(): boolean {
 }
 const WEBGL = hasWebGL();
 
+const VIEWS: { view: ViewName; label: string }[] = [
+  { view: 'angle', label: 'Angled' },
+  { view: 'top', label: 'Top' },
+  { view: 'front', label: 'Front' },
+];
+
 interface Props {
   board: Board;
   selection: Selection;
-  pinStatus: Record<string, PinStatus>;
   highlightPins: Set<string>;
   onSelect: (s: Selection) => void;
   /** Smaller canvas, for pages where the board sits beside other content. */
   compact?: boolean;
-  /** Hide part names on hover (for the "Find the part" game). */
-  hideNames?: boolean;
   /** Live pin and LED states while a sketch runs. */
   live?: LiveState | null;
   /** Workbench project shown around the board in 3D. */
   bench?: import('./three/BenchParts').BenchState | null;
-  /** "Assemble it" game state. */
-  assembly?: import('./three/Board3D').AssemblyState | null;
   /** Dragging slides the view (instead of turning it). */
   panMode?: boolean;
+  /** More buttons for the toolbar. */
+  tools?: ReactNode;
 }
 
 /** The board area: 3D (or flat) view with a toolbar for views, rotation and labels. */
-export function Stage({ board, selection, pinStatus, highlightPins, onSelect, compact = false, hideNames = false, live = null, assembly = null, bench = null, panMode = false }: Props) {
+export function Stage({ board, selection, highlightPins, onSelect, compact = false, live = null, bench = null, panMode = false, tools }: Props) {
   const [mode, setMode] = useState<'3d' | 'flat'>(WEBGL ? '3d' : 'flat');
   const [view, setView] = useState<ViewName>('angle');
   const [nonce, setNonce] = useState(0);
@@ -48,7 +52,7 @@ export function Stage({ board, selection, pinStatus, highlightPins, onSelect, co
   const [labels, setLabels] = useState(true);
   const [flipped, setFlipped] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
-  // A new board starts in the default 3/4 view.
+  // A new board starts in the default angled view.
   useEffect(() => {
     setView('angle');
     setNonce(0);
@@ -85,30 +89,16 @@ export function Stage({ board, selection, pinStatus, highlightPins, onSelect, co
 
   return (
     <div className={`stage${compact ? ' compact' : ''}`}>
-      <div className="stage-head">
-        <span className="stage-chip">
-          <strong>{board.name}</strong> · {board.logicVoltage} V
-        </span>
-        {!board.verified && (
-          <span className="badge warn" title="Pin data has not yet been checked against the datasheet by two reviewers.">
-            Data not yet reviewed
-          </span>
-        )}
-      </div>
-
       <div className="stage-canvas" ref={canvasRef}>
         {mode === '3d' ? (
           <Suspense fallback={<div className="stage-loading">Loading the 3D board…</div>}>
             <Board3D
               board={board}
               selection={selection}
-              pinStatus={pinStatus}
               highlightPins={highlightPins}
               showLabels={labels}
-              hideNames={hideNames}
               flipped={flipped}
               live={live}
-              assembly={assembly}
               bench={bench}
               panMode={panMode}
               autoRotate={autoRotate}
@@ -118,45 +108,46 @@ export function Stage({ board, selection, pinStatus, highlightPins, onSelect, co
             />
           </Suspense>
         ) : (
-          <BoardView
-            board={board}
-            selectedPin={selection?.kind === 'pin' ? selection.id : null}
-            pinStatus={pinStatus}
-            highlightPins={highlightPins}
-            onPinClick={(id) => onSelect({ kind: 'pin', id })}
-          />
+          <BoardView board={board} selection={selection} highlightPins={highlightPins} numbers={labels} onSelect={onSelect} />
         )}
-        {mode === '3d' && board.model3d.glb && <span className="credit">{board.model3d.glb.credit}</span>}
-        {!bench && (
-        <p className="stage-hint">
-          {mode === '3d' ? 'Drag to turn · Ctrl + scroll or pinch to zoom · Tap a number or a pin' : 'Tap a pin to learn about it'}
-        </p>
+        {mode === '3d' && !bench && (
+          <p className="stage-hint">
+            Drag to turn, hold Ctrl and scroll to zoom
+            {board.model3d.glb && <span>{board.model3d.glb.credit}</span>}
+          </p>
         )}
-        {zoomHint && mode === '3d' && <div className="zoom-hint">Hold Ctrl (⌘ on Mac) and scroll to zoom</div>}
+        {zoomHint && mode === '3d' && <div className="zoom-hint">Hold Ctrl (⌘ on a Mac) and scroll to zoom</div>}
       </div>
 
       <div className="toolbar" role="toolbar" aria-label="Board view">
+        {mode === '3d' && tools}
         {mode === '3d' && (
           <>
-            <div className="seg">
-              <button className={view === 'angle' ? 'on' : ''} onClick={() => go('angle')}>3/4</button>
-              <button className={view === 'top' ? 'on' : ''} onClick={() => go('top')}>Top</button>
-              <button className={view === 'front' ? 'on' : ''} onClick={() => go('front')}>Front</button>
+            <div className="seg" role="group" aria-label="Look from">
+              {VIEWS.map((v) => (
+                <button key={v.view} className={view === v.view ? 'on' : ''} aria-pressed={view === v.view} onClick={() => go(v.view)}>
+                  {v.label}
+                </button>
+              ))}
             </div>
-            <button className={`tool${flipped ? ' on' : ''}`} onClick={() => setFlipped((f) => !f)} aria-pressed={flipped} title="Turn the board over to see the underside">
-              ⇅ {flipped ? 'Top side' : 'Flip over'}
+            <button className="quiet" onClick={() => setFlipped((f) => !f)} aria-pressed={flipped} aria-label="Flip over" title="Turn the board over to see the other side">
+              <Icon name="flip" />
+              <span>Flip over</span>
             </button>
-            <button className={`tool${autoRotate ? ' on' : ''}`} onClick={() => setAutoRotate((r) => !r)}>
-              ⟳ Rotate
-            </button>
-            <button className={`tool${labels ? ' on' : ''}`} onClick={() => setLabels((l) => !l)}>
-              ① Labels
+            <button className="quiet" onClick={() => setAutoRotate((r) => !r)} aria-pressed={autoRotate} aria-label="Rotate" title="Let the board turn slowly">
+              <Icon name="turn" />
+              <span>Rotate</span>
             </button>
           </>
         )}
-        {WEBGL && (
-          <button className="tool" onClick={() => setMode(mode === '3d' ? 'flat' : '3d')}>
-            {mode === '3d' ? 'Flat view' : '3D view'}
+        <button className="quiet" onClick={() => setLabels((l) => !l)} aria-pressed={labels} aria-label={bench ? 'Names' : 'Numbers'} title={bench ? 'Show or hide the names of the parts' : 'Show or hide the numbers on the board'}>
+          <Icon name="label" />
+          <span>{bench ? 'Names' : 'Numbers'}</span>
+        </button>
+        {WEBGL && !bench && (
+          <button className="quiet flat-btn" onClick={() => setMode(mode === '3d' ? 'flat' : '3d')} aria-label={mode === '3d' ? '2D view' : '3D view'} title={mode === '3d' ? 'The board from above' : 'Turn the board in 3D'}>
+            {mode === '3d' ? '2D' : '3D'}
+            <span>view</span>
           </button>
         )}
       </div>

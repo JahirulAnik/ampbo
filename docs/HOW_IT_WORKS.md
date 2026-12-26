@@ -16,26 +16,31 @@ The technical notes. For a short overview, see the [README](../README.md).
 ## Data, engine and screen
 
 ```
-data/boards/*.json  ─┐
-data/parts/*.json   ─┼─> src/engine (pure TypeScript) ─> findings, suggested pins, code
-assets/boards/*.svg ─┘            │
-                                  └─> src/ui (React) renders the board, parts and results
+data/boards/*.json ─┬─> src/engine (pure TypeScript) ─> findings, suggested pins, code
+data/parts/*.json  ─┘            │
+                                 └─> src/ui (React) renders the board, parts and results
 ```
 
 - `src/engine/` has no UI imports. `check(board, parts, wiring)` returns `{severity, pin, part, message, sourceUrl}[]`, so the engine can later run in a CLI, a VS Code extension or a PlatformIO plugin.
 - Each rule is one file in `src/engine/rules/` with one test file in `tests/rules/`.
-- Lessons, quiz questions, missions and comparison numbers (`src/learn/`) are computed from the board data, so a new board gets them for free.
+- Lessons, missions and comparison numbers (`src/learn/`) are computed from the board data, so a new board gets them for free.
 
 ## Boards in 2D and 3D
 
-- Board SVGs are generated from the board JSON (`npm run svgs`), so pin ids always match.
-- The 3D board is built from the `model3d` section of each board JSON (React Three Fiber): PCB size, parts with their descriptions, small resistors and capacitors, and pin headers whose slots list the pin ids. The validator checks that every pin sits in exactly one header slot. Textures (solder mask, traces, silkscreen, chip markings) are drawn in the browser; lighting uses a generated studio environment, so nothing is downloaded from a CDN.
+- The 3D board is built from the `model3d` section of each board JSON (React Three Fiber): PCB size, parts with their descriptions, small resistors and capacitors, and pin headers whose slots list the pin ids. The board from above (`src/ui/BoardArt.tsx`: lists, small pictures and the 2D view) is drawn from the same data. The validator checks that every pin sits in exactly one header slot. Textures (solder mask, traces, silkscreen, chip markings) are drawn in the browser; lighting uses a generated studio environment, so nothing is downloaded from a CDN.
 - Where the maker publishes a 3D model under a licence that allows it, the board uses the real geometry: `scripts/convert-step.mjs` turns the STEP file into `assets/models/<board>.glb`, and `model3d.glb` plus each part's `meshes` map the model's solids to board parts. Today this is the Raspberry Pi Pico.
 - An LED that is on glows with see-through pictures of light (`LedLight` in `src/ui/three/parts.tsx`), never with a lamp of three.js. When the number of lamps changes, three.js prepares every material again, and the desk stops for about a second. `tests/light.test.ts` watches this.
 
-## Light and dark
+## The look
 
-- Every colour has a name in `src/styles.css`. The light values are at the top (`:root`), the dark ones at the end (`:root[data-theme='dark']`). Use a name for a new colour, not a fixed value.
+- `src/styles.css` loads one file for each area from `src/styles/`: names of the colours, basic elements (buttons, fields, windows), then the pages. The VS Code extension uses the same files.
+- The green is solder mask, a line is a trace, and a gold ring on it is a solder pad: it marks where you are and what is done. That is the whole decoration.
+- Symbols are line icons from `src/ui/icons.tsx`, never emojis. Pictures of boards, parts and projects are drawn from the real data (`BoardArt`, `PartPicture`, `CircuitPicture`), so they are always right.
+- The font is Atkinson Hyperlegible (SIL Open Font License), made for people who read with difficulty. It comes with the app, not from another server.
+
+### Light and dark
+
+- Every colour has a name in `src/styles/tokens.css`: first the light values (`:root`), then the dark ones (`:root[data-theme='dark']`). Use a name for a new colour, not a fixed value.
 - `src/theme.ts` sets `data-theme` on `<html>`: your choice with the button at the top, or else the setting of the device. `index.html` does the same before the first picture, so a dark page never flashes white. `tests/theme.test.ts` checks both, and that text stays easy to read.
 - Inside VS Code there is no button: the Workbench has the colours of VS Code, and changes with them (`vscode/page/theme.ts`). `pageHtml` in `vscode/extension.ts` writes `data-theme` for the first picture.
 - The 3D desk cannot use a style sheet. It asks `useTheme()`.

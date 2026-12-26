@@ -12,7 +12,7 @@ import { boardText, findBoard, parseEnd, partText, pinsText } from '../src/circu
 import { testProject, type TestRun } from '../src/circuit/testRun';
 import { autoBreadboard } from '../src/circuit/autoBreadboard';
 import { BLACK, RED, SIG, frame, make } from '../src/circuit/templates';
-import { EXAMPLES } from '../src/circuit/examples';
+import { EXAMPLES, exampleBoard } from '../src/circuit/examples';
 // the Ampbo logo, built into the connector so every Claude app can show it
 import { LOGO_PNG } from './logo';
 import { CODE_RULES } from '../src/sim/rules';
@@ -25,8 +25,8 @@ How to work:
 1. Pick a board with list_boards (default: arduino-uno-r3) and read its pins with get_board. Use the pin ids for wires and the pin's "in code" name in the sketch.
 2. Pick parts with list_parts. For beginners prefer the "Easy modules" (they have their resistor built in). A bare LED always needs a resistor (220–470 Ω). On 3.3 V boards, power sensors from 3V3 unless they need 5 V.
 3. Call build_project with the parts, the wires and the full Arduino code. ${CODE_RULES} build_project tests the project in the simulator and reports problems: fix them and call it again until it reports none.
-4. Always give the user the link from build_project and tell them to open it, then press ▶ Run.
-PC link: the board can show what the user's real PC knows, for example the song that plays (YouTube in the browser, Spotify). Use Serial.begin(9600) and read whole lines with Serial.readStringUntil('\\n'). These lines arrive when something changes, and all of them when the board starts: SONG=title, ARTIST=name, PLAYING=1 or 0, TIME=17:05, LOAD=0 to 100 (how busy the PC is, percent). Only plain letters arrive. build_project tests without a PC, so nothing arrives there: show a waiting text first. Tell the user to press 🔌 PC link and then Link my PC in the Workbench (Windows; the first time it asks them to open a small helper file), then ▶ Run.
+4. Always give the user the link from build_project and tell them to open it, then press Run.
+PC link: the board can show what the user's real PC knows, for example the song that plays (YouTube in the browser, Spotify). Use Serial.begin(9600) and read whole lines with Serial.readStringUntil('\\n'). These lines arrive when something changes, and all of them when the board starts: SONG=title, ARTIST=name, PLAYING=1 or 0, TIME=17:05, LOAD=0 to 100 (how busy the PC is, percent). Only plain letters arrive. build_project tests without a PC, so nothing arrives there: show a waiting text first. Tell the user to press PC link and then Link my PC in the Workbench (Windows; the first time it asks them to open a small helper file), then Run.
 If the user shares an Ampbo link, call check_project to see their project and what the simulator says about it.`;
 
 const site = (base: string) => (base.endsWith('/') ? base : `${base}/`);
@@ -216,7 +216,7 @@ export function createServer(baseUrl: string): McpServer {
       const code = link.includes('#/workbench/') ? link.slice(link.indexOf('#/workbench/') + '#/workbench/'.length) : link.trim();
       const { project, problem } = await readShared(code.split(/[?\s]/)[0]);
       if (problem === 'newer') return fail('This project uses a part or board this connector does not know yet. Update the connector, or open the link in Ampbo.');
-      if (!project) return fail('That does not look like an Ampbo share link. In Ampbo, open the project menu (☰ next to the project name) and choose Copy share link.');
+      if (!project) return fail('That does not look like an Ampbo share link. In Ampbo, open the project menu (the name of the project, at the top left) and choose Copy share link.');
       const board = boards.find((b) => b.id === project.boardId);
       if (!board) return fail(`The project uses a board this connector does not know (${project.boardId}).`);
       const s = testProject(project, board, seconds);
@@ -229,17 +229,17 @@ export function createServer(baseUrl: string): McpServer {
     {
       title: 'List example projects',
       description: 'Ready-made Ampbo example projects (blinking LED, traffic light, night light...) with a link to open each one.',
-      inputSchema: { board_id: z.string().default('arduino-uno-r3').describe('Board to build them on') },
+      inputSchema: { board_id: z.string().optional().describe('Board to build them all on. Without it, each example comes on its own board') },
       annotations: readOnly,
     },
     async ({ board_id }) => {
-      const board = findBoard(board_id);
-      if (!board) return fail(`No board "${board_id}".`);
-      if (board.language === 'python') return fail(`The ${board.name} runs Python, and the examples are Arduino projects. Pick an Arduino-style board, for example arduino-uno-r3.`);
+      const board = board_id ? findBoard(board_id) : undefined;
+      if (board_id && !board) return fail(`No board "${board_id}".`);
+      if (board?.language === 'python') return fail(`The ${board.name} runs Python, and the examples are Arduino projects. Pick an Arduino-style board, for example arduino-uno-r3.`);
       const lines: string[] = [];
       for (const e of EXAMPLES) {
-        const p = e.build(board);
-        lines.push(`- ${e.title} (${e.difficulty}, ${e.minutes} min): ${e.summary}\n  ${await linkFor(baseUrl, p)}`);
+        const on = board ?? exampleBoard(e);
+        lines.push(`- ${e.title} (${on.name}, ${e.difficulty}, ${e.minutes} min): ${e.summary}\n  ${await linkFor(baseUrl, e.build(on))}`);
       }
       return text(lines.join('\n'));
     },

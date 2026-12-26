@@ -96,7 +96,7 @@ export function autoWirePart(project: StudioProject, board: Board, partId: strin
     const b: TermRef = { part: partId, term: t.id };
     const kind = target.functions.includes('gnd') ? '#212121' : target.functions.some((f) => f.startsWith('power')) ? '#e53935' : ['#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#06b6d4'][wires.length % 5];
     wires.push({ id: `aw${Date.now().toString(36)}${project.wires.length}-${wires.length}`, a, b, color: kind });
-    made.push(`${t.id.toUpperCase()} → ${target.id}${target.code && target.code !== target.id && isSignal(target) ? ` (pin ${target.code} in code)` : ''}`);
+    made.push(`${t.id.toUpperCase()} to ${target.id}${target.code && target.code !== target.id && isSignal(target) ? ` (pin ${target.code} in code)` : ''}`);
   }
   return { project: { ...project, wires: [...project.wires, ...wires] }, made, left };
 }

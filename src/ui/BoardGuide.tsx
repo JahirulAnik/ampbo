@@ -1,72 +1,98 @@
+import { useMemo } from 'react';
 import type { Board } from '../engine';
 import { partDefs } from '../data';
+import { ideaProject } from '../circuit/fromParts';
+import { Icon } from './icons';
+import { SpecList } from './PartsList';
+import { ProjectPicture, usePlay } from './pictures';
 
-/** Overview, strengths, trade-offs, safety notes, project ideas and official links for a board. */
-export function BoardGuide({ board, onBuild }: { board: Board; onBuild: (parts: string[]) => void }) {
+/** "3 × LED, Servo" */
+export function countNames(names: string[]): string {
+  const n = new Map<string, number>();
+  for (const x of names) n.set(x, (n.get(x) ?? 0) + 1);
+  return [...n].map(([name, k]) => (k > 1 ? `${k} × ${name}` : name)).join(', ');
+}
+
+/** Overview, strengths, trade-offs, safety notes, facts, official links and project ideas for a board. */
+export function BoardGuide({ board, onBuild }: { board: Board; onBuild: (parts: string[], title: string) => void }) {
   const g = board.guide;
-  const icon = (id: string) => partDefs.find((d) => d.id === id);
   return (
-    <section className="guide-section" aria-label={`About the ${board.name}`}>
-      <div className="panel guide-about">
-        <p className="eyebrow">Board guide</p>
-        <h2>About the {board.name}</h2>
-        <p className="lead">{g.overview}</p>
-        <div className="guide-cols">
-          <div>
-            <h4 className="good">Strengths</h4>
-            <ul className="ticks">
-              {g.strengths.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h4 className="meh">Trade-offs</h4>
-            <ul className="dashes">
-              {g.tradeoffs.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <div className="safety">
-          <h4>⚠ Safety first</h4>
-          <ul>
-            {g.safety.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="links">
-          <span className="muted small">Official documentation:</span>
-          {g.links.map((l) => (
-            <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="small">
-              {l.label} ↗
-            </a>
-          ))}
-        </div>
-      </div>
-      <div className="panel guide-projects">
-        <p className="eyebrow">Project ideas</p>
-        <h3>Things to build with it</h3>
-        <div className="projects">
-          {g.projects.map((pr) => (
-            <article key={pr.title} className="project">
-              <div className="project-icons" aria-hidden>
-                {pr.parts.map((p, i) => (
-                  <span key={i}>{icon(p)?.icon}</span>
+    <>
+      <div className="board-guide">
+        <section>
+          <h2>About the {board.name}</h2>
+          <p className="lead">{g.overview}</p>
+          <div className="two">
+            <div>
+              <h3>Strengths</h3>
+              <ul className="checks">
+                {g.strengths.map((s) => (
+                  <li key={s}>
+                    <Icon name="check" />
+                    {s}
+                  </li>
                 ))}
-              </div>
-              <h4>{pr.title}</h4>
-              <p>{pr.text}</p>
-              <p className="muted small">Parts: {pr.parts.map((p) => icon(p)?.shortName ?? p).join(', ')}</p>
-              <button className="secondary small-btn" onClick={() => onBuild(pr.parts)}>
-                Start this project →
-              </button>
-            </article>
+              </ul>
+            </div>
+            <div>
+              <h3>Trade-offs</h3>
+              <ul className="checks no">
+                {g.tradeoffs.map((s) => (
+                  <li key={s}>
+                    <Icon name="minus" />
+                    {s}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="note warning">
+            <Icon name="warning" />
+            <div>
+              <h3>Safety</h3>
+              <ul className="bullets">
+                {g.safety.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <p className="docs">
+            Official documentation:
+            {g.links.map((l) => (
+              <a key={l.url} href={l.url} target="_blank" rel="noreferrer">
+                {l.label}
+              </a>
+            ))}
+          </p>
+        </section>
+        <SpecList board={board} />
+      </div>
+      <section className="ideas">
+        <h2>Things to build with it</h2>
+        <div className="cards">
+          {g.projects.map((p) => (
+            <Idea key={`${board.id}/${p.title}`} board={board} idea={p} onBuild={onBuild} />
           ))}
         </div>
-      </div>
-    </section>
+      </section>
+    </>
+  );
+}
+
+function Idea({ board, idea, onBuild }: { board: Board; idea: Board['guide']['projects'][number]; onBuild: (parts: string[], title: string) => void }) {
+  const project = useMemo(() => ideaProject(board, idea.parts, idea.title), [board, idea]);
+  const [play, card] = usePlay();
+  return (
+    <article className="card" {...card}>
+      <ProjectPicture project={project} board={board} whole play={play} />
+      <h3 className="card-title">
+        <button className="card-link" onClick={() => onBuild(idea.parts, idea.title)}>
+          {idea.title}
+        </button>
+      </h3>
+      <p>{idea.text}</p>
+      <p className="small muted">{countNames(idea.parts.map((id) => partDefs.find((d) => d.id === id)?.shortName ?? id))}</p>
+    </article>
   );
 }

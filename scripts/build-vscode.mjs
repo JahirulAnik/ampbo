@@ -95,7 +95,7 @@ const add = (dir, at) => {
 };
 add(out, 'extension/');
 const kinds = [...new Set(Object.keys(files).map((f) => f.slice(f.lastIndexOf('.') + 1)))];
-const mime = { json: 'application/json', js: 'application/javascript', cjs: 'application/node', css: 'text/css', md: 'text/markdown', svg: 'image/svg+xml', png: 'image/png', txt: 'text/plain', glb: 'model/gltf-binary' };
+const mime = { json: 'application/json', js: 'application/javascript', cjs: 'application/node', css: 'text/css', md: 'text/markdown', svg: 'image/svg+xml', png: 'image/png', txt: 'text/plain', glb: 'model/gltf-binary', woff2: 'font/woff2' };
 const text = (s) => new TextEncoder().encode(s);
 writeFileSync(
   'release/ampbo.vsix',

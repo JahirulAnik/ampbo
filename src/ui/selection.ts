@@ -1,15 +1,14 @@
-import type { Board, BoardComponent, Pin } from '../engine';
+import type { Pin } from '../engine';
 
 /** What the user tapped on the board: a pin, or a part of the board such as the USB port. */
 export type Selection = { kind: 'pin'; id: string } | { kind: 'component'; id: string } | { kind: 'other'; id: string } | null;
 
-export type PinStatus = 'error' | 'warning' | 'used';
 export type ViewName = 'angle' | 'top' | 'front';
 
 export const sameSelection = (a: Selection, b: Selection) => a?.kind === b?.kind && a?.id === b?.id;
 
-/** Board parts in the order they are numbered on the 3D view. */
-export const numberedComponents = (board: Board): BoardComponent[] => board.model3d.components;
+/** A pin's name and what it is: "D13: Digital 13", "D3 (GPIO0)". */
+export const pinTitle = (id: string, label = 'not described yet') => (label.startsWith(id) ? label : `${id}: ${label}`);
 
 /** Short text printed next to a pin on the board, like the white silkscreen on a real PCB. */
 export function silkLabel(slot: string, pin?: Pin): string {

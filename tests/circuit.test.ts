@@ -584,6 +584,29 @@ describe('Parts page "Try it"', () => {
   });
 });
 
+import { wireHint } from '../src/circuit/partDocs';
+
+describe('Parts page "How to wire it"', () => {
+  it('has a place for every pin of every part', () => {
+    const parts = LIBRARY.filter((d) => d.type !== 'breadboard');
+    expect(parts.flatMap((d) => d.terminals.filter((t) => !wireHint(d.type, t.id)).map((t) => `${d.type}.${t.id}`))).toEqual([]);
+  });
+
+  it('says the same as the wired example', () => {
+    for (const [type, wiring] of Object.entries(PART_WIRING)) {
+      for (const [term, pin] of Object.entries(wiring)) {
+        expect(wireHint(type, term), `${type}.${term} is on ${pin}`).toMatch(pin.startsWith('GND') ? /GND/ : /^[DA]\d|^SD|^SC/.test(pin) ? /pin/ : /5V|3V3|supply/);
+      }
+    }
+  });
+
+  it('never sends a motor, a coil or a supply straight to a pin, and an LED only through a resistor', () => {
+    const power = [['motor', 'a'], ['motor', 'b'], ['pump', 'a'], ['npn', 'c'], ['npn', 'e'], ['pnp', 'e'], ['nmos', 'd'], ['relay', 'c1'], ['relay', 'c2'], ['reg7805', 'in'], ['reg7805', 'out'], ['l298n', 'vs']];
+    for (const [type, term] of power) expect(wireHint(type, term), `${type}.${term}`).not.toMatch(/^an? (digital|analog|PWM) pin/);
+    for (const [type, term] of [['led', 'a'], ['rgbled', 'r'], ['rgbled', 'g'], ['rgbled', 'b'], ['npn', 'b']]) expect(wireHint(type, term), `${type}.${term}`).toContain('resistor');
+  });
+});
+
 describe('"Try it" on every board', () => {
   const all: Board[] = readdirSync(join(__dirname, '../data/boards')).map((f) => JSON.parse(readFileSync(join(__dirname, '../data/boards', f), 'utf8'))).filter((b: Board) => b.language !== 'python');
   const uno = loadBoard(UNO);

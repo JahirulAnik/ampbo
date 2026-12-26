@@ -1,0 +1,155 @@
+/* Boards, lessons and the comparison: pages with a real board on them. */
+
+/* ---------- every board on one line, in its real size ---------- */
+.picker { --mm: 0.86px; --stand: 74px; position: relative; display: flex; justify-content: space-between; gap: 20px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.picker h2 { font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+.picker section { flex: none; }
+/* the line is a trace, and the pad on it stands under the board in use */
+.picker section > div { display: flex; align-items: flex-start; gap: 4px; background: linear-gradient(var(--trace), var(--trace)) 0 calc(var(--stand) + 9px) / 100% 1.5px no-repeat; }
+.picker button { position: relative; display: block; min-height: 0; width: 68px; padding: 0 0 4px; border: none; border-radius: 8px; background: none; color: var(--ink-2); font: 400 13px/16px var(--sans); white-space: normal; }
+.picker button > span { display: grid; place-items: end center; height: var(--stand); margin-bottom: 22px; }
+.picker section:first-child button:nth-child(2) { width: 93px; }
+.picker button:hover:not(:disabled) { background: none; color: var(--ink); }
+.picker button.on { color: var(--ink); font-weight: 600; }
+.picker button.on::after { content: ''; position: absolute; left: 50%; top: calc(var(--stand) + 3px); width: 13px; height: 13px; margin-left: -6.5px; border: 3.5px solid var(--pad); border-radius: 50%; background: var(--bg); }
+.picker .art-hole { fill: var(--bg); }
+
+/* first visit: three steps and the guide */
+.guide-strip { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; font-size: 15px; line-height: 20px; color: var(--ink-2); }
+.guide-strip ol { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-right: 8px; padding: 0; list-style: none; }
+.guide-strip li { display: flex; align-items: center; gap: 8px; }
+
+/* ---------- the board, and beside it the list of its parts or what was tapped ---------- */
+.explore { --stage: clamp(420px, calc(100vh - 376px), 640px); display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; }
+.explore > aside { height: var(--stage); outline: none; }
+.explore .stage { height: var(--stage); }
+.explore > aside > .panel { height: 100%; }
+.explore > aside > .panel { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.stage { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.stage-canvas { position: relative; flex: 1; min-height: 0; background: radial-gradient(120% 90% at 50% 35%, var(--stage-1), var(--stage-2)); }
+.stage-canvas canvas { touch-action: none; }
+.stage-loading { display: grid; place-items: center; height: 100%; color: var(--muted); }
+.stage-hint { position: absolute; left: 14px; right: 14px; bottom: 10px; display: flex; justify-content: space-between; gap: 16px; font-size: 13px; line-height: 18px; color: var(--ink-2); pointer-events: none; }
+.zoom-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 8px 16px; border-radius: 8px; background: var(--tip); color: #fff; font-size: 15px; pointer-events: none; z-index: 6; }
+.toolbar { display: flex; align-items: center; gap: 4px; padding: 8px; border-top: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.toolbar .flat-btn { gap: 4px; margin-left: auto; }
+.toolbar > button { color: var(--ink-2); padding-inline: 10px; }
+.toolbar > button[aria-pressed='true'] { background: var(--well); color: var(--ink); }
+/* the numbers on the board */
+.callout { display: grid; place-items: center; min-height: 0; width: 24px; height: 24px; padding: 0; border: 1.5px solid #14201c; border-radius: 50%; background: #fff; color: #14201c; font: 600 12px/1 var(--sans); }
+.callout:hover:not(:disabled), .callout.active { background: #14201c; color: #fff; }
+.hover-tip { padding: 4px 8px; border-radius: 6px; background: var(--tip); color: #fff; font-size: 13px; line-height: 18px; white-space: nowrap; transform: translateY(-22px); }
+.loading-3d { color: var(--muted); font-size: 15px; white-space: nowrap; }
+/* the same board from above */
+.flat-view { position: absolute; inset: 0; padding: 20px; background: var(--picture); }
+.flat-view svg { display: block; width: 100%; height: 100%; }
+.flat-view text { font-family: var(--sans); font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.flat-pin, .flat-mark { cursor: pointer; outline: none; }
+.flat-pin rect { fill: transparent; }
+.flat-pin:hover rect, .flat-pin:focus-visible rect { fill: #93c5fd; }
+.flat-mark circle { fill: #fff; stroke: #14201c; stroke-width: 0.22; }
+.flat-mark text { fill: #14201c; }
+.flat-mark:hover circle, .flat-mark[aria-pressed='true'] circle, .flat-mark:focus-visible circle { fill: #14201c; }
+.flat-mark:hover text, .flat-mark[aria-pressed='true'] text, .flat-mark:focus-visible text { fill: #fff; }
+
+.explore h2, .board-guide aside h2, .board-guide > .panel h2 { font-size: 20px; line-height: 26px; letter-spacing: 0; }
+.parts-list ol { margin: 12px -8px 0; padding: 0; list-style: none; }
+.parts-list button { width: 100%; justify-content: flex-start; padding: 6px 8px; font-weight: 400; text-align: left; white-space: normal; }
+.num { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1.5px solid var(--line-2); border-radius: 50%; font-size: 12px; font-weight: 600; line-height: 1; }
+.info-card { display: grid; align-content: start; gap: 12px; }
+.info-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 28px; color: var(--muted); font-size: 14px; line-height: 20px; }
+.info-top .icon { margin: -8px -10px 0 0; }
+.info-card h2 { margin-top: -8px; overflow-wrap: anywhere; }
+.info-card .facts ul { padding: 0; list-style: none; }
+.info-card.empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--ink-2); }
+.info-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+
+/* ---------- about the board ---------- */
+.board-guide { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px 56px; align-items: start; margin-top: 40px; }
+.board-guide > section:first-child { display: grid; gap: 24px; }
+.board-guide .lead { margin-top: -12px; }
+.board-guide h3 { font-size: 16px; margin-bottom: 10px; }
+.board-guide .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 40px; }
+.board-guide .note { padding: 14px 16px; }
+.board-guide .note h3 { margin-bottom: 4px; }
+.board-guide .note .bullets li::marker { color: inherit; }
+.board-guide .facts { margin-top: 16px; }
+.docs { display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--ink-2); font-size: 15px; }
+.ideas { margin-top: 48px; }
+.ideas .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin-top: 24px; }
+
+/* ---------- learn ---------- */
+.learn { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 460px); gap: 40px; align-items: start; }
+.lesson-nav { position: sticky; top: 84px; }
+.lesson-nav select { display: none; width: 100%; min-height: 44px; }
+.lesson-nav ol { padding: 0; list-style: none; }
+.lesson-nav li { position: relative; }
+/* the trace that joins the lessons */
+.lesson-nav li:not(:last-child)::before { content: ''; position: absolute; left: 13.25px; top: 24px; bottom: -12px; width: 1.5px; background: var(--trace); }
+.lesson-nav button { position: relative; display: grid; grid-template-columns: 12px 1fr; align-items: start; justify-content: start; gap: 12px; width: 100%; padding: 8px; color: var(--ink-2); font-weight: 400; text-align: left; white-space: normal; }
+.lesson-nav button .small { display: block; color: var(--muted); font-size: 13px; line-height: 18px; }
+.lesson-nav .pad { margin-top: 4px; }
+.lesson-nav button.on { background: var(--well); color: var(--ink); font-weight: 500; }
+.lesson { display: grid; gap: 20px; }
+.lesson > p { max-width: 68ch; }
+.lesson .lead { margin-top: -12px; }
+.lesson h3 { font-size: 16px; }
+.lesson-pins, .lesson-code { display: grid; gap: 10px; }
+.lesson-pins { padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.lesson-try { justify-self: start; }
+.lesson-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 20px; border-top: 1.5px solid var(--trace); }
+.learn-board { position: sticky; top: 84px; display: grid; gap: 16px; }
+.stage.compact { height: clamp(340px, 50vh, 480px); }
+.stage.compact .toolbar span { display: none; }
+
+/* ---------- compare ---------- */
+.compare { --mm: 0.8px; max-height: calc(100vh - 100px); overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.compare table { border-collapse: separate; border-spacing: 0; font-size: 15px; line-height: 22px; }
+.compare th, .compare td { min-width: 190px; max-width: 220px; padding: 12px 16px; text-align: left; vertical-align: top; font-weight: 400; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+/* the names of the boards and of the rows stay in view */
+.compare thead > tr > * { position: sticky; top: 0; z-index: 2; vertical-align: bottom; background: var(--paper); border-bottom: 1.5px solid var(--trace); }
+.compare tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 200px; max-width: 200px; background: var(--paper); font-weight: 500; border-right: 1px solid var(--line); }
+.compare thead tr > :first-child { z-index: 3; }
+.compare thead th { font-weight: 600; font-size: 16px; }
+.compare thead svg { display: block; margin-bottom: 10px; }
+.compare thead button { display: flex; margin-top: 8px; }
+.compare thead .small { display: block; margin-bottom: 8px; font-weight: 400; color: var(--ink-2); }
+.compare .group th { max-width: none; padding: 28px 16px 8px; border-right: none; font-size: 18px; font-weight: 600; z-index: 0; position: static; }
+.compare .group th span { position: sticky; left: 16px; }
+.compare tbody .small { display: block; font-weight: 400; color: var(--muted); }
+.compare tbody strong + .small { display: inline; margin-left: 6px; }
+.compare .small.risk { color: var(--error); }
+.compare .small.fine { color: var(--ok); }
+.compare .mine { background: var(--brand-soft); }
+.compare .bullets { padding-left: 16px; font-size: 14px; line-height: 20px; }
+.compare tbody:last-child tr:last-child > * { border-bottom: none; }
+
+@media (max-width: 1200px) {
+  .learn { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); }
+  .lesson-nav { position: static; grid-column: 1 / -1; }
+  .lesson-nav ol { display: none; }
+  .lesson-nav select { display: block; max-width: 360px; }
+}
+@media (max-width: 960px) {
+  .explore, .board-guide { grid-template-columns: 1fr; }
+  .explore .stage { height: clamp(360px, 60vh, 520px); }
+  .explore > aside, .explore > aside > .panel { height: auto; }
+  .board-guide { gap: 32px; }
+  .parts-list ol { columns: 2; }
+  .learn { grid-template-columns: 1fr; gap: 24px; }
+  .learn-board { position: static; order: -1; }
+  .lesson-nav { order: -2; }
+}
+@media (max-width: 760px) {
+  .picker { margin-inline: -16px; padding-inline: 16px; }
+  .guide-strip ol { flex-direction: column; }
+  .parts-list ol { columns: 1; }
+  .board-guide .two { grid-template-columns: 1fr; }
+  .stage-hint { display: none; }
+  .toolbar { gap: 2px; }
+  .toolbar span { display: none; }
+  .toolbar .seg button { padding-inline: 8px; }
+  .compare { max-height: none; }
+  .compare tr > :first-child { min-width: 116px; max-width: 116px; padding-inline: 12px; }
+  .compare tbody th .small { display: none; }
+}

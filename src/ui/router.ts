@@ -26,8 +26,17 @@ export function useRoute(): [Route, (r: Route) => void] {
   const [route, setRoute] = useState(() => parseHash(window.location.hash));
   useEffect(() => {
     const on = () => setRoute(parseHash(window.location.hash));
+    // a link to another page starts at its top; going back keeps the place where you were
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.('a[href^="#/"]');
+      if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey) setTimeout(() => window.scrollTo({ top: 0 }));
+    };
     window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
+    window.addEventListener('click', onClick);
+    return () => {
+      window.removeEventListener('hashchange', on);
+      window.removeEventListener('click', onClick);
+    };
   }, []);
   const go = (r: Route) => {
     const next = href(r);

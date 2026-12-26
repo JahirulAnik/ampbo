@@ -33,7 +33,7 @@ The user has the project open in VS Code as a real circuit: the board, the parts
    ${check} "path/to/project.ampbo"
    \`\`\`
    It runs the project for 3 seconds in the simulator and lists the problems with their lines. Fix them and check again until it says "No problems found". VS Code also shows them as diagnostics of the file. If you cannot run the command, go on without it and say so.
-6. Tell the user in one or two short sentences what is new and what to try, usually: press ▶ Run. Most users are beginners, so use simple words and the user's language.
+6. Tell the user in one or two short sentences what is new and what to try, usually: press Run. Most users are beginners, so use simple words and the user's language.
 
 ## The file
 

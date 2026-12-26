@@ -2,7 +2,6 @@
   "id": "led",
   "name": "LED",
   "shortName": "LED",
-  "icon": "💡",
   "prefix": "LED",
   "description": "A single 5 mm LED with a series resistor. The long leg (anode) goes to the pin.",
   "sources": [

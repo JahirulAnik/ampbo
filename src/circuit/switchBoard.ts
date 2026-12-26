@@ -116,7 +116,7 @@ export function switchBoard(project: StudioProject, from: Board, to: Board): Swi
     if (!n) continue;
     map.set(id, n.id);
     used.add(n.id);
-    if (n.id !== id) moved.push(`${id} → ${n.id}`);
+    if (n.id !== id) moved.push(`${id} to ${n.id}`);
   }
 
   // Same name first (GND1, 5V, D9 between Arduino boards), if that pin can do the job.
@@ -151,7 +151,7 @@ export function switchBoard(project: StudioProject, from: Board, to: Board): Swi
     if (best) {
       map.set(id, best.id);
       if (kindOf(best) === 'signal') used.add(best.id);
-      moved.push(`${id} → ${best.id}`);
+      moved.push(`${id} to ${best.id}`);
     } else {
       map.set(id, null);
       dropped.push(id);
@@ -182,7 +182,7 @@ export function switchBoard(project: StudioProject, from: Board, to: Board): Swi
     }
     return [{ ...w, a, b }];
   });
-  if (movedTo33 && v33) moved.push(`5V → ${v33.id} for parts that run on 3.3 V`);
+  if (movedTo33 && v33) moved.push(`5V to ${v33.id} for parts that run on 3.3 V`);
 
   // Update pin numbers in the code: constants (const int LED_PIN = 9;) and direct calls (pinMode(9, ...)).
   let code = project.code;

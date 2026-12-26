@@ -1,23 +1,13 @@
 // SVG drawings of Studio parts, centred on (0, 0). Terminal dots are drawn by the canvas.
+import { Sign } from './signs';
 import { memo, type ReactNode } from 'react';
 import { BB_COLS, BB_H, BB_HOLES, BB_ROWS, BB_ROW_Y, BB_RAILS, BB_W, colX } from '../../circuit/breadboardLayout';
-import { LED_HEX, compDef } from '../../circuit/library';
+import { LED_HEX, compDef, resistorBands } from '../../circuit/library';
 import type { StudioPart } from '../../circuit/project';
 import type { PartResult } from '../../circuit/solver';
 import type { OledOp } from '../../sim/runtime';
 import { glow, lightOf, pixelLight } from '../light';
 import { AdvancedGraphic } from './PartGraphics2';
-
-const BAND = ['#111', '#7b3f00', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#9e9e9e', '#fafafa'];
-
-/** Colour bands of a resistor value: two digits, multiplier, gold tolerance. */
-export function resistorBands(ohmsValue: number): string[] {
-  const exp = Math.floor(Math.log10(ohmsValue)) - 1;
-  const digits = Math.round(ohmsValue / 10 ** exp);
-  const d1 = Math.floor(digits / 10) % 10;
-  const d2 = digits % 10;
-  return [BAND[d1], BAND[d2], BAND[Math.max(0, exp)] ?? '#111', '#c9a227'];
-}
 
 const leg = (x1: number, y1: number, x2: number, y2: number, color = "#9aa1a8") => <line key={`${x1},${y1},${x2},${y2}`} x1={x1} y1={y1} x2={x2} y2={y2} className={color === '#212121' || color === '#111827' ? 'pg-lead' : undefined} stroke={color} strokeWidth={2.4} strokeLinecap="round" />;
 
@@ -126,7 +116,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           <path className={live.burnt ? 'pg-black' : undefined} d="M-12 10 V-6 a12 12 0 0 1 24 0 V10 Z" fill={live.burnt ? '#3a3a3a' : col} opacity={live.burnt ? 1 : 0.55 + 0.45 * b} stroke={live.burnt ? '#111' : '#00000040'} />
           <rect x={-14} y={8} width={28} height={4} rx={1} fill={live.burnt ? '#2a2a2a' : col} opacity={0.8} />
           {!live.burnt && <ellipse cx={-5} cy={-10} rx={3} ry={6} fill="#fff" opacity={0.45} />}
-          {live.burnt && <text x={6} y={-20} fontSize={16}>💨</text>}
+          {live.burnt && <Sign name="smoke" x={8} y={-19} />}
         </g>
       );
     }
@@ -189,7 +179,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           {leg(6, 10, 6, 30)}
           <circle cx={0} cy={-4} r={14} fill="#f4f0e6" stroke="#c8b98a" />
           <path d="M-8 -12 h16 M-8 -8 h16 M-8 -4 h16 M-8 0 h16 M-8 4 h16" stroke="#c2410c" strokeWidth={2} />
-          <text x={16} y={-14} fontSize={12} className="pg-note" opacity={0.3 + 0.7 * light}>☀</text>
+          <Sign name="sun" x={20} y={-11} opacity={0.25 + 0.75 * light} />
         </g>
       );
     }
@@ -317,7 +307,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           <rect x={-27} y={-20} width={54} height={38} rx={3} fill="#6d28d9" />
           <rect x={-5} y={-12} width={10} height={10} fill="#d4d4d8" />
           <text x={0} y={12} fontSize={7} textAnchor="middle" fill="#ede9fe">BME280</text>
-          {live.burnt && <text x={12} y={-8} fontSize={14}>💨</text>}
+          {live.burnt && <Sign name="smoke" x={16} y={-8} />}
         </g>
       );
     case 'ledmod': {
@@ -531,7 +521,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           <ModuleBoard type="pir" w={50} h={44} />
           <path d="M-18 -6 a18 18 0 0 1 36 0 Z" fill="#f5f5f5" stroke="#bbb" />
           <path d="M-18 -6 a18 18 0 0 1 36 0" fill="none" stroke="#e5e5e5" strokeDasharray="3 3" />
-          {r.on && <text x={0} y={-30} fontSize={11} textAnchor="middle">🚶</text>}
+          {r.on && <Sign name="person" x={0} y={-27} />}
         </g>
       );
     case 'irobstacle':
@@ -569,7 +559,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
           <ModuleBoard type="gas" w={50} h={44} />
           <circle cx={0} cy={-6} r={16} fill="#c0c5cc" stroke="#8a9199" />
           <circle cx={0} cy={-6} r={11} fill="#9aa1a8" />
-          {Number(P.level) > 0.15 && <text x={18} y={-22} fontSize={12}>💨</text>}
+          {Number(P.level) > 0.15 && <Sign name="smoke" x={20} y={-22} />}
         </g>
       );
     case 'flame':
@@ -577,7 +567,7 @@ export function PartGraphic({ part, live }: { part: StudioPart; live: Live }): R
         <g>
           <ModuleBoard type="flame" w={50} h={26} />
           <circle cx={-12} cy={-6} r={5} fill="#1d1d1f" />
-          {Number(P.level) > 0.05 && <text x={-14} y={-16} fontSize={8 + 10 * Number(P.level)}>🔥</text>}
+          {Number(P.level) > 0.05 && <Sign name="flame" x={-12} y={-16} scale={0.6 + 0.8 * Number(P.level)} />}
         </g>
       );
     case 'tmp36':

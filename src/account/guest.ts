@@ -8,8 +8,8 @@ import { askLogin, getAccount, useAccount } from './account';
 export const isGuest = () => getAccount().status === 'guest';
 export const useGuest = () => useAccount().status === 'guest';
 
-/** They chose to go on with the next lesson without keeping the last one: not asked again until the page is loaded again. */
-let lessonsGoOn = false;
+/** They chose to go on with the next mission without keeping the last one: not asked again until the page is loaded again. */
+let missionsGoOn = false;
 
 /**
  * Makes room for a new project, then calls `add` with the ids of the projects that go (none when logged in).
@@ -21,7 +21,7 @@ export function withRoom(next: StudioProject, list: StudioProject[], add: (gone:
     rememberMade(next);
     add(new Set(list.map((p) => p.id)));
   };
-  const built = list.filter((p) => !isUntouched(p) && !(lessonsGoOn && p.mission && next.mission));
+  const built = list.filter((p) => !isUntouched(p) && !(missionsGoOn && p.mission && next.mission));
   if (!built.length) return put();
   const old = built[0];
   if (built.length > 1)
@@ -30,19 +30,19 @@ export function withRoom(next: StudioProject, list: StudioProject[], add: (gone:
       text: `Without an account there is room for one project, and this browser still has ${built.length} from before. Log in to keep them all and add more. Or delete the ones you do not need under My projects.`,
       project: next,
     });
-  const lesson = Boolean(old.mission && next.mission);
+  const mission = Boolean(old.mission && next.mission);
   const newOne = next.name === old.name ? 'the new one' : `“${next.name}”`;
   askLogin({
-    title: lesson ? 'Log in to keep what you built' : 'Log in to keep both projects',
-    text: lesson
-      ? `Without an account there is room for one project at a time, so the next lesson takes the place of “${old.name}”. Log in and everything you build stays.`
+    title: mission ? 'Log in to keep what you built' : 'Log in to keep both projects',
+    text: mission
+      ? `Without an account there is room for one project at a time, so the next mission takes the place of “${old.name}”. Log in and everything you build stays.`
       : `Without an account there is room for one project at a time. Log in and “${old.name}” is saved in your account, with ${newOne} next to it.`,
     project: next,
     instead: {
-      text: lesson ? 'Or go on without an account. Finished lessons stay ticked off.' : `Or go on without an account: ${newOne} takes the place of “${old.name}”, which is deleted.`,
-      label: lesson ? 'Go on to the next lesson' : `Delete “${old.name}” and go on`,
+      text: mission ? 'Or go on without an account. Finished missions stay ticked off.' : `Or go on without an account: ${newOne} takes the place of “${old.name}”, which is deleted.`,
+      label: mission ? 'Go on to the next mission' : `Delete “${old.name}” and go on`,
       run: () => {
-        if (lesson) lessonsGoOn = true;
+        if (mission) missionsGoOn = true;
         put();
       },
     },

@@ -1,7 +1,7 @@
 import type { Board } from '../../engine';
 import { boards } from '../../data';
 import { boardStats } from '../../learn/boardStats';
-import { BoardThumb } from '../BoardPicker';
+import { BoardPicture } from '../BoardArt';
 
 interface Row {
   label: string;
@@ -10,7 +10,7 @@ interface Row {
   /** Higher is better: the best board gets a mark. */
   more?: boolean;
   /** Short safety label shown under the value. */
-  flag?: (b: Board) => string;
+  note?: (b: Board) => string;
 }
 
 const mem = (kb: number) => (kb === 0 ? 'microSD card' : kb >= 1048576 ? `${kb / 1048576} GB` : kb >= 1024 ? `${kb / 1024} MB` : `${kb} KB`);
@@ -28,7 +28,7 @@ const ROWS: { group: string; rows: Row[] }[] = [
   {
     group: 'Pins',
     rows: [
-      { label: 'Logic voltage', hint: 'Signal level of the pins', value: (b) => `${b.logicVoltage} V`, flag: (b) => (b.maxInputV < 5 ? 'Not 5 V tolerant' : '5 V signals OK') },
+      { label: 'Logic voltage', hint: 'Signal level of the pins', value: (b) => `${b.logicVoltage} V`, note: (b) => (b.maxInputV < 5 ? 'A 5 V signal can damage it' : 'Takes 5 V signals') },
       { label: 'Signal pins', value: (b) => boardStats(b).signalPins, more: true },
       { label: 'Analog inputs', hint: 'Pins that read a voltage as a number', value: (b) => boardStats(b).analogIn, more: true },
       { label: 'PWM pins', hint: 'Pins that can dim LEDs and drive servos', value: (b) => boardStats(b).pwm, more: true },
@@ -57,20 +57,27 @@ const num = (v: string | number) => {
 
 /** All boards side by side. */
 export function Compare({ boardId, onExplore }: { boardId: string; onExplore: (id: string) => void }) {
+  const mine = (b: Board) => (b.id === boardId ? 'mine' : undefined);
+  const group = (name: string) => (
+    <tr className="group">
+      <th colSpan={boards.length + 1} scope="colgroup">
+        <span>{name}</span>
+      </th>
+    </tr>
+  );
   return (
-    <section className="panel compare">
-      <div className="table-wrap">
+    <>
+      <h1>Compare boards</h1>
+      <div className="compare" tabIndex={0} role="region" aria-label="Table of all boards">
         <table>
           <thead>
             <tr>
-              <th scope="col" className="corner">
-                <span className="muted small">Numbers come from each board's pin data. ★ marks the most.</span>
-              </th>
+              <td />
               {boards.map((b) => (
-                <th key={b.id} scope="col" className={b.id === boardId ? 'mine' : ''}>
-                  <BoardThumb board={b} />
-                  <span className="cmp-name">{b.name}</span>
-                  {b.id === boardId && <span className="badge">your board</span>}
+                <th key={b.id} scope="col" className={mine(b)}>
+                  {b.id === boardId && <span className="small">Your board</span>}
+                  <BoardPicture board={b} real />
+                  {b.name}
                   <button className="small-btn" onClick={() => onExplore(b.id)}>
                     Explore in 3D
                   </button>
@@ -80,11 +87,7 @@ export function Compare({ boardId, onExplore }: { boardId: string; onExplore: (i
           </thead>
           {ROWS.map((g) => (
             <tbody key={g.group}>
-              <tr className="group">
-                <th colSpan={boards.length + 1} scope="colgroup">
-                  {g.group}
-                </th>
-              </tr>
+              {group(g.group)}
               {g.rows.map((r) => {
                 const values = boards.map((b) => r.value(b));
                 const top = r.more ? Math.max(...values.map(num)) : NaN;
@@ -93,34 +96,41 @@ export function Compare({ boardId, onExplore }: { boardId: string; onExplore: (i
                   <tr key={r.label}>
                     <th scope="row">
                       {r.label}
-                      {r.hint && <span className="row-hint">{r.hint}</span>}
+                      {r.hint && <span className="small">{r.hint}</span>}
                     </th>
-                    {boards.map((b, i) => (
-                      <td key={b.id} className={b.id === boardId ? 'mine' : ''}>
-                        {values[i]}
-                        {r.more && distinct && num(values[i]) === top && <span className="star" aria-label="most"> ★</span>}
-                        {r.flag && <span className={`flag ${b.maxInputV < 5 ? 'risk' : 'ok'}`}>{r.flag(b)}</span>}
-                      </td>
-                    ))}
+                    {boards.map((b, i) => {
+                      const most = r.more && distinct && num(values[i]) === top;
+                      return (
+                        <td key={b.id} className={mine(b)}>
+                          {most ? <strong>{values[i]}</strong> : values[i]}
+                          {most && <span className="small">the most</span>}
+                          {r.note && <span className={`small ${b.maxInputV < 5 ? 'risk' : 'fine'}`}>{r.note(b)}</span>}
+                        </td>
+                      );
+                    })}
                   </tr>
                 );
               })}
             </tbody>
           ))}
           <tbody>
-            <tr className="group">
-              <th colSpan={boards.length + 1} scope="colgroup">
-                Choose it for
-              </th>
+            {group('Choosing')}
+            <tr>
+              <th scope="row">Best for</th>
+              {boards.map((b) => (
+                <td key={b.id} className={mine(b)}>
+                  {b.specs.bestFor}
+                </td>
+              ))}
             </tr>
             <tr>
               <th scope="row">
                 Watch out
-                <span className="row-hint">Mistakes that damage this board or stop it working</span>
+                <span className="small">Mistakes that damage this board or stop it working</span>
               </th>
               {boards.map((b) => (
-                <td key={b.id} className={b.id === boardId ? 'mine' : ''}>
-                  <ul className="watch">
+                <td key={b.id} className={mine(b)}>
+                  <ul className="bullets">
                     {b.guide.safety.map((x) => (
                       <li key={x}>{x}</li>
                     ))}
@@ -128,17 +138,9 @@ export function Compare({ boardId, onExplore }: { boardId: string; onExplore: (i
                 </td>
               ))}
             </tr>
-            <tr>
-              <th scope="row">Best for</th>
-              {boards.map((b) => (
-                <td key={b.id} className={b.id === boardId ? 'mine best' : 'best'}>
-                  {b.specs.bestFor}
-                </td>
-              ))}
-            </tr>
           </tbody>
         </table>
       </div>
-    </section>
+    </>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { allowFolder, checkFolder, connectFolder, disconnectFolder, useFolder } from '../account/folder';
 import { forMembers, useGuest } from '../account/guest';
 import { ago } from './agoText';
+import { Icon } from './icons';
 
 /** The project folder on this PC: choose it, allow it again, check it, change it. "bar" is the short form for Your projects. */
 export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' }) {
@@ -15,15 +16,15 @@ export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' 
 
   if (f.status === 'unsupported')
     return variant === 'bar' ? null : (
-      <p className="muted small">
-        This browser cannot connect to a folder. Use Chrome or Edge on a computer, or save single projects with <strong>💾 Save to computer</strong> and open them with{' '}
-        <strong>📂 Open from computer</strong> in Your projects.
+      <p className="muted">
+        This browser cannot connect to a folder. Use Chrome or Edge on a computer, or save single projects with <strong>Save to computer</strong> and open them with{' '}
+        <strong>Open from computer</strong> in My projects.
       </p>
     );
 
   if (guest)
     return variant === 'bar' ? null : (
-      <p className="muted small">
+      <p className="muted">
         Every project as files in a folder on this PC, ready for the Arduino IDE.{' '}
         <button className="link" onClick={() => forMembers('folder', () => undefined)}>
           Log in
@@ -35,12 +36,12 @@ export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' 
   const messages = (
     <>
       {f.error && (
-        <p className="acc-note error" role="alert">
+        <p className="note error" role="alert">
           {f.error}
         </p>
       )}
       {f.note && !f.error && (
-        <p className="acc-note ok" role="status">
+        <p className="note ok" role="status">
           {f.note}
         </p>
       )}
@@ -50,14 +51,12 @@ export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' 
   if (f.status === 'none')
     return variant === 'bar' ? (
       <div className="folder-bar">
-        <span className="fb-icon" aria-hidden>
-          📁
-        </span>
-        <span className="fb-text">Keep your projects as files in a folder on this PC, ready for the Arduino IDE.</span>
+        <Icon name="folder" />
+        <span className="grow">Keep your projects as files in a folder on this PC, ready for the Arduino IDE.</span>
         <button className="small-btn" onClick={() => void connectFolder()}>
           Choose a folder
         </button>
-        {f.error && <span className="fb-error">{f.error}</span>}
+        {f.error && <span className="folder-problem">{f.error}</span>}
       </div>
     ) : (
       <div className="folder-ctl">
@@ -67,7 +66,7 @@ export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' 
         </p>
         <div className="row-gap">
           <button className="primary" onClick={() => void connectFolder()}>
-            📁 Choose a folder
+            Choose a folder
           </button>
         </div>
         {messages}
@@ -78,11 +77,9 @@ export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' 
     return (
       <div className={variant === 'bar' ? 'folder-bar ask' : 'folder-ctl'}>
         {variant === 'bar' && (
-          <span className="fb-icon" aria-hidden>
-            📁
-          </span>
+          <Icon name="folder" />
         )}
-        <span className="fb-text">
+        <span className="grow">
           Allow Ampbo to use your folder <strong>“{f.name}”</strong> again. The browser asks once after it was closed.
         </span>
         <span className="row-gap">
@@ -98,28 +95,26 @@ export function FolderControls({ variant = 'full' }: { variant?: 'full' | 'bar' 
   if (variant === 'bar')
     return (
       <div className="folder-bar on">
-        <span className="fb-icon" aria-hidden>
-          📁
-        </span>
-        <span className="fb-text">
-          Also saved as files in <strong>“{f.name}”</strong> on this PC{f.savedAt ? ` · ${ago(f.savedAt)}` : ''}.
-          {f.note && <span className="fb-note"> {f.note}</span>}
+        <Icon name="folder" />
+        <span className="grow">
+          Also saved as files in <strong>“{f.name}”</strong> on this PC{f.savedAt ? `, ${ago(f.savedAt)}` : ''}.
+          {f.note && <> {f.note}</>}
         </span>
         <button className="small-btn" onClick={() => void checkFolder()} title="Open projects put into the folder and code changed in another program">
-          ⟳ Check the folder
+          Check the folder
         </button>
-        {f.error && <span className="fb-error">{f.error}</span>}
+        {f.error && <span className="folder-problem">{f.error}</span>}
       </div>
     );
   return (
     <div className="folder-ctl">
       <p>
         Saving in <strong>“{f.name}”</strong>
-        {f.savedAt ? ` · last saved ${ago(f.savedAt)}` : ''}. Each project has its own folder there; open its <code>.ino</code> file in the Arduino IDE. Ampbo never
+        {f.savedAt ? `, last saved ${ago(f.savedAt)}` : ''}. Each project has its own folder there; open its <code>.ino</code> file in the Arduino IDE. Ampbo never
         deletes your files.
       </p>
       <div className="row-gap">
-        <button onClick={() => void checkFolder()}>⟳ Check for new files</button>
+        <button onClick={() => void checkFolder()}>Check for new files</button>
         <button onClick={() => void connectFolder()}>Change folder</button>
         <button onClick={() => void disconnectFolder()}>Stop using it</button>
       </div>

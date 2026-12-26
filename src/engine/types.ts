@@ -148,7 +148,6 @@ export interface PartDef {
   id: string;
   name: string;
   shortName: string;
-  icon: string;
   prefix: string;
   description: string;
   sources: string[];

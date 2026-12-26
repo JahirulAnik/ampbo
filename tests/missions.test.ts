@@ -82,10 +82,15 @@ describe('project ideas open as working Workbench projects', () => {
   }
 });
 
-import { EXAMPLES } from '../src/circuit/examples';
+import { EXAMPLES, exampleBoard } from '../src/circuit/examples';
 
 describe('example projects', () => {
   it('have unique ids', () => expect(new Set(EXAMPLES.map((e) => e.id)).size).toBe(EXAMPLES.length));
+  it('are shown on different boards that fit them', () => {
+    expect(new Set(EXAMPLES.map((e) => e.board))).toEqual(new Set(boards.map((b) => b.id)));
+    // the distance sensor answers with 5 V, too much for a 3.3 V pin
+    for (const e of EXAMPLES) if (e.build(exampleBoard(e)).parts.some((p) => p.type === 'hcsr04')) expect(exampleBoard(e).logicVoltage, e.id).toBe(5);
+  });
   for (const board of boards) {
     it(`every example builds, runs and passes the safety checks on the ${board.name}`, () => {
       for (const ex of EXAMPLES) {

@@ -65,6 +65,15 @@ const face = (p: StudioProject, id: string, scale: number) => {
 const on = (q: { x: number; y: number }, f: ReturnType<typeof face>, m = 0) => q.x > f.x0 + m && q.x < f.x1 - m && q.y > f.y0 + m && q.y < f.y1 - m;
 
 describe.each(boards.map((b) => [b.id, b] as const))('%s on the Workbench', (_id, b) => {
+  it('has its name printed where no component hides it', () => {
+    const { pcb, components } = b.model3d;
+    const { text, x, y, size } = pcb.title!;
+    const [w, h] = [text.length * size * 0.62, size * 0.8];
+    const on = (c: { x: number; y: number; w: number; d: number }) => x - w / 2 < c.x + c.w && x + w / 2 > c.x && y - h / 2 < c.y + c.d && y + h / 2 > c.y;
+    const row = (n: number) => (n - 1) * 2.54 + 2.5;
+    for (const c of components.filter((c) => !c.bottom))
+      expect(on(c.slots ? { x: c.x - 1.25, y: c.y - 1.25, w: c.vertical ? 2.5 : row(c.slots.length), d: c.vertical ? row(c.slots.length) : 2.5 } : { x: c.x, y: c.y, w: c.w ?? 0, d: c.d ?? 0 }), c.id).toBe(false);
+  });
   it('has its true size, with every pin on the board and pins 2.54 mm apart or more', () => {
     const box = bodyBox(b);
     expect(box.width).toBeCloseTo(b.model3d.pcb.width * PX_PER_MM);

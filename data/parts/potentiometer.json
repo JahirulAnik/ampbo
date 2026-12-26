@@ -2,7 +2,6 @@
   "id": "potentiometer",
   "name": "Potentiometer",
   "shortName": "Knob",
-  "icon": "🎛️",
   "prefix": "POT",
   "description": "A 10 kOhm knob. The middle leg (wiper) gives a voltage between ground and the supply.",
   "sources": [

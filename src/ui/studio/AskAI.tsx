@@ -2,6 +2,7 @@
 // copies it, and opens Claude or ChatGPT in a new tab. Nothing is sent from Ampbo: the user pastes it into
 // their own AI chat, so it runs on their own account.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../icons';
 
 const QUICK = [
   'Why doesn’t my project work?',
@@ -64,44 +65,49 @@ export function AskAI({ build, onClose }: { build: (question: string, includeCod
   return (
     <div className="modal-back" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal ask-ai" role="dialog" aria-modal="true" aria-labelledby="ask-ai-title">
-        <button className="icon card-close" onClick={onClose} aria-label="Close">✕</button>
-        <h2 id="ask-ai-title">🤖 Ask AI about your project</h2>
-        <p className="muted small">Ask anything. Ampbo writes a full description of your project (board, parts, connections, code and what the simulator saw), so the AI understands it straight away.</p>
-        <div className="chips" role="group" aria-label="Quick questions">
-          {QUICK.map((q) => (
-            <button key={q} className={`chip${question === q ? ' on' : ''}`} onClick={() => setQuestion(q)}>
-              {q}
-            </button>
-          ))}
-        </div>
+        <button className="icon card-close" onClick={onClose} aria-label="Close">
+          <Icon name="close" />
+        </button>
+        <h2 id="ask-ai-title">Ask AI about your project</h2>
         <label className="prop-row col">
           <span>Your question</span>
           <textarea ref={box} rows={3} value={question} placeholder="For example: my LED doesn’t light up, what is wrong?" onChange={(e) => setQuestion(e.target.value)} />
         </label>
+        <div className="row-gap" role="group" aria-label="Quick questions">
+          {QUICK.map((q) => (
+            <button key={q} className="small-btn" aria-pressed={question === q} onClick={() => setQuestion(q)}>
+              {q}
+            </button>
+          ))}
+        </div>
         <label className="check-row">
           <input type="checkbox" checked={includeCode} onChange={(e) => setIncludeCode(e.target.checked)} /> Include my code
         </label>
-        <div className="ask-actions">
+        <div className="row-gap">
           {AIS.map((ai, i) => (
             <button key={ai.id} className={i === 0 ? 'primary' : ''} onClick={() => void go(ai)}>
               Copy and open {ai.label}
             </button>
           ))}
-          <button className="ghost" onClick={() => void go()}>
+          <button className="quiet" onClick={() => void go()}>
             Copy only
           </button>
         </div>
         {done && (
-          <p className="status ok" role="status">
-            ✓ {done}
+          <p className="note ok" role="status">
+            <Icon name="check" />
+            <span>{done}</span>
           </p>
         )}
-        <button className="link small" onClick={() => setShow(!show)} aria-expanded={show}>
-          {show ? 'Hide' : 'Show'} what will be copied
-        </button>
+        <p className="muted small">
+          Ampbo adds a description of your project: board, parts, connections, code and what the simulator saw.{' '}
+          <button className="link" onClick={() => setShow(!show)} aria-expanded={show}>
+            {show ? 'Hide' : 'Show'} what will be copied
+          </button>
+        </p>
         {show && <textarea className="ask-preview" readOnly value={text} rows={10} onFocus={(e) => e.target.select()} aria-label="Text that will be copied" />}
         <p className="muted small">
-          Nothing is sent from Ampbo. The text goes to your clipboard and you paste it into the AI yourself, so it uses your own Claude or ChatGPT account. Don’t paste passwords or Wi-Fi keys from your code.
+          Nothing is sent from Ampbo. You paste the text into the AI yourself, so it uses your own Claude or ChatGPT account. Don’t paste passwords or Wi-Fi keys from your code.
         </p>
       </div>
     </div>

@@ -6,7 +6,7 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Board } from '../../engine';
-import { LED_HEX, compDef } from '../../circuit/library';
+import { LED_HEX, compDef, resistorBands } from '../../circuit/library';
 import { PX_PER_MM, bodyBox } from '../../circuit/layout';
 import type { StudioPart, StudioProject, TermRef } from '../../circuit/project';
 import type { SolveResult } from '../../circuit/solver';
@@ -63,20 +63,6 @@ export interface BenchEdit {
   onAutoWire?: (id: string) => void;
   canAutoWire?: (type: string) => boolean;
 }
-
-/** Colour of each part group, for the dots on the labels and the part card. */
-export const CATEGORY_COLOR: Record<string, string> = {
-  'Easy modules': '#639922',
-  Basics: '#878787',
-  Lights: '#d4537e',
-  Displays: '#378add',
-  'Switches & inputs': '#d85a30',
-  Sensors: '#1d9e75',
-  'Motion & sound': '#ba7517',
-  Transistors: '#5e5e5e',
-  'Chips & modules': '#7f77dd',
-  Power: '#e24b4a',
-};
 
 export { PART_3D };
 
@@ -362,7 +348,7 @@ export function BenchParts({ board, bench, desk, labels = true }: { board: Board
                     const h = holeAt(board, p, l.x, l.z);
                     const info = h ? BB_HOLE_BY_ID.get(h) : null;
                     document.body.style.cursor = h ? 'pointer' : 'grab';
-                    setHover(h && info ? { key: `h:${p.id}.${h}`, label: `${p.id} · ${info.label}`, pos: termPoint(board, p, h, desk, false)! } : null);
+                    setHover(h && info ? { key: `h:${p.id}.${h}`, label: `${p.id}, ${info.label}`, pos: termPoint(board, p, h, desk, false)! } : null);
                   }
                 : undefined
             }
@@ -380,7 +366,7 @@ export function BenchParts({ board, bench, desk, labels = true }: { board: Board
       {labels && (
         <Html position={[board.model3d.pcb.width * 0.5, desk + 14, -3]} center zIndexRange={[3, 1]} style={{ pointerEvents: 'none' }}>
           <span className="bench-label board" ref={nameRef('board')}>
-            <i aria-hidden /> {board.name}
+            {board.name}
           </span>
         </Html>
       )}
@@ -400,15 +386,15 @@ export function BenchParts({ board, bench, desk, labels = true }: { board: Board
             <div className={`bench-over${sel ? ' sel' : ''}`}>
               {sel && edit && (
                 <div className="bench-tools" role="toolbar" aria-label={`${p.id} tools`} onPointerDown={(e) => e.stopPropagation()}>
-                  {edit.onDetails && <button onClick={() => edit.onDetails!(p.id)} title="Settings and connections of this part">ⓘ Details</button>}
-                  {edit.onRotate && p.type !== 'breadboard' && <button onClick={() => edit.onRotate!(p.id)} title="Turn it a quarter (R)">⟳ Turn</button>}
-                  {edit.onAutoWire && edit.canAutoWire?.(p.type) && <button onClick={() => edit.onAutoWire!(p.id)} title="Connect its pins to free board pins">⚡ Wire it</button>}
-                  {edit.onRemove && <button className="danger" onClick={() => edit.onRemove!(p.id)} title="Remove this part and its wires (Delete)">🗑 Remove</button>}
+                  {edit.onDetails && <button onClick={() => edit.onDetails!(p.id)} title="Settings and connections of this part">Details</button>}
+                  {edit.onRotate && p.type !== 'breadboard' && <button onClick={() => edit.onRotate!(p.id)} title="Turn it a quarter (R)">Turn</button>}
+                  {edit.onAutoWire && edit.canAutoWire?.(p.type) && <button onClick={() => edit.onAutoWire!(p.id)} title="Connect its pins to free board pins">Wire it</button>}
+                  {edit.onRemove && <button className="danger" onClick={() => edit.onRemove!(p.id)} title="Remove this part and its wires (Delete)">Remove</button>}
                 </div>
               )}
               {labels && p.type !== 'breadboard' && (
                 <span className="bench-label" ref={nameRef(p.id)}>
-                  <i aria-hidden style={{ background: CATEGORY_COLOR[def.category], boxShadow: `0 0 0 2px ${CATEGORY_COLOR[def.category]}33` }} /> {p.id} · {short}
+                  <b>{p.id}</b> {short}
                 </span>
               )}
             </div>
@@ -425,7 +411,7 @@ export function BenchParts({ board, bench, desk, labels = true }: { board: Board
                 const key = `t:${p.id}.${t.id}`;
                 const on = hover?.key === key;
                 return (
-                  <mesh key={key} position={pos} {...termHandlers(key, `${p.id} · ${t.label}`, pos, { part: p.id, term: t.id })}>
+                  <mesh key={key} position={pos} {...termHandlers(key, `${p.id} ${t.label}`, pos, { part: p.id, term: t.id })}>
                     <sphereGeometry args={[on ? 1.1 : plugged.has(p.id) ? 0.6 : 0.85, 14, 10]} />
                     <meshStandardMaterial color={on ? '#2563eb' : '#fde68a'} emissive={on ? '#2563eb' : '#000000'} emissiveIntensity={on ? 0.5 : 0} transparent opacity={on ? 0.95 : 0.45} depthWrite={false} />
                   </mesh>
@@ -780,16 +766,18 @@ function Body({ part, r, w, d, down, burnt, floor, angle, oled, lcd, pixels }: {
       );
     case 'resistor':
       return (
-        <mesh position={[0, 1.6, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[1, 1, w * 0.55, 16]} />
-          <meshStandardMaterial color="#d8c08e" roughness={0.6} />
-        </mesh>
+        <AxialPart part={part} y={1.6} r={1} length={w * 0.55} color="#d8c08e">
+          {/* the rings are where the 2D drawing has them */}
+          {resistorBands(Number(P.ohms)).map((c, i) => (
+            <Ring key={i} at={(-13 + i * 7 + (i === 3 ? 6 : 0)) / PX_PER_MM} r={1.03} width={0.85} color={c} />
+          ))}
+        </AxialPart>
       );
     case 'diode':
       return (
-        <mesh position={[0, 1.2, 0]} rotation={[0, 0, Math.PI / 2]} material={BLACK} castShadow>
-          <cylinderGeometry args={[0.9, 0.9, w * 0.5, 16]} />
-        </mesh>
+        <AxialPart part={part} y={1.2} r={0.9} length={w * 0.5} color="#1d1d1f">
+          <Ring at={2.45} r={0.93} width={0.95} color="#d4d4d8" />
+        </AxialPart>
       );
     case 'npn':
     case 'pnp':
@@ -868,6 +856,37 @@ function LedDome({ color, off = color, level, radius, y, floor, pool, rim = fals
       </group>
       <LedLight x={0} z={0} floor={floor} color={glowColor(color)} level={level} pool={pool} bulb={{ up: y - floor + radius * 1.1, halo: radius * 7.5 }} />
     </>
+  );
+}
+
+const Ring = ({ at, r, width, color }: { at: number; r: number; width: number; color: string }) => (
+  <mesh position={[0, -at, 0]}>
+    <cylinderGeometry args={[r, r, width, 20, 1, true]} />
+    <meshStandardMaterial color={color} roughness={0.55} />
+  </mesh>
+);
+
+/** A part that lies between its two legs, with a wire to each (resistor, diode). `y`: height of its middle. The rings are its children. */
+function AxialPart({ part, y, r, length, color, children }: { part: StudioPart; y: number; r: number; length: number; color: string; children: ReactNode }) {
+  const [a, b] = compDef(part.type).terminals.map((t) => t.x / PX_PER_MM);
+  return (
+    <group position={[0, y, 0]}>
+      <mesh rotation={[0, 0, Math.PI / 2]} material={LEAD} castShadow>
+        <cylinderGeometry args={[0.22, 0.22, b - a, 10]} />
+      </mesh>
+      {[a, b].map((x) => (
+        <mesh key={x} position={[x, -y / 2, 0]} material={LEAD} castShadow>
+          <cylinderGeometry args={[0.22, 0.22, y + 0.44, 10]} />
+        </mesh>
+      ))}
+      <group rotation={[0, 0, Math.PI / 2]}>
+        <mesh castShadow>
+          <capsuleGeometry args={[r, length - 2 * r, 6, 20]} />
+          <meshStandardMaterial color={color} roughness={0.6} />
+        </mesh>
+        {children}
+      </group>
+    </group>
   );
 }
 

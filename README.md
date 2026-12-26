@@ -38,7 +38,7 @@ Ampbo is a web app for everyone who wants to learn electronics and does not know
       Turn it, zoom in or flip it over. Tap a chip or a pin, and Ampbo explains it in simple words.
     </td>
     <td width="50%" valign="top">
-      <img src="docs/images/workbench-2d.webp" alt="A distance sensor and a screen wired to an Arduino Uno in the flat view">
+      <img src="docs/images/workbench-2d.webp" alt="A distance sensor and a screen wired to an Arduino Uno in 2D">
       <h3>🔧 Build a circuit</h3>
       Add parts and draw wires, in 2D or in 3D. One click puts everything on a breadboard for you.
     </td>

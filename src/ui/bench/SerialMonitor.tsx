@@ -11,9 +11,10 @@ export function SerialMonitor({ text, baud, running, onSend, onClear, extra }: {
   }, [text, follow]);
   return (
     <section className="panel serial" aria-label="Serial Monitor">
-      <div className="panel-head">
-        <h3>Serial Monitor</h3>
+      <div className="serial-head">
+        <h2>Serial Monitor</h2>
         <span className="muted small">{baud ? `${baud} baud` : running ? 'waiting for Serial.begin()' : 'not running'}</span>
+        <span className="spacer" />
         {extra}
       </div>
       <pre
@@ -25,7 +26,7 @@ export function SerialMonitor({ text, baud, running, onSend, onClear, extra }: {
         }}
         aria-live="polite"
       >
-        {text || <span className="muted">Output from Serial.print() appears here.</span>}
+        {text || <span className="serial-empty">What the sketch prints with Serial.print() appears here.</span>}
       </pre>
       <form
         className="serial-send"
@@ -37,8 +38,12 @@ export function SerialMonitor({ text, baud, running, onSend, onClear, extra }: {
         }}
       >
         <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Send text to the sketch (Serial.read)" disabled={!running} aria-label="Text to send" />
-        <button type="submit" disabled={!running || !input}>Send</button>
-        <button type="button" className="ghost" onClick={onClear}>Clear</button>
+        <button type="submit" disabled={!running || !input}>
+          Send
+        </button>
+        <button type="button" className="quiet" onClick={onClear}>
+          Clear
+        </button>
       </form>
     </section>
   );

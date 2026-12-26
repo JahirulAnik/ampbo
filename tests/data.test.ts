@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { validateAll } from '../scripts/validate-data.mjs';
 
 describe('data files', () => {
-  it('pass the schema and match their SVGs', () => {
+  it('pass the schema and fit together', () => {
     expect(validateAll()).toEqual([]);
   });
 });

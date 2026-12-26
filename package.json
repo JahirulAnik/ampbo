@@ -13,7 +13,6 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "validate": "node scripts/validate-data.mjs",
-    "svgs": "node scripts/build-board-svgs.mjs",
     "convert-step": "node scripts/convert-step.mjs",
     "connector:build": "vite build --config connector/vite.config.ts",
     "connector:start": "node connector/dist/http.js",
@@ -22,6 +21,8 @@
     "build:vscode": "node scripts/build-vscode.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^6.0.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
     "@supabase/supabase-js": "^2.121.0",

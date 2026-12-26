@@ -1,4 +1,5 @@
 // SVG drawings of the parts for bigger projects (library3), centred on (0, 0) like PartGraphics.
+import { Sign } from './signs';
 import type { ReactNode } from 'react';
 import { compDef } from '../../circuit/library';
 import type { StudioPart } from '../../circuit/project';
@@ -115,7 +116,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
             <path d="M-40.5 -14 L-38 -18 L-35.5 -14 Z" />
             <text x={-40.5} y={-20} stroke="none">Y</text>
           </g>
-          <text x={0} y={-40} fontSize={6} textAnchor="middle" className="pg-note" fill="#555">X {Number(P.roll)}° · Y {Number(P.pitch)}°{Number(P.spin) ? ` · ${Number(P.spin)}°/s` : ''}</text>
+          <text x={0} y={-40} fontSize={6} textAnchor="middle" className="pg-note" fill="#555">X {Number(P.roll)}°, Y {Number(P.pitch)}°{Number(P.spin) ? `, ${Number(P.spin)}°/s` : ''}</text>
         </g>
       );
     case 'hx711': {
@@ -160,7 +161,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
           <rect x={-14} y={-15} width={9} height={7} rx={1} fill="#18181b" />
           <circle cx={12} cy={-11} r={2.4} fill={r.on ? '#ef4444' : '#4a1010'} />
           {r.on && <circle cx={12} cy={-11} r={6} fill="#ef4444" opacity={0.35} />}
-          {P.magnet === 'yes' && <text x={-10} y={-24} fontSize={12} textAnchor="middle">🧲</text>}
+          {P.magnet === 'yes' && <Sign name="magnet" x={-10} y={-22} />}
         </g>
       );
     case 'water': {
@@ -315,7 +316,7 @@ export function AdvancedGraphic({ part, live }: { part: StudioPart; live: Live }
           <rect x={-16} y={-26} width={32} height={46} rx={7} className="pg-black" fill="#1f2937" />
           <rect x={-12} y={8} width={24} height={8} rx={2} fill="#374151" />
           <rect x={14} y={-22} width={12} height={7} rx={2} fill="#4b5563" />
-          {on && <text x={30} y={-24} fontSize={10}>💧</text>}
+          {on && <Sign name="drop" x={35} y={-25} />}
           {on && <path d="M27 -19 q10 -12 18 4" stroke="#60a5fa" strokeWidth={2} fill="none" />}
         </g>
       );

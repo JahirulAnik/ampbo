@@ -5,8 +5,7 @@ import { execFile, type ChildProcess } from 'node:child_process';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import * as vscode from 'vscode';
-import { boards } from '../src/data';
-import { EXAMPLES } from '../src/circuit/examples';
+import { EXAMPLES, exampleBoard, exampleById } from '../src/circuit/examples';
 import { newProject } from '../src/circuit/project';
 import { projectFileText, readProjectText, type FileNote } from '../src/circuit/projectFile';
 import { addGuide, guideIsOld, removeGuide, type GuideOptions } from './guide';
@@ -328,13 +327,13 @@ async function newFile() {
   const pick = await vscode.window.showQuickPick(
     [
       { label: '$(circuit-board) Blank project', description: 'only the board', id: '' },
-      ...EXAMPLES.map((e) => ({ label: e.title, description: `${e.difficulty} · ${e.minutes} min`, detail: e.summary, id: e.id })),
+      ...EXAMPLES.map((e) => ({ label: e.title, description: `${e.difficulty}, ${e.minutes} min, ${exampleBoard(e).name}`, detail: e.summary, id: e.id })),
     ],
     { title: 'New Ampbo project', placeHolder: 'Start blank or from an example' },
   );
   if (!pick) return;
-  const uno = boards.find((b) => b.id === UNO)!;
-  const project = EXAMPLES.find((e) => e.id === pick.id)?.build(uno) ?? newProject(UNO);
+  const example = exampleById(pick.id);
+  const project = example ? example.build(exampleBoard(example)) : newProject(UNO);
   const folder = vscode.workspace.workspaceFolders?.[0]?.uri ?? vscode.Uri.file(join(homedir(), 'Documents'));
   const file = `${project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.ampbo`;
   const uri = await vscode.window.showSaveDialog({ title: 'Where should the project be saved?', defaultUri: vscode.Uri.joinPath(folder, file), filters: { 'Ampbo project': ['ampbo'] } });

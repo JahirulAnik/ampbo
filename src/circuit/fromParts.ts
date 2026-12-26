@@ -1,6 +1,7 @@
 // Turns a simple parts list (from a lesson or a project idea) into a Workbench project:
 // easy modules wired to safe pins, with starter code.
-import { autoWire, generateSketch, type Board, type PlacedPart } from '../engine';
+import { partDefs } from '../data';
+import { autoWire, generateSketch, type Board, type PartProps, type PlacedPart } from '../engine';
 import { BLACK, RED, SIG, frame, make, part, wire } from './templates';
 import type { StudioProject } from './project';
 
@@ -29,4 +30,25 @@ export function projectFromParts(board: Board, placed: PlacedPart[], name: strin
     return [wire({ pin: c.pin }, { part: c.part, term }, color)];
   });
   return make(board, name, '', parts, wires, generateSketch(board, placed, wiring));
+}
+
+/** A placed part with a free id and sensible default settings. */
+function newPart(partId: string, existing: PlacedPart[]): PlacedPart {
+  const def = partDefs.find((d) => d.id === partId)!;
+  let n = 1;
+  while (existing.some((p) => p.uid === `${def.prefix}${n}`)) n++;
+  const props: PartProps = {};
+  if (def.resistor) props.resistorOhms = def.resistor.default;
+  if (def.i2c) {
+    const taken = new Set(existing.filter((p) => p.def.id === def.id).map((p) => p.props.i2cAddress));
+    props.i2cAddress = def.i2c.addresses.find((a) => !taken.has(a)) ?? def.i2c.addresses[0];
+  }
+  return { uid: `${def.prefix}${n}`, def, props };
+}
+
+/** A project idea of a board or a lesson as a project: its parts, wired to safe pins. */
+export function ideaProject(board: Board, partIds: string[], name: string): StudioProject {
+  const placed: PlacedPart[] = [];
+  for (const id of partIds) placed.push(newPart(id, placed));
+  return projectFromParts(board, placed, name);
 }

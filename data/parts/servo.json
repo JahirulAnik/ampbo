@@ -2,7 +2,6 @@
   "id": "servo",
   "name": "Hobby servo (SG90)",
   "shortName": "Servo",
-  "icon": "⚙️",
   "prefix": "SERVO",
   "description": "A small 3-wire hobby servo. Orange = signal, red = power, brown = ground.",
   "sources": [

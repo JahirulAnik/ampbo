@@ -100,11 +100,11 @@ function Broken({ line, message }: { line: number; message: string }) {
         <div className="row-gap">
           {current && (
             <button className="primary" onClick={() => say({ type: 'undo' })}>
-              ↶ Undo the last change
+              Undo the last change
             </button>
           )}
           <button onClick={() => say({ type: 'text', line })}>Show the line</button>
-          <button onClick={() => say({ type: 'chat', ai: 'claude', fix: true })}>💬 Ask Claude to repair it</button>
+          <button onClick={() => say({ type: 'chat', ai: 'claude', fix: true })}>Ask Claude to repair it</button>
         </div>
       </section>
     </div>

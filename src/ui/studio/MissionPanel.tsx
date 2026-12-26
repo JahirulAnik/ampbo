@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import type { Board } from '../../engine';
 import { compDef } from '../../circuit/library';
 import type { Mission } from '../../circuit/missions';
 import type { StudioProject, StudioWire, TermRef } from '../../circuit/project';
+import { Icon } from '../icons';
 
 /** A wire end with all GND pins counted as one, so any GND pin is fine. */
 function norm(board: Board, r: TermRef): string {
@@ -19,16 +21,37 @@ export function hasWire(project: StudioProject, board: Board, w: StudioWire): bo
   });
 }
 
-const endLabel = (project: StudioProject, r: TermRef) => {
-  if ('pin' in r) return <strong className="pin-chip">{r.pin}</strong>;
-  const part = project.parts.find((p) => p.id === r.part);
-  const t = part && compDef(part.type).terminals.find((x) => x.id === r.term);
+/** One end of a wire: a pin of the board, or a part and its pin. */
+const End = ({ project, at }: { project: StudioProject; at: TermRef }) => {
+  if ('pin' in at) return <span className="pin-tag">{at.pin}</span>;
+  const part = project.parts.find((p) => p.id === at.part);
   return (
-    <span>
-      {r.part} · <strong>{t ? t.id.toUpperCase() : r.term}</strong>
-    </span>
+    <>
+      {at.part} {(part && compDef(part.type).terminals.find((x) => x.id === at.term)?.label) ?? at.term}
+    </>
   );
 };
+
+/** A step of the mission on its trace: the pad turns gold when the step is done. */
+function Step({ title, done, now, children }: { title: string; done: boolean; now: boolean; children: ReactNode }) {
+  return (
+    <li className={now ? 'now' : undefined} aria-current={now ? 'step' : undefined}>
+      <i className={`pad${done ? ' on' : ''}`} role="img" aria-label={done ? 'Done' : 'To do'} />
+      <div>
+        <h4>{title}</h4>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+/** A part or a wire of a step, with its own sign when it is there. */
+const Item = ({ done, children }: { done: boolean; children: ReactNode }) => (
+  <li className={done ? 'done' : undefined}>
+    {done ? <Icon name="check" size={16} /> : <i className="todo" aria-hidden />}
+    <span>{children}</span>
+  </li>
+);
 
 interface Props {
   mission: Mission;
@@ -59,107 +82,92 @@ export function MissionPanel(p: Props) {
 
   return (
     <div className="mission">
-      <div className="mission-head">
-        <span className="badge">{m.level}</span>
-        <span className="muted small">about {m.minutes} min</span>
-      </div>
       <h3>{m.title}</h3>
       <p>{m.summary}</p>
-      {!p.achieved && (ref.parts.length > 0 || ref.wires.length > 0) && (!allParts || !allWires) && (
-        <button className="ghost small-btn" onClick={p.onSetupAll} title="Places and wires everything, and loads the starter code">
-          ⚡ Set it all up for me
+      <p className="muted small">
+        {m.level}, about {m.minutes} min
+      </p>
+      {!p.achieved && (!allParts || !allWires) && (
+        <button className="small-btn" onClick={p.onSetupAll} title="Places and wires everything, and loads the starter code">
+          Set it all up for me
         </button>
       )}
 
-      <ol className="msteps">
-        <li className={allParts ? 'ok' : current === 0 ? 'now' : ''}>
-          <span className="ms-dot">{allParts ? '✓' : 1}</span>
-          <div>
-            <strong>Place the parts</strong>
-            {ref.parts.length === 0 ? (
-              <span className="muted small">Nothing to place: the LED is already on the board.</span>
-            ) : (
-              <ul className="mlist">
-                {ref.parts.map((rp, i) => (
-                  <li key={rp.id}>
-                    <span>{partsOk[i] ? '✓' : '○'}</span> {rp.id} · {compDef(rp.type).name}
-                    {!partsOk[i] && (
-                      <button className="link small" onClick={() => p.onAddPart(rp.id)}>
+      <ol className="guide-steps">
+        <Step title="Place the parts" done={allParts} now={current === 0}>
+          {ref.parts.length === 0 ? (
+            <p>Nothing to place: the LED is already on the board.</p>
+          ) : (
+            <ul className="todo-list">
+              {ref.parts.map((rp, i) => (
+                <Item key={rp.id} done={partsOk[i]}>
+                  {rp.id} {compDef(rp.type).name}
+                  {!partsOk[i] && (
+                    <>
+                      {' '}
+                      <button className="link" onClick={() => p.onAddPart(rp.id)}>
                         Add
                       </button>
-                    )}
-                  </li>
+                    </>
+                  )}
+                </Item>
+              ))}
+            </ul>
+          )}
+        </Step>
+        <Step title="Connect the wires" done={allWires} now={current === 1}>
+          {ref.wires.length === 0 ? (
+            <p>No wires needed.</p>
+          ) : (
+            <>
+              <p>Click a dot, then the dot it connects to.</p>
+              <ul className="todo-list">
+                {ref.wires.map((w, i) => (
+                  <Item key={w.id} done={wiresOk[i]}>
+                    <End project={ref} at={w.a} /> to <End project={ref} at={w.b} /> <i className="wire-swatch" style={{ background: w.color }} />
+                  </Item>
                 ))}
               </ul>
-            )}
-          </div>
-        </li>
-        <li className={allWires ? 'ok' : current === 1 ? 'now' : ''}>
-          <span className="ms-dot">{allWires ? '✓' : 2}</span>
-          <div>
-            <strong>Connect the wires</strong>
-            {ref.wires.length === 0 ? (
-              <span className="muted small">No wires needed.</span>
-            ) : (
-              <>
-                <span className="muted small">Click a dot, then the dot it connects to.</span>
-                <ul className="mlist">
-                  {ref.wires.map((w, i) => (
-                    <li key={w.id}>
-                      <span>{wiresOk[i] ? '✓' : '○'}</span>
-                      <i className="wire-swatch" style={{ background: w.color }} />
-                      {endLabel(ref, w.a)} → {endLabel(ref, w.b)}
-                    </li>
-                  ))}
-                </ul>
-                {!allWires && allParts && (
-                  <button className="link small" onClick={p.onWireAll}>
-                    Wire it for me
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-        </li>
-        <li className={p.codeOk ? 'ok' : current === 2 ? 'now' : ''}>
-          <span className="ms-dot">{p.codeOk ? '✓' : 3}</span>
-          <div>
-            <strong>Read the code</strong>
-            <span className="muted small">The starter code is on the 💻 Code page. Read its comments; you can change it any time.</span>
-            <button className="link small" onClick={p.onResetCode}>
-              Reset to the starter code
+              {!allWires && allParts && (
+                <button className="link" onClick={p.onWireAll}>
+                  Wire it for me
+                </button>
+              )}
+            </>
+          )}
+        </Step>
+        <Step title="Read the code" done={p.codeOk} now={current === 2}>
+          <p>The starter code is on the Code page. Read its comments. You can change it any time.</p>
+          <button className="link" onClick={p.onResetCode}>
+            Reset to the starter code
+          </button>
+        </Step>
+        <Step title="Run it and test" done={p.achieved} now={current === 3}>
+          <p>{m.goal}</p>
+          {!p.running && !p.achieved && (
+            <button className="primary small-btn" onClick={p.onRun} disabled={!p.codeOk}>
+              <Icon name="run" size={16} />
+              Run
             </button>
-          </div>
-        </li>
-        <li className={p.achieved ? 'ok' : current === 3 ? 'now' : ''}>
-          <span className="ms-dot">{p.achieved ? '✓' : 4}</span>
-          <div>
-            <strong>Run it and test</strong>
-            <span className="small">{m.goal}</span>
-            {!p.running && !p.achieved && (
-              <button className="run small-btn" onClick={p.onRun} disabled={!p.codeOk}>
-                ▶ Run
-              </button>
-            )}
-          </div>
-        </li>
+          )}
+        </Step>
       </ol>
 
       {p.achieved && (
         <div className="mission-done" role="status">
-          <strong>🎉 Mission complete!</strong>
-          <span>Try this next: {m.extra}</span>
+          <h4>Mission complete</h4>
+          <p>Try this next: {m.extra}</p>
           {p.next && (
             <button className="primary small-btn" onClick={p.onNext}>
-              Next: {p.next.title} →
+              Next mission: {p.next.title}
             </button>
           )}
         </div>
       )}
 
-      <details className="mlearn" open={current <= 0}>
+      <details open={current <= 0}>
         <summary>What you learn</summary>
-        <ul>
+        <ul className="bullets">
           {m.learn.map((l) => (
             <li key={l}>{l}</li>
           ))}

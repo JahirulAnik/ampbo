@@ -3,7 +3,7 @@
 // and a few synonyms, and forgives small typos.
 import { boards } from './data';
 import { LIBRARY } from './circuit/library';
-import { EXAMPLES } from './circuit/examples';
+import { EXAMPLES, exampleBoard } from './circuit/examples';
 import { MISSIONS } from './circuit/missions';
 import { lessons } from './learn/lessons';
 
@@ -15,7 +15,6 @@ export interface Item {
   title: string;
   subtitle: string;
   href: string;
-  icon: string;
   /** Lower-case text the search looks at, title first. */
   words: string;
 }
@@ -72,20 +71,20 @@ export function index(): Item[] {
   const uno = boards.find((b) => b.id === 'arduino-uno-r3')!;
   const items: Item[] = [];
   for (const d of LIBRARY) {
-    items.push({ kind: 'part', id: d.type, title: d.name, subtitle: d.category, href: `#/parts/${d.type}`, icon: '🧩', words: `${d.name} ${d.keywords ?? ''} ${d.category} ${d.description}`.toLowerCase() });
+    items.push({ kind: 'part', id: d.type, title: d.name, subtitle: `Part, ${d.category.toLowerCase()}`, href: `#/parts/${d.type}`, words: `${d.name} ${d.keywords ?? ''} ${d.category} ${d.description}`.toLowerCase() });
   }
   for (const b of boards) {
-    items.push({ kind: 'board', id: b.id, title: b.name, subtitle: `${b.logicVoltage} V · ${b.specs.wireless.startsWith('None') ? 'no wireless' : b.specs.wireless}`, href: `#/boards/${b.id}`, icon: '🟦', words: `${b.name} ${b.mcu} ${b.specs.processor} ${b.specs.wireless} ${b.specs.bestFor} board microcontroller`.toLowerCase() });
+    items.push({ kind: 'board', id: b.id, title: b.name, subtitle: `Board, ${b.logicVoltage} V${b.specs.wireless.startsWith('None') ? '' : `, ${b.specs.wireless}`}`, href: `#/boards/${b.id}`, words: `${b.name} ${b.mcu} ${b.specs.processor} ${b.specs.wireless} ${b.specs.bestFor} board microcontroller`.toLowerCase() });
   }
   for (const e of EXAMPLES) {
     const parts = e.build(uno).parts.map((p) => LIBRARY.find((d) => d.type === p.type)?.name ?? '').join(' ');
-    items.push({ kind: 'example', id: e.id, title: e.title, subtitle: `Example project · ${e.difficulty}`, href: `#/projects/ex-${e.id}`, icon: e.icon, words: `${e.title} ${e.category} ${e.summary} ${parts} project example`.toLowerCase() });
+    items.push({ kind: 'example', id: e.id, title: e.title, subtitle: `Example project, ${e.difficulty.toLowerCase()}`, href: `#/projects/ex-${e.id}`, words: `${e.title} ${e.category} ${e.summary} ${parts} ${exampleBoard(e).name} project example`.toLowerCase() });
   }
   for (const m of MISSIONS) {
-    items.push({ kind: 'mission', id: m.id, title: m.title, subtitle: `Mission · ${m.level}`, href: `#/workbench/m-${m.id}`, icon: '🎯', words: `${m.title} ${m.summary} ${m.needs.join(' ')} mission`.toLowerCase() });
+    items.push({ kind: 'mission', id: m.id, title: m.title, subtitle: `Mission, ${m.level.toLowerCase()}`, href: `#/workbench/m-${m.id}`, words: `${m.title} ${m.summary} ${m.needs.join(' ')} mission`.toLowerCase() });
   }
   for (const l of lessons) {
-    items.push({ kind: 'lesson', id: l.id, title: l.title, subtitle: 'Lesson', href: `#/learn/${l.id}`, icon: '📘', words: `${l.title} lesson learn`.toLowerCase() });
+    items.push({ kind: 'lesson', id: l.id, title: l.title, subtitle: 'Lesson', href: `#/learn/${l.id}`, words: `${l.title} lesson learn`.toLowerCase() });
   }
   const pages: [string, string, string][] = [
     ['Workbench', '#/workbench', 'build wire code run simulate circuit new project'],
@@ -95,7 +94,7 @@ export function index(): Item[] {
     ['Compare boards', '#/compare', 'compare boards choose which'],
     ['About, licences and privacy', '#/about', 'about privacy legal terms licence license'],
   ];
-  for (const [title, href, words] of pages) items.push({ kind: 'page', id: href, title, subtitle: 'Page', href, icon: '📄', words: `${title} ${words}`.toLowerCase() });
+  for (const [title, href, words] of pages) items.push({ kind: 'page', id: href, title, subtitle: 'Page', href, words: `${title} ${words}`.toLowerCase() });
   INDEX = items;
   return items;
 }

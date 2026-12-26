@@ -169,8 +169,7 @@ const JOINT = new THREE.ConeGeometry(0.85, 0.55, 16, 1, false);
 const LEAD = new THREE.CylinderGeometry(0.28, 0.28, 1.4, 8);
 
 /** Underside plane plus solder joints. Lives in board coordinates (inside the board group). */
-/** joints: draw the finished solder joints (off in the assembly game, where you solder them yourself). */
-export function Underside({ board, pins, joints: showJoints = true }: { board: Board; pins: Map<string, Pin>; joints?: boolean }) {
+export function Underside({ board, pins }: { board: Board; pins: Map<string, Pin> }) {
   const { pcb, components } = board.model3d;
   const tex = useMemo(() => bottomTexture(board, pins), [board, pins]);
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.5, roughness: 0.45 }), [tex]);
@@ -201,7 +200,7 @@ export function Underside({ board, pins, joints: showJoints = true }: { board: B
       <mesh position={[pcb.width / 2, -0.015, pcb.depth / 2]} rotation={[Math.PI / 2, 0, 0]} material={mat} receiveShadow>
         <planeGeometry args={[pcb.width, pcb.depth]} />
       </mesh>
-      {showJoints && holes.length > 0 && (
+      {holes.length > 0 && (
         <>
           <instancedMesh ref={joints} args={[JOINT, MAT.tin, holes.length]} castShadow />
           <instancedMesh ref={leads} args={[LEAD, MAT.tin, holes.length]} castShadow />

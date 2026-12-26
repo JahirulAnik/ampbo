@@ -614,9 +614,9 @@
       "holes": [],
       "title": {
         "text": "ESP32 DEVKIT V1",
-        "x": 29,
-        "y": 25,
-        "size": 1.6
+        "x": 32.75,
+        "y": 23.25,
+        "size": 1.2
       }
     },
     "components": [

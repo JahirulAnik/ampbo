@@ -10,7 +10,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { Board, BoardComponent, Pin } from '../../engine';
 import { useTheme } from '../../theme';
 import { PIN_COLORS } from '../colors';
-import { sameSelection, type PinStatus, type Selection, type ViewName } from '../selection';
+import { pinTitle, sameSelection, type Selection, type ViewName } from '../selection';
 import { LedLight, MAT, PITCH, PartShape, SmdParts, slotPos } from './parts';
 import { chipTexture, matTexture, pcbTextures, shade } from './textures';
 import { Underside } from './underside';
@@ -25,33 +25,15 @@ export interface LiveState {
   leds: Record<string, number>;
 }
 
-/** "Assemble it" game: parts appear as they are placed; empty spots and solder joints can be tapped. */
-export interface AssemblyState {
-  placed: Set<string>;
-  /** Footprint to highlight as a hint. */
-  hint: string | null;
-  joints: { id: string; x: number; y: number; done: boolean; bottom: boolean }[];
-  onFootprint: (componentId: string) => void;
-  onJoint: (jointId: string) => void;
-  /** Parts still in the tray, in tray order, and the one picked up. */
-  tray?: string[];
-  picked?: string | null;
-  onPick?: (componentId: string) => void;
-}
-
 export interface Board3DProps {
   board: Board;
   selection: Selection;
-  pinStatus: Record<string, PinStatus>;
   highlightPins: Set<string>;
   showLabels: boolean;
-  /** Hide part names in hover tips (for the "Find the part" game). */
-  hideNames?: boolean;
   /** Board turned over, underside up. */
   flipped?: boolean;
   /** While a sketch runs: pin levels (0..1) and brightness of on-board LEDs by component id. */
   live?: LiveState | null;
-  assembly?: AssemblyState | null;
   /** Workbench: the project's parts and cables around the board. */
   bench?: BenchState | null;
   /** Left-drag slides the view instead of turning it. */
@@ -79,14 +61,8 @@ export default function Board3D(props: Board3DProps) {
   if (props.bench?.dragging && kept.current) bounds = kept.current;
   else kept.current = bounds;
   // With a bench, frame the board and every part; the scene is shifted so they are centred.
-  const tray = props.assembly?.tray ? trayLayout(props.board) : null;
-  const trayW = tray ? tray.width + 10 : 0;
-  const size = bounds
-    ? Math.max(pcb.width, pcb.depth, bounds.size * 0.95)
-    : tray
-      ? Math.max(pcb.width + trayW, pcb.depth, tray.depth) * 0.7
-      : Math.max(pcb.width, pcb.depth);
-  const shift: [number, number, number] = bounds ? [pcb.width / 2 - bounds.cx, 0, pcb.depth / 2 - bounds.cz] : [-trayW / 2, 0, 0];
+  const size = Math.max(pcb.width, pcb.depth, bounds ? bounds.size * 0.95 : 0);
+  const shift: [number, number, number] = bounds ? [pcb.width / 2 - bounds.cx, 0, pcb.depth / 2 - bounds.cz] : [0, 0, 0];
   const desk = deskLevel(props.board);
   return (
     <Canvas
@@ -127,11 +103,6 @@ export default function Board3D(props: Board3DProps) {
             <Scene {...props} showLabels={props.showLabels && !props.bench} />
           </Suspense>
         </FlipRig>
-        {props.assembly?.tray && (
-          <group position={[-pcb.width / 2, 0, -pcb.depth / 2]}>
-            <AssemblyTray board={props.board} desk={desk} assembly={props.assembly} />
-          </group>
-        )}
         {props.bench && (
           <group position={[-pcb.width / 2, 0, -pcb.depth / 2]}>
             <BenchParts board={props.board} bench={props.bench} desk={desk} labels={props.showLabels} />
@@ -243,7 +214,7 @@ function FlipRig({ board, flipped, desk, size, children }: { board: Board; flipp
 }
 
 /** The tint of the mat, its edge, and the table around it. Dark is not black: black parts, cables and wires must stay visible on it. */
-const DESK = { light: { mat: '#ebe6dc', edge: '#e4ddcf', table: '#e9e2d2' }, dark: { mat: '#ffffff', edge: '#2a322f', table: '#1d2421' } };
+const DESK = { light: { mat: '#e6e9e8', edge: '#dfe4e2', table: '#e2e7e5' }, dark: { mat: '#ffffff', edge: '#2a322f', table: '#1d2421' } };
 
 /** A cutting mat on a desk, both catching the board's shadow. */
 function Desk({ size, y }: { size: number; y: number }) {
@@ -277,7 +248,7 @@ function Desk({ size, y }: { size: number; y: number }) {
   );
 }
 
-function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNames, flipped = false, live, assembly, bench, onSelect }: Board3DProps) {
+function Scene({ board, selection, highlightPins, showLabels, flipped = false, live, bench, onSelect }: Board3DProps) {
   const benchParts = bench?.project.parts;
   /** What the USB cable goes around (board millimetres). */
   const obstacles = useMemo(
@@ -324,11 +295,10 @@ function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNam
 
   return (
     <group position={[-pcb.width / 2, 0, -pcb.depth / 2]}>
-      {url ? <VendorModel url={url} board={board} pins={pins} handlers={handlers} hidden={assembly ? new Set(components.filter((c) => !assembly.placed.has(c.id)).map((c) => c.id)) : undefined} /> : <Pcb board={board} pins={pins} />}
-      {assembly && <Joints joints={assembly.joints} T={T} onJoint={assembly.onJoint} />}
+      {url ? <VendorModel url={url} board={board} pins={pins} handlers={handlers} /> : <Pcb board={board} pins={pins} />}
       <SmdParts list={smd} T={T} />
-      <Underside board={board} pins={pins} joints={!assembly} />
-      {!flipped && !assembly && <UsbCable board={board} desk={desk} parts={obstacles} />}
+      <Underside board={board} pins={pins} />
+      {!flipped && <UsbCable board={board} desk={desk} parts={obstacles} />}
       {components.map((c, i) => {
         const sel: Selection = { kind: 'component', id: c.id };
         const isSel = sameSelection(selection, sel);
@@ -344,9 +314,6 @@ function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNam
         const visibleSide = Boolean(c.slots) || (flipped ? c.bottom : !c.bottom);
         const fromModel = Boolean(url && c.meshes?.length);
         const [ox, oz] = c.callout ?? [0, 0];
-        if (assembly && !c.bottom && !assembly.placed.has(c.id)) {
-          return <Footprint key={c.id} box={box} T={T} hint={assembly.hint === c.id} onPick={() => assembly.onFootprint(c.id)} />;
-        }
         return (
           <group key={c.id}>
             {!fromModel && !c.bottom && !c.vertical && (
@@ -379,8 +346,6 @@ function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNam
                     ? PIN_COLORS.highlight
                     : live && (live.pins[pin.id] ?? 0) > 0.02
                       ? PIN_COLORS.live
-                      : pinStatus[pin.id]
-                      ? PIN_COLORS[pinStatus[pin.id]]
                       : hover?.key === key
                         ? PIN_COLORS.hover
                         : undefined
@@ -389,14 +354,13 @@ function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNam
                   : hover?.key === key
                     ? PIN_COLORS.hover
                     : undefined;
-              const other = board.otherPins[slot.slice(1)];
-              const label = pin ? `${pin.id} · ${pin.label}` : `${slot.slice(1)} · ${other?.label ?? 'not described yet'}`;
+              const label = pin ? pinTitle(pin.id, pin.label) : pinTitle(slot.slice(1), board.otherPins[slot.slice(1)]?.label);
               const ph = handlers(key, label, [px, flipped ? pinBottom(c) - 1.2 : pinTop(c, T) + 1.2, pz], pinSel);
               return <PinSpot key={key} c={c} x={px} z={pz} T={T} color={color} handlers={ph} flipped={flipped} />;
             })}
             {showLabels && visibleSide && (
               <Html position={[cx + ox, up + dir * 2.4, cz + oz]} center zIndexRange={[20, 0]}>
-                <button className={`callout${isSel ? ' active' : ''}`} onClick={() => onSelect(sel)} title={hideNames ? undefined : c.name} aria-label={hideNames ? `Marker ${i + 1}` : `${i + 1}: ${c.name}`}>
+                <button className={`callout${isSel ? ' active' : ''}`} onClick={() => onSelect(sel)} title={c.name} aria-label={`${i + 1}: ${c.name}`}>
                   {i + 1}
                 </button>
               </Html>
@@ -404,7 +368,7 @@ function Scene({ board, selection, pinStatus, highlightPins, showLabels, hideNam
           </group>
         );
       })}
-      {hover && !(hideNames && hover.key.startsWith('c:')) && (
+      {hover && (
         <Html position={hover.pos} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
           <div className="hover-tip">{hover.label}</div>
         </Html>
@@ -438,144 +402,6 @@ function pinTop(c: BoardComponent, T: number): number {
   if (c.kind === 'header-female' || c.kind === 'header-up') return T + c.h;
   if (c.kind === 'header-male') return T + 1.4;
   return T;
-}
-
-/** Cells of the parts tray beside the board: each part gets a slot sized to its footprint. */
-function trayLayout(board: Board) {
-  const T = board.model3d.pcb.thickness;
-  const parts = board.model3d.components.filter((c) => !c.bottom);
-  const cells = parts.map((c) => {
-    const box = componentBox(c, T);
-    return { c, w: box.max.x - box.min.x + 4, d: box.max.z - box.min.z + 4, box };
-  });
-  // Shelf packing: fill rows up to the board's width, tallest parts first.
-  const maxW = Math.max(board.model3d.pcb.width, ...cells.map((x) => x.w));
-  const pos = new Map<string, { x: number; z: number }>();
-  let x = 0;
-  let z = 0;
-  let rowD = 0;
-  let width = 0;
-  for (const cell of [...cells].sort((p, q) => q.d - p.d)) {
-    if (x + cell.w > maxW && x > 0) {
-      z += rowD;
-      x = 0;
-      rowD = 0;
-    }
-    pos.set(cell.c.id, { x: x + cell.w / 2, z: z + cell.d / 2 });
-    x += cell.w;
-    rowD = Math.max(rowD, cell.d);
-    width = Math.max(width, x);
-  }
-  return { cells, pos, width, depth: z + rowD };
-}
-
-/** The kit's parts laid out in a tray next to the bare board. Tap one to pick it up. */
-function AssemblyTray({ board, desk, assembly }: { board: Board; desk: number; assembly: AssemblyState }) {
-  const T = board.model3d.pcb.thickness;
-  const dark = useTheme() === 'dark';
-  const layout = useMemo(() => trayLayout(board), [board]);
-  const { pcb } = board.model3d;
-  const x0 = pcb.width + 10;
-  const z0 = pcb.depth / 2 - layout.depth / 2;
-  const left = new Set(assembly.tray ?? []);
-  return (
-    <group position={[x0, desk, z0]}>
-      <RoundedBox args={[layout.width + 6, 2, layout.depth + 6]} radius={1.2} position={[layout.width / 2, 1, layout.depth / 2]} receiveShadow>
-        <meshStandardMaterial color={dark ? '#39433f' : '#efe9dc'} roughness={0.8} />
-      </RoundedBox>
-      {layout.cells.map(({ c, box }) => {
-        if (!left.has(c.id)) return null;
-        const p = layout.pos.get(c.id)!;
-        const cx = (box.min.x + box.max.x) / 2;
-        const cz = (box.min.z + box.max.z) / 2;
-        const on = assembly.picked === c.id;
-        return (
-          <group
-            key={c.id}
-            position={[p.x - cx, 2 - Math.min(0, box.min.y) + (on ? 4 : 0), p.z - cz]}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (e.delta > 6) return;
-              assembly.onPick?.(c.id);
-            }}
-            onPointerOver={() => (document.body.style.cursor = 'pointer')}
-            onPointerOut={() => (document.body.style.cursor = '')}
-          >
-            <PartShape c={c} T={T} />
-            <mesh position={[cx, -T + 0.4, cz]} visible={false}>
-              <boxGeometry args={[box.max.x - box.min.x + 3, 6, box.max.z - box.min.z + 3]} />
-            </mesh>
-            {on && <Halo box={box} color={PIN_COLORS.selected} />}
-          </group>
-        );
-      })}
-    </group>
-  );
-}
-
-/** An empty spot on the bare board where a part goes: a tappable outline. */
-function Footprint({ box, T, hint, onPick }: { box: THREE.Box3; T: number; hint: boolean; onPick: () => void }) {
-  const [over, setOver] = useState(false);
-  const w = box.max.x - box.min.x + 0.6;
-  const d = box.max.z - box.min.z + 0.6;
-  const color = hint ? '#facc15' : over ? '#93c5fd' : '#ffffff';
-  return (
-    <mesh
-      position={[(box.min.x + box.max.x) / 2, T + 0.06, (box.min.z + box.max.z) / 2]}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (e.delta > 6) return;
-        onPick();
-      }}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        setOver(true);
-        document.body.style.cursor = 'pointer';
-      }}
-      onPointerOut={() => {
-        setOver(false);
-        document.body.style.cursor = '';
-      }}
-    >
-      <boxGeometry args={[w, 0.08, d]} />
-      <meshBasicMaterial color={color} transparent opacity={hint ? 0.55 : over ? 0.4 : 0.16} depthWrite={false} />
-      <Edges color={color} />
-    </mesh>
-  );
-}
-
-/** Solder joints: dull orange rings until tapped, then shiny solder. */
-function Joints({ joints, T, onJoint }: { joints: AssemblyState['joints']; T: number; onJoint: (id: string) => void }) {
-  return (
-    <group>
-      {joints.map((j) =>
-        j.done ? (
-          <mesh key={j.id} position={[j.x, j.bottom ? -0.3 : T + 0.3, j.y]} rotation={[j.bottom ? Math.PI : 0, 0, 0]} material={MAT.tin} castShadow>
-            <coneGeometry args={[0.85, 0.6, 18]} />
-          </mesh>
-        ) : (
-          <group
-            key={j.id}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (e.delta > 6) return;
-              onJoint(j.id);
-            }}
-            onPointerOver={() => (document.body.style.cursor = 'pointer')}
-            onPointerOut={() => (document.body.style.cursor = '')}
-          >
-            <mesh position={[j.x, j.bottom ? -0.06 : T + 0.06, j.y]} rotation={[j.bottom ? Math.PI / 2 : -Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.55, 1.05, 24]} />
-              <meshBasicMaterial color="#f97316" />
-            </mesh>
-            <mesh position={[j.x, j.bottom ? -0.5 : T + 0.5, j.y]} visible={false}>
-              <boxGeometry args={[2.6, 1.4, 2.6]} />
-            </mesh>
-          </group>
-        ),
-      )}
-    </group>
-  );
 }
 
 /** Outline around the selected or hovered part. */
@@ -684,7 +510,7 @@ function modelMaterial(c: BoardComponent): THREE.Material {
   }
 }
 
-function VendorModel({ url, board, pins, handlers, hidden }: { url: string; board: Board; pins: Map<string, Pin>; handlers: (key: string, label: string, pos: [number, number, number], sel: Selection) => object; hidden?: Set<string> }) {
+function VendorModel({ url, board, pins, handlers }: { url: string; board: Board; pins: Map<string, Pin>; handlers: (key: string, label: string, pos: [number, number, number], sel: Selection) => object }) {
   const gltf = useGLTF(url);
   const { glb, components, pcb } = board.model3d;
   const meshes = useMemo(() => {
@@ -701,7 +527,7 @@ function VendorModel({ url, board, pins, handlers, hidden }: { url: string; boar
     <group>
       {pcbMesh && <mesh geometry={pcbMesh.geometry} material={top} castShadow receiveShadow />}
       {components.map((c) => {
-        if (!c.meshes?.length || hidden?.has(c.id)) return null;
+        if (!c.meshes?.length) return null;
         const own = meshes.filter((m) => c.meshes!.some((b) => matches(m.name, b)));
         const mat = modelMaterial(c);
         const cx = c.x + (c.w ?? 0) / 2;

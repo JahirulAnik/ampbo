@@ -1,100 +1,174 @@
+import { useEffect, useState, type ReactNode } from 'react';
 import { boards } from '../../data';
-import { MISSIONS } from '../../circuit/missions';
+import { LEVELS, MISSIONS } from '../../circuit/missions';
+import { lessons as LESSONS } from '../../learn/lessons';
 import { useProgress } from '../../progress';
 import { useGuest } from '../../account/guest';
-import { BoardThumb } from '../BoardPicker';
+import { BoardPicture } from '../BoardArt';
+import { Icon } from '../icons';
+import { PartPic } from '../PartPic';
+import { ProjectPicture, useBuilt, usePlay } from '../pictures';
+import unoPicture from '../../../assets/start/uno.webp';
+import ledOnPicture from '../../../assets/start/led-on.webp';
 
-/** The start page: one clear path from "what is a board?" to building your own idea. */
+const uno = boards.find((b) => b.id === 'arduino-uno-r3')!;
+
+/** The start page: what Ampbo is, with a program that runs, then the ways in. */
 export function Home({ onBoard }: { onBoard: (id: string) => void }) {
   const { missions: done, lessons } = useProgress();
   const guest = useGuest();
   const nextMission = MISSIONS.find((m) => !done.includes(m.id)) ?? MISSIONS[0];
   const started = done.length > 0 || lessons.length > 0;
 
-  const path = [
-    { n: 1, icon: '🔍', title: 'Meet a board', text: 'Turn a real-looking 3D board and tap any part or pin to learn what it does.', href: '#/boards', cta: 'Explore boards' },
-    { n: 2, icon: '📘', title: 'Learn the basics', text: 'Short lessons: digital pins, LEDs and resistors, analog, PWM, 5 V vs 3.3 V.', href: '#/learn', cta: lessons.length ? `${lessons.length} lessons done · continue` : 'Start learning' },
-    { n: 3, icon: '🛠️', title: 'Build with missions', text: 'Wire parts on the Workbench, write code, press Run and watch it work.', href: `#/workbench/m-${nextMission.id}`, cta: done.length ? `${done.length}/${MISSIONS.length} done · next mission` : 'First mission' },
-  ];
-
   return (
     <div className="home">
       <section className="hero">
         <div className="hero-text">
-          <p className="eyebrow">{guest ? 'Free · try it without an account · works in your browser' : 'Free · works in your browser'}</p>
-          <h1>Learn electronics by building.</h1>
-          <p className="lead">Explore real boards in 3D, wire LEDs, buttons, sensors and motors, write Arduino code and run it on a virtual board, before you touch real hardware.</p>
-          <div className="row-gap">
-            <a className="btn primary big" href={`#/workbench/m-${nextMission.id}`}>
-              ▶ {started ? `Continue: ${nextMission.title}` : 'Start your first mission'}
+          <h1>Learn electronics by building</h1>
+          <p>Wire LEDs, buttons, sensors and motors to real boards, write Arduino code and run it on your screen, before you touch real hardware.</p>
+          <div className="hero-go">
+            <a className="btn primary big-btn" href={`#/workbench/m-${nextMission.id}`}>
+              {started ? `Continue with ${nextMission.title}` : 'Start your first mission'}
             </a>
-            <a className="btn big" href="#/workbench/new">
-              🧪 Build your own idea
+            <a className="btn big-btn" href="#/workbench/new">
+              Build your own idea
             </a>
           </div>
-          <p className="muted small">{guest ? 'Takes 2 minutes, and you do not need an account to try it. Log in when you want to keep what you build.' : 'Takes 2 minutes. Everything you build is saved.'}</p>
+          <p className="hero-note">{guest ? 'Free. The first mission takes 2 minutes and needs no account.' : 'Everything you build is saved.'}</p>
         </div>
-        <div className="hero-demo" aria-hidden>
-          <svg viewBox="0 0 320 220">
-            <rect x="20" y="40" width="170" height="120" rx="10" fill="#00818a" />
-            {Array.from({ length: 12 }, (_, i) => (
-              <circle key={i} cx={36 + i * 13} cy={54} r={3.5} fill="#e0b552" />
-            ))}
-            <rect x="70" y="95" width="80" height="22" rx="3" fill="#1d1d1f" />
-            <text x="105" y="140" fill="#ffffff88" fontSize="12" fontWeight="700" textAnchor="middle">UNO</text>
-            <path d="M101 54 C 130 0, 230 10, 250 98" stroke="#f59e0b" strokeWidth="4" fill="none" strokeLinecap="round" />
-            <path className="demo-gnd" d="M88 54 C 120 -20, 280 0, 270 98" strokeWidth="4" fill="none" strokeLinecap="round" />
-            <rect x="236" y="98" width="48" height="40" rx="4" fill="#1e5aa8" />
-            <circle className="demo-glow" cx="260" cy="112" r="20" fill="#ff3b30" opacity="0.35" />
-            <circle className="demo-led" cx="260" cy="112" r="9" fill="#ff3b30" />
-            <text x="260" y="160" fontSize="11" textAnchor="middle" style={{ fill: 'var(--canvas-ink-2)' }}>LED module</text>
-          </svg>
+        <Blink />
+      </section>
+
+      <section className="ways" aria-label="Where to start">
+        <MissionWay done={done.length} />
+        <div>
+          <a className="way" href="#/boards">
+            <span className="pic">
+              <BoardPicture board={uno} />
+            </span>
+            <span>
+              <h2>Meet a board</h2>
+              <p>Turn it in 3D and tap any part or pin to learn what it does.</p>
+            </span>
+          </a>
+          <a className="way" href="#/learn">
+            <span className="pic way-parts">
+              <PartPic type="resistor" />
+              <PartPic type="led" />
+            </span>
+            <span>
+              <h2>Learn the basics</h2>
+              <p>{lessons.length ? `${lessons.length} of ${LESSONS.length} lessons done.` : `${LESSONS.length} short lessons: pins, LEDs and resistors, analog input, PWM, voltages.`}</p>
+            </span>
+          </a>
         </div>
       </section>
 
-      <section aria-label="Your path">
-        <h2 className="sec-title">Your path</h2>
-        <div className="path">
-          {path.map((s) => (
-            <a key={s.n} className="path-card" href={s.href}>
-              <span className="path-n">{s.n}</span>
-              <span className="path-icon" aria-hidden>{s.icon}</span>
-              <h3>{s.title}</h3>
-              <p>{s.text}</p>
-              <span className="path-cta">{s.cta} →</span>
-            </a>
+      <section className="missions">
+        <h2>Missions</h2>
+        <div className="levels">
+          {LEVELS.map((level) => (
+            <div key={level}>
+              <h3>{level}</h3>
+              <ul>
+                {MISSIONS.filter((m) => m.level === level).map((m) => (
+                  <li key={m.id}>
+                    <a href={`#/workbench/m-${m.id}`}>
+                      <i className={`pad${done.includes(m.id) ? ' on' : ''}`} role="img" aria-label={done.includes(m.id) ? 'Done' : 'Not done yet'} />
+                      <span>
+                        <strong>{m.title}</strong>
+                        <span className="small">{m.summary}</span>
+                      </span>
+                      <span className="small">{m.minutes} min</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </div>
       </section>
 
-      <section aria-label="Missions">
-        <h2 className="sec-title">Missions</h2>
-        <div className="mcards">
-          {MISSIONS.map((m) => (
-            <a key={m.id} className={`mcard${done.includes(m.id) ? ' done' : ''}`} href={`#/workbench/m-${m.id}`}>
-              <span className="badge">{m.level}</span>
-              <strong>
-                {done.includes(m.id) ? '✅ ' : ''}
-                {m.title}
-              </strong>
-              <span className="muted small">{m.summary}</span>
-              <span className="muted small">⏱ {m.minutes} min</span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section aria-label="Boards">
-        <h2 className="sec-title">{boards.length} boards to explore</h2>
-        <div className="board-strip">
+      <section className="lineup">
+        <h2>{boards.length} boards, drawn to the same scale</h2>
+        <div>
           {boards.map((b) => (
-            <button key={b.id} className="strip-item" onClick={() => onBoard(b.id)}>
-              <BoardThumb board={b} />
-              <span>{b.name}</span>
+            <button key={b.id} onClick={() => onBoard(b.id)}>
+              <BoardPicture board={b} real />
+              {b.name}
             </button>
           ))}
         </div>
       </section>
+    </div>
+  );
+}
+
+function MissionWay({ done }: { done: number }) {
+  const project = useBuilt(MISSIONS.find((m) => m.id === 'traffic')!.build, uno);
+  const [play, card] = usePlay();
+  return (
+    <a className="way big" href={`#/workbench/m-${(MISSIONS[done] ?? MISSIONS[0]).id}`} {...card}>
+      <ProjectPicture project={project} board={uno} shape={1.75} play={play} />
+      <h2>Build with missions</h2>
+      <p>{done ? `${done} of ${MISSIONS.length} missions done.` : 'Wire parts on the Workbench, press Run and watch your circuit work.'}</p>
+    </a>
+  );
+}
+
+const Line = ({ now, children }: { now?: boolean; children: ReactNode }) => (
+  <span className={`hero-line${now ? ' now' : ''}`}>
+    <i className="pad on" />
+    {children}
+    {'\n'}
+  </span>
+);
+
+/** The Blink sketch on our own 3D desk. Its two times can be changed, and the LED follows. */
+function Blink() {
+  const [run, setRun] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [lit, setLit] = useState(true);
+  const [ms, setMs] = useState({ on: '500', off: '500' });
+  useEffect(() => {
+    if (!run) return;
+    // like the board: a delay of nothing is a very fast blink
+    const t = setTimeout(() => setLit((v) => !v), Math.max(40, Number(lit ? ms.on : ms.off) || 0));
+    return () => clearTimeout(t);
+  }, [run, lit, ms]);
+  const time = (key: 'on' | 'off', label: string) => (
+    <input type="number" min={50} max={5000} step={50} value={ms[key]} onChange={(e) => setMs((m) => ({ ...m, [key]: e.target.value.slice(0, 4) }))} aria-label={label} />
+  );
+  return (
+    <div className="hero-scene">
+      <div className="hero-pic">
+        <img src={unoPicture} width={1620} height={1044} alt="An Arduino Uno, wired to a red LED and its resistor on a breadboard" />
+        <img className={lit ? 'lit on' : 'lit'} src={ledOnPicture} width={396} height={462} alt="" />
+      </div>
+      <div className="hero-code">
+        <div>
+          Change a number, the LED follows
+          <button className="small-btn" onClick={() => setRun(!run)}>
+            <Icon name={run ? 'stop' : 'run'} size={14} />
+            {run ? 'Stop' : 'Run'}
+          </button>
+        </div>
+        <pre>
+          <Line>{'void loop() {'}</Line>
+          <Line now={run && lit}>{'  digitalWrite(13, HIGH);'}</Line>
+          <Line>
+            {'  delay('}
+            {time('on', 'How long the LED is on, in milliseconds')}
+            {');'}
+          </Line>
+          <Line now={run && !lit}>{'  digitalWrite(13, LOW);'}</Line>
+          <Line>
+            {'  delay('}
+            {time('off', 'How long the LED is off, in milliseconds')}
+            {');'}
+          </Line>
+          <Line>{'}'}</Line>
+        </pre>
+      </div>
     </div>
   );
 }

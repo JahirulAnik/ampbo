@@ -4,6 +4,7 @@ import { allowFolder, connectFolder, useFolder } from '../account/folder';
 import { isUntouchedStarter, loadProjects } from '../circuit/project';
 import { SITE } from '../site';
 import { ago } from './agoText';
+import { Icon } from './icons';
 
 /** Initials for the round avatar: from the name, else the email. */
 export function initials(a: AccountState): string {
@@ -12,12 +13,18 @@ export function initials(a: AccountState): string {
   return (a.email ?? a.username ?? '?').trim()[0]?.toUpperCase() ?? '?';
 }
 
+export const Avatar = ({ a }: { a: AccountState }) => (
+  <span className="avatar" aria-hidden>
+    {initials(a)}
+  </span>
+);
+
 function syncInfo(a: AccountState): { cls: 'ok' | 'saving' | 'problem'; text: string } {
   if (a.sync === 'saving') return { cls: 'saving', text: 'Saving your projects…' };
   if (a.sync === 'offline') return { cls: 'problem', text: 'Offline: changes wait in this browser' };
   if (a.sync === 'error') return { cls: 'problem', text: a.syncError ?? 'Could not save online. It tries again by itself.' };
   const n = loadProjects().filter((p) => !isUntouchedStarter(p)).length;
-  return { cls: 'ok', text: `${n === 1 ? '1 project' : `${n} projects`} saved online${a.syncedAt ? ` · ${ago(a.syncedAt)}` : ''}` };
+  return { cls: 'ok', text: `${n === 1 ? '1 project' : `${n} projects`} saved online${a.syncedAt ? `, ${ago(a.syncedAt)}` : ''}` };
 }
 
 /** The button at the top right: "Log in", or the account's initials, which open the account menu. */
@@ -46,7 +53,7 @@ export function AccountButton() {
   if (a.status === 'off') return null;
   if (a.status !== 'in')
     return (
-      <button className="account-btn" onClick={openAccount} disabled={a.status === 'starting'}>
+      <button className="outlined" onClick={openAccount} disabled={a.status === 'starting'}>
         {a.status === 'starting' ? 'Logging in…' : 'Log in'}
       </button>
     );
@@ -54,15 +61,15 @@ export function AccountButton() {
   return (
     <div className="acc-anchor" ref={wrap}>
       <button
-        className={`account-btn avatar${open ? ' on' : ''}`}
+        className="avatar-btn"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Your account (${a.email ?? ''}). ${s.text}`}
         title={`${a.name ?? a.email ?? ''}\n${s.text}`}
       >
-        <span className="av-letter">{initials(a)}</span>
-        <i className={`av-light ${s.cls}`} aria-hidden />
+        <Avatar a={a} />
+        {s.cls !== 'ok' && <i className={`dot ${s.cls === 'saving' ? 'wait' : 'problem'}`} />}
       </button>
       {open && <AccountMenu a={a} onClose={() => setOpen(false)} />}
     </div>
@@ -76,49 +83,30 @@ function AccountMenu({ a, onClose }: { a: AccountState; onClose: () => void }) {
   return (
     <div className="acc-menu" role="menu" aria-label="Your account">
       <div className="am-head">
-        <span className="am-avatar" aria-hidden>
-          {initials(a)}
-        </span>
-        <span className="am-who">
+        <Avatar a={a} />
+        <span>
           <strong>{a.name ?? a.email}</strong>
-          <span className="muted small">
-            {a.provider === 'github' && a.username ? (
-              <>
-                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden>
-                  <path fill="currentColor" d={GITHUB_PATH} />
-                </svg>
-                <span className="am-line">
-                  {a.username}
-                  {a.name && a.email ? ` · ${a.email}` : ''}
-                </span>
-              </>
-            ) : (
-              <span className="am-line">{a.email}</span>
-            )}
-          </span>
+          {a.username && a.provider === 'github' && <span className="muted small">{a.username} on GitHub</span>}
+          {a.name && a.email && <span className="muted small">{a.email}</span>}
         </span>
       </div>
-      <div className={`am-status ${s.cls}`}>
-        <span className="am-ico" aria-hidden>
-          ☁️
-        </span>
-        <span className="am-text">{s.text}</span>
-        <button className="icon" onClick={() => void syncNow()} title="Save now" aria-label="Save now">
-          ⟳
+      <div className="am-row">
+        <Icon name="cloud" />
+        <span className={s.cls === 'problem' ? 'warn-text' : undefined}>{s.text}</span>
+        <button className="small-btn" onClick={() => void syncNow()}>
+          Save now
         </button>
       </div>
       {f.status !== 'unsupported' && (
-        <div className={`am-status folder ${f.status === 'on' ? 'ok' : ''}`}>
-          <span className="am-ico" aria-hidden>
-            📁
-          </span>
+        <div className="am-row">
+          <Icon name="folder" />
           {f.status === 'on' ? (
-            <span className="am-text">
+            <span>
               Also saving in <strong>“{f.name}”</strong> on this PC
             </span>
           ) : f.status === 'ask' ? (
             <>
-              <span className="am-text">
+              <span>
                 Folder <strong>“{f.name}”</strong> needs your OK
               </span>
               <button className="small-btn" onClick={() => void allowFolder()}>
@@ -127,7 +115,7 @@ function AccountMenu({ a, onClose }: { a: AccountState; onClose: () => void }) {
             </>
           ) : (
             <>
-              <span className="am-text">Save projects in a folder on this PC</span>
+              <span>Save projects in a folder on this PC</span>
               <button className="small-btn" onClick={() => void connectFolder()}>
                 Choose
               </button>
@@ -137,15 +125,12 @@ function AccountMenu({ a, onClose }: { a: AccountState; onClose: () => void }) {
       )}
       <nav className="am-links">
         <a href="#/projects/mine" role="menuitem" onClick={onClose}>
-          <span aria-hidden>▦</span> Your projects
+          My projects
         </a>
         <a href="#/account" role="menuitem" onClick={onClose}>
-          <span aria-hidden>⚙</span> Account, folder and data
+          Account, folder and data
         </a>
-      </nav>
-      <div className="am-foot">
         <button
-          className="am-logout"
           role="menuitem"
           disabled={busy}
           onClick={async () => {
@@ -155,9 +140,9 @@ function AccountMenu({ a, onClose }: { a: AccountState; onClose: () => void }) {
             onClose();
           }}
         >
-          <span aria-hidden>↪</span> {busy ? 'Logging out…' : 'Log out'}
+          {busy ? 'Logging out…' : 'Log out'}
         </button>
-      </div>
+      </nav>
     </div>
   );
 }
@@ -181,11 +166,11 @@ export function AccountDialog() {
           <div className="row-between">
             <h2 id="account-title">{a.link ? 'Log in on this device?' : (a.why?.title ?? 'Log in to Ampbo')}</h2>
             <button className="icon" onClick={closeAccount} aria-label="Close">
-              ✕
+              <Icon name="close" />
             </button>
           </div>
           {a.note && (
-            <p className={`acc-note ${a.note.kind}`} role="status">
+            <p className={`note ${a.note.kind}`} role="status">
               {a.note.text}
             </p>
           )}
@@ -209,8 +194,8 @@ export function AccountDialog() {
       {a.toast && (
         <div className="acc-toast" role="status">
           <span>{a.toast}</span>
-          <button className="icon" onClick={hideToast} aria-label="Close">
-            ✕
+          <button className="icon small-btn" onClick={hideToast} aria-label="Close">
+            <Icon name="close" />
           </button>
         </div>
       )}
@@ -264,7 +249,7 @@ function SignIn({ why }: { why?: LoginReason }) {
   if (sent)
     return (
       <div className="acc-sent">
-        <p className="acc-big">📬 Check your email</p>
+        <h3>Check your email</h3>
         <p>
           We sent an email to <strong>{email.trim()}</strong>. Open the link in it, or type the code from it here:
         </p>
@@ -287,7 +272,7 @@ function SignIn({ why }: { why?: LoginReason }) {
           </span>
         </form>
         {problem && (
-          <p className="acc-note error" role="alert">
+          <p className="note error" role="alert">
             {problem}
           </p>
         )}
@@ -305,11 +290,13 @@ function SignIn({ why }: { why?: LoginReason }) {
       ) : (
         <>
           <p>You can look around and try one project without an account. With a free account you can:</p>
-          <ul className="acc-why">
-            <li>keep all your projects and open them on any computer</li>
-            <li>copy the example projects and share yours with a link</li>
-            <li>save projects as files, or in a folder on your PC</li>
-            <li>keep your lesson progress</li>
+          <ul className="checks">
+            {['keep all your projects and open them on any computer', 'copy the example projects and share yours with a link', 'save projects as files, or in a folder on your PC', 'keep your lesson progress'].map((t) => (
+              <li key={t}>
+                <Icon name="check" />
+                {t}
+              </li>
+            ))}
           </ul>
         </>
       )}
@@ -338,16 +325,16 @@ function SignIn({ why }: { why?: LoginReason }) {
           </form>
         </>
       ) : (
-        <p className="small">
+        <p>
           No GitHub account yet?{' '}
           <a href="https://github.com/signup" target="_blank" rel="noreferrer">
-            Make one for free ↗
+            Make one for free
           </a>
           , then come back here.
         </p>
       )}
       {problem && (
-        <p className="acc-note error" role="alert">
+        <p className="note error" role="alert">
           {problem}
         </p>
       )}

@@ -413,7 +413,7 @@ export function capSleeveTexture(): THREE.CanvasTexture {
 }
 
 /** Paper and lines of the mat on the desk: cream, or a dark green-grey in dark mode. */
-const MAT_COLORS = { light: { paper: '#f6f1e6', major: '#dcd2bd', minor: '#e9e2d3' }, dark: { paper: '#262e2b', major: '#2f3935', minor: '#29322e' } };
+const MAT_COLORS = { light: { paper: '#f3f6f4', major: '#d3dcd8', minor: '#e4eae7' }, dark: { paper: '#262e2b', major: '#2f3935', minor: '#29322e' } };
 
 /** The mat with a centimetre grid for the desk. */
 export function matTexture(theme: 'light' | 'dark' = 'light'): THREE.CanvasTexture {

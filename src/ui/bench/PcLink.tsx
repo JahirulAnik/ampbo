@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { DEFAULT_URL, comPortsSupported, connectSerial, connectSocket, disconnectPc, helperReady, helperSupported, linkMyPc, setWants, startHelper, usePcLink, type LinkState } from '../../sim/pcLink';
 import { infoLines, readsPcLines, WANTS, type Want } from '../../sim/pcInfo';
 import { downloadHelper, HELPER_NAME } from '../../pc-link/helperFile';
+import { CopyButton } from '../CopyButton';
+import { Icon } from '../icons';
 
 const ECHO_SKETCH = `// Try the PC link: the board answers every line your PC sends.
 void setup() {
@@ -63,10 +65,11 @@ function statusText(l: LinkState): string {
 /** The toolbar button: "PC link", with a light when connected. */
 export function PcLinkButton({ onClick }: { onClick: () => void }) {
   const l = usePcLink();
-  const cls = l.status === 'on' ? 'on' : l.status === 'off' ? '' : 'wait';
   return (
-    <button className={`pc-link-btn ${cls}`} onClick={onClick} title={`Connect this board to your PC, like a real board on a USB cable. ${statusText(l)}.`}>
-      <i className="pl-dot" aria-hidden /> 🔌 PC link
+    <button onClick={onClick} title={`Connect this board to your PC, like a real board on a USB cable. ${statusText(l)}.`}>
+      <Icon name="plug" />
+      PC link
+      {l.status !== 'off' && <i className={`dot ${l.status === 'on' ? 'on' : 'wait'}`} />}
     </button>
   );
 }
@@ -77,12 +80,12 @@ export function PcLinkLine({ onOpen }: { onOpen: () => void }) {
   if (l.status === 'off')
     return (
       <button className="link small" onClick={onOpen}>
-        🔌 Connect to your PC
+        Connect to your PC
       </button>
     );
   return (
-    <button className={`link small pl-line ${l.status === 'on' ? 'on' : 'wait'}`} onClick={onOpen}>
-      🔌 {l.status === 'on' ? 'Linked to your PC' : 'Waiting for your PC…'}
+    <button className="link small" onClick={onOpen}>
+      {l.status === 'on' ? 'Linked to your PC' : 'Waiting for your PC…'}
     </button>
   );
 }
@@ -96,10 +99,10 @@ function HelperSetup() {
       <ol>
         <li>
           <button className="primary small-btn" onClick={() => void downloadHelper().then(() => setFailed(''), (e: Error) => setFailed(e.message))}>
-            ⬇ Download the helper
+            Download the helper
           </button>{' '}
           <span className="small muted">If your browser asks, choose Keep.</span>
-          {failed && <p className="small warn-text">The download did not work: {failed}</p>}
+          {failed && <p className="warn-text">The download did not work: {failed}</p>}
         </li>
         <li>
           Open <strong>{HELPER_NAME}</strong> from your downloads. Windows asks because the file has no paid signature: choose <strong>Run</strong>.
@@ -136,19 +139,12 @@ export function PcLinkDialog({ open, onClose, running, code }: { open: boolean; 
   const [kind, setKind] = useState(l.kind);
   const [url, setUrl] = useState(l.url || DEFAULT_URL);
   const [baud, setBaud] = useState(l.baud || 9600);
-  const [copied, setCopied] = useState('');
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
-  const copy = (what: string, text: string) => {
-    void navigator.clipboard?.writeText(text).then(() => {
-      setCopied(what);
-      setTimeout(() => setCopied(''), 1500);
-    });
-  };
   const connected = l.status !== 'off';
   // linked before: one click on the toolbar button is enough
   useEffect(() => {
@@ -160,9 +156,9 @@ export function PcLinkDialog({ open, onClose, running, code }: { open: boolean; 
     <dialog ref={ref} className="guide pc-link" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-labelledby="pc-link-title">
       <div className="guide-body">
         <div className="row-between">
-          <h2 id="pc-link-title">🔌 Connect this board to your PC</h2>
+          <h2 id="pc-link-title">Connect this board to your PC</h2>
           <button className="icon" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         {(connected ? l.kind : kind) === 'helper' ? (
@@ -177,9 +173,9 @@ export function PcLinkDialog({ open, onClose, running, code }: { open: boolean; 
         )}
 
         {connected ? (
-          <div className={`pl-status ${l.status === 'on' ? 'on' : 'wait'}`} role="status">
+          <div className="pl-status" role="status">
             <div className="pl-status-head">
-              <i className="pl-dot" aria-hidden />
+              <i className={`dot ${l.status === 'on' ? 'on' : 'wait'}`} />
               <strong>{statusText(l)}</strong>
               <span className="spacer" />
               <button className="small-btn" onClick={disconnectPc}>
@@ -188,30 +184,30 @@ export function PcLinkDialog({ open, onClose, running, code }: { open: boolean; 
             </div>
             {l.status === 'on' && l.kind === 'helper' && <HelperNews l={l} />}
             {l.status === 'on' && l.kind === 'helper' && !readsPcLines(code) && (
-              <p className="small warn-text">
+              <p className="warn-text">
                 <strong>The code of this project does not read these lines yet</strong>, so the board does nothing with them. It must look for <code>SONG=</code> and so on: see the example code
                 below, or ask Claude to change your code.
               </p>
             )}
             {l.status === 'on' && l.kind !== 'helper' && (
               <p className="small">
-                Sent to your PC: {l.toPc} {l.kind === 'serial' ? 'characters' : l.toPc === 1 ? 'line' : 'lines'} · From your PC: {l.fromPc}
-                {l.lastFromPc ? ` · last: “${l.lastFromPc}”` : ''}
+                Sent to your PC: {l.toPc} {l.kind === 'serial' ? 'characters' : l.toPc === 1 ? 'line' : 'lines'}. From your PC: {l.fromPc}
+                {l.lastFromPc ? `, last “${l.lastFromPc}”` : ''}
               </p>
             )}
             {l.error && <p className="small">{l.error}</p>}
             {l.kind === 'helper' && l.setup && <HelperSetup />}
             {l.dropped > 0 && (
-              <p className="small warn-text">
+              <p className="warn-text">
                 {l.dropped === 1 ? 'One message' : `${l.dropped} messages`} from your PC arrived while the board was off and {l.dropped === 1 ? 'was' : 'were'} lost, as on a real
-                board. Press ▶ Run first.
+                board. Press Run first.
               </p>
             )}
-            {l.status === 'on' && !running && <p className="small muted">Press ▶ Run: the board talks to your PC while it runs.</p>}
+            {l.status === 'on' && !running && <p className="small muted">Press Run: the board talks to your PC while it runs.</p>}
           </div>
         ) : (
           <>
-            <div className="seg pl-kind" role="tablist" aria-label="How to connect">
+            <div className="seg" role="tablist" aria-label="How to connect">
               <button role="tab" aria-selected={kind === 'helper'} className={kind === 'helper' ? 'on' : ''} onClick={() => setKind('helper')}>
                 My PC
               </button>
@@ -224,8 +220,8 @@ export function PcLinkDialog({ open, onClose, running, code }: { open: boolean; 
             </div>
             {kind === 'helper' ? (
               helperSupported() ? (
-                <button className="primary pl-link" onClick={linkMyPc}>
-                  🔗 Link my PC
+                <button className="primary big-btn" onClick={linkMyPc}>
+                  Link my PC
                 </button>
               ) : (
                 <p className="small muted">This works on a Windows PC. On other computers, choose “My own program”.</p>
@@ -273,7 +269,7 @@ export function PcLinkDialog({ open, onClose, running, code }: { open: boolean; 
               <p className="small muted">This browser cannot use COM ports. Use Chrome or Edge on a computer, or connect a program on your PC instead.</p>
             )}
             {l.error && (
-              <p className="acc-note error" role="alert">
+              <p className="note error" role="alert">
                 {l.error}
               </p>
             )}
@@ -293,9 +289,7 @@ export function PcLinkDialog({ open, onClose, running, code }: { open: boolean; 
               ))}
             </fieldset>
             <div className="row-gap">
-              <button className="small-btn" onClick={() => copy('song', SONG_SKETCH)}>
-                {copied === 'song' ? '✓ Copied' : 'Copy example code (song on an LCD)'}
-              </button>
+              <CopyButton text={SONG_SKETCH} label="Copy example code (song on an LCD)" />
             </div>
             <p className="muted small">
               Each line arrives when something changes, and all of them when the board starts. Displays know only plain letters: é arrives as e, other alphabets as “?”.
@@ -312,16 +306,14 @@ export function PcLinkDialog({ open, onClose, running, code }: { open: boolean; 
             <li>
               Download the example program and start it: <code>python ampbo_pc_link.py</code>
             </li>
-            <li>Press Connect here, then ▶ Run. The example sends “Hello from my PC” every 2 seconds and prints every line the board sends.</li>
+            <li>Press Connect here, then Run. The example sends “Hello from my PC” every 2 seconds and prints every line the board sends.</li>
             <li>Change the example: it is your connector. End each message with \n, so the sketch can read it with Serial.readStringUntil('\n').</li>
           </ol>
           <div className="row-gap">
             <a className="small-btn btn" href="ampbo_pc_link.py" download>
-              ⬇ Example program (.py)
+              Example program (.py)
             </a>
-            <button className="small-btn" onClick={() => copy('sketch', ECHO_SKETCH)}>
-              {copied === 'sketch' ? '✓ Copied' : 'Copy a test sketch'}
-            </button>
+            <CopyButton text={ECHO_SKETCH} label="Copy a test sketch" />
           </div>
           <p className="muted small">
             Your program runs a small WebSocket server; Ampbo connects to it (a web page cannot open a COM port by itself). Any language works. If the browser asks

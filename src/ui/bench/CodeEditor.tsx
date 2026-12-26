@@ -7,7 +7,7 @@ interface Props {
   onChange: (v: string) => void;
   /** Line with an error (1-based), highlighted red. */
   errorLine?: number | null;
-  /** Line the running sketch is on, marked with an arrow. */
+  /** Line the running sketch is on, marked with a pad. */
   activeLine?: number | null;
   label: string;
 }
@@ -79,8 +79,8 @@ export function CodeEditor({ value, onChange, errorLine, activeLine, label }: Pr
       <div className="gutter" ref={gutter} aria-hidden>
         <div style={{ height: lines * LINE_H + 24 }}>
           {Array.from({ length: lines }, (_, i) => (
-            <div key={i} className={`ln${errorLine === i + 1 ? ' err' : ''}${activeLine === i + 1 ? ' act' : ''}`}>
-              {activeLine === i + 1 ? '▶' : i + 1}
+            <div key={i} className={`ln${errorLine === i + 1 ? ' err' : ''}`}>
+              {activeLine === i + 1 ? <i className="pad on" /> : i + 1}
             </div>
           ))}
         </div>

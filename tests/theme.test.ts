@@ -1,5 +1,5 @@
-// Light and dark: the button, the device's own setting, other tabs, and the two colour lists in styles.css.
-import { readFileSync } from 'node:fs';
+// Light and dark: the button, the device's own setting, other tabs, and the two colour lists in src/styles/tokens.css.
+import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const KEY = 'board-explorer:theme';
@@ -103,7 +103,7 @@ describe('the light and dark button', () => {
 });
 
 describe('the colours', () => {
-  const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = ['tokens.css', ...readdirSync('src/styles').filter((f) => f !== 'tokens.css')].map((f) => readFileSync(`src/styles/${f}`, 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
   const names = (selector: string) => {
     const from = css.indexOf(`${selector} {`);
     expect(from, selector).toBeGreaterThan(-1);
@@ -122,10 +122,15 @@ describe('the colours', () => {
     return (hi + 0.05) / (lo + 0.05);
   };
 
+  it('are all used', () => {
+    const everything = [css, ...['src/ui', 'src/ui/studio', 'vscode/page'].flatMap((d) => readdirSync(d).filter((f) => /\.(tsx|css)$/.test(f)).map((f) => readFileSync(`${d}/${f}`, 'utf8')))].join('\n');
+    expect([...light.keys()].filter((n) => !everything.includes(`var(${n})`))).toEqual([]);
+  });
+
   it('has a light value for every name that is used, and no dark name without a light one', () => {
     const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
     const used = new Set([...css.matchAll(/var\((--[\w-]+)\s*\)/g)].map((m) => m[1]));
-    for (const f of ['src/app.tsx', 'src/ui/studio/Canvas.tsx', 'src/ui/views/Home.tsx']) for (const m of readFileSync(f, 'utf8').matchAll(/var\((--[\w-]+)\)/g)) used.add(m[1]);
+    for (const f of ['src/ui/BoardArt.tsx', 'src/ui/CircuitPicture.tsx', 'src/ui/studio/Canvas.tsx', 'vscode/page/page.css']) for (const m of readFileSync(f, 'utf8').matchAll(/var\((--[\w-]+)\)/g)) used.add(m[1]);
     expect([...used].filter((n) => !own.has(n))).toEqual([]);
     expect([...dark.keys()].filter((n) => !light.has(n))).toEqual([]);
   });
@@ -135,12 +140,22 @@ describe('the colours', () => {
     ['dark', new Map([...light, ...dark])],
   ])('text is easy to read: %s', (_, c) => {
     const pairs = [
-      ['--ink', '--bg'], ['--ink', '--paper'], ['--ink', '--paper-2'], ['--ink', '--well'], ['--muted', '--bg'], ['--muted', '--paper'],
-      ['--brand', '--bg'], ['--brand', '--paper'], ['--error', '--error-bg'], ['--warning', '--warning-bg'], ['--info', '--info-bg'], ['--ok', '--ok-bg'],
-      ['--canvas-ink', '--canvas'], ['--canvas-ink-2', '--canvas'], ['--ai-ink', '--ai'], ['--gold-ink', '--gold'],
+      ...['--ink', '--ink-2', '--muted', '--brand', '--error', '--warning', '--ok'].flatMap((ink) => ['--bg', '--paper'].map((back) => [ink, back])),
+      ...['--ink', '--ink-2'].flatMap((ink) => ['--well', '--brand-soft', '--field'].map((back) => [ink, back])),
+      ['--error', '--error-bg'], ['--warning', '--warning-bg'], ['--ok', '--ok-bg'], ['--info', '--info-bg'],
+      ['--head-ink', '--head'], ['--head-ink-2', '--head'], ['--head-ink', '--head-2'], ['--canvas-ink', '--canvas'], ['--canvas-ink-2', '--canvas'], ['--code-ink', '--code'],
     ];
     const weak = pairs.map(([text, back]) => [text, back, contrast(c.get(text)!, c.get(back)!)] as const).filter(([, , r]) => !(r >= 4.5));
     expect(weak).toEqual([]);
-    for (const fill of ['--brand-fill', '--error-fill', '--ok-fill', '--info-fill']) expect(contrast('#ffffff', c.get(fill)!), `white on ${fill}`).toBeGreaterThan(4.5);
+    for (const fill of ['--brand-fill', '--brand-2', '--error-fill', '--tip']) expect(contrast('#ffffff', c.get(fill)!), `white on ${fill}`).toBeGreaterThan(4.5);
+  });
+});
+
+describe('the texts and buttons', () => {
+  it('have line icons, no emojis', () => {
+    const files = ['src', 'vscode', 'connector'].flatMap((d) => (readdirSync(d, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/dist|node_modules/.test(f)).map((f) => `${d}/${f}`));
+    expect(files.length).toBeGreaterThan(80);
+    // the triangle is printed on the chips of the 3D board
+    expect(files.filter((f) => !f.endsWith('textures.ts') && /[\u2600-\u27bf\u25a0-\u25ff\u{1f000}-\u{1faff}]/u.test(readFileSync(f, 'utf8')))).toEqual([]);
   });
 });

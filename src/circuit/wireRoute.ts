@@ -248,12 +248,12 @@ export function cableLine(plan: Pt[], ya: number, yb: number, desk: number | nul
   return [[a.x, ya, a.y], [a.x, ya + 4, a.y], ...flat.map((p, i): [number, number, number] => [p.x, y[i], p.z]), [b.x, yb + 4, b.y], [b.x, yb, b.y]];
 }
 
-/** The routes of the flat view as SVG paths: a loose curve where there is room for it, else around the corners. */
-export function wirePaths(project: StudioProject, board: Board): Map<string, string> {
+/** The routes of the flat view as SVG paths: a loose curve where there is room for it, else around the corners. `pinAt` as in routeWires. */
+export function wirePaths(project: StudioProject, board: Board, pinAt?: (id: string) => Pt | null): Map<string, string> {
   const boxes = [...blocksOf(project, pluggedIn(project), 1).values()];
   const f = (n: number) => Math.round(n * 10) / 10;
   const out = new Map<string, string>();
-  for (const [id, { a, b, outA, outB, points }] of routeWires(project, board)) {
+  for (const [id, { a, b, outA, outB, points }] of routeWires(project, board, 1, pinAt)) {
     const sag = Math.min(60, Math.hypot(b.x - a.x, b.y - a.y) * 0.25);
     const reach = Math.max(12, sag);
     // a wire hangs down from a board pin, and leaves a part on the side its pin is on

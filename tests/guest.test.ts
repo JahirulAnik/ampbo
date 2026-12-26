@@ -83,7 +83,7 @@ describe('without an account there is room for one project', () => {
     expect(open(lesson(1))).toBe(true);
     P.saveProjects(P.loadProjects().map(work));
     expect(open(lesson(2))).toBe(false);
-    expect(why()).toMatchObject({ title: 'Log in to keep what you built', instead: { label: 'Go on to the next lesson' } });
+    expect(why()).toMatchObject({ title: 'Log in to keep what you built', instead: { label: 'Go on to the next mission' } });
     why()!.instead!.run();
     expect(names()).toEqual(['Lesson 2']);
     P.saveProjects(P.loadProjects().map(work));

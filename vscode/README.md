@@ -8,9 +8,9 @@ A `.ampbo` file opens as the Ampbo Workbench: the board, the parts and the wires
 
 1. Open the folder where you keep your projects (**File > Open Folder**).
 2. Press **F1**, type **Ampbo: New Project** and choose a blank project or an example. Or click a `.ampbo` file you have.
-3. Press **💬 Claude** or **ChatGPT** in the bar of the Workbench.
+3. Press **Claude** or **ChatGPT** in the bar of the Workbench.
 4. Say what you want, for example: *Add a buzzer that beeps when the light turns red.*
-5. Press **▶ Run**.
+5. Press **Run**.
 
 Not what you wanted? Press **Undo**.
 
